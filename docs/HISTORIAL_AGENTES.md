@@ -1,5 +1,9 @@
 # Historial de agentes
 
+## 30 noviembre 2026 · Codex · Disponibles primero en Inicio
+
+Publicado el orden de compra inmediata antes de la paginación, con verificación independiente de visitante en móvil y escritorio y prueba aislada sin disponibles. El artefacto mantiene la base verificada de ofertas por variante. [Estado y evidencia](ESTADO_ACTUAL.md).
+
 ## 18 noviembre 2026 · Codex · Información de ficha publicada
 
 Publicada la fuente aprobada `bc321ab` en Cloudflare Free. Se verificaron dos fichas reales en móvil y los enlaces y el acordeón en escritorio. [Estado y pruebas](ESTADO_ACTUAL.md).

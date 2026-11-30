@@ -2,9 +2,11 @@
 
 ## 30 noviembre 2026 · Disponibles primero en Inicio
 
-La candidata prioriza los productos comprables con disponibilidad inmediata antes de paginar toda la portada. Conserva la semilla y las ventanas originales de popularidad como orden de referencia para ambos grupos. Encargos, preventas y otros estados conservan su acceso.
+Inicio prioriza los productos comprables con disponibilidad inmediata antes de paginar toda la portada. Conserva la semilla y las ventanas originales de popularidad como orden de referencia para ambos grupos. Encargos, preventas y otros estados conservan su acceso.
 
-Próxima acción. Completar el recorrido de visitante, compilar sobre la base que hoy sirve el Worker con ofertas por variante y verificar el orden público antes de cerrar la publicación.
+Publicado en Cloudflare Free como Worker `ec396654-2737-4d04-acb4-6607011f4722` al 100 %. Fuente del ajuste `5228699`. El artefacto aislado conserva la base activa de ofertas por variante de `ae366a8f-b286-4712-8331-b907351109dd`. Se repuso el patch revisado cuya SHA-256 es `c406df5458b0992d684371f25d8a83e445dabc7f2ecde5fb01988d891629b286` y se verificaron sus 17 blobs. Ese Worker previo queda disponible para reversión.
+
+En producción, con Chrome 1440 px y WebKit 390 px como visitantes, se recorrieron 110 tarjetas: las primeras 12 fueron disponibles y la segunda tanda mostró la disponible número 13 antes de todos los encargos. La revisión independiente corroboró la prioridad con el catálogo y confirmó los tres precios por variante del cargador UGREEN. En un catálogo local aislado de 69 productos, ambos navegadores mostraron todos los encargos cuando hubo cero disponibles. También se probó el caso mixto con stock después de la ventana 60. Pasaron typecheck, lint, 200 pruebas de storefront sobre la base de release y las verificaciones de compilación. Evidencia en `~/Downloads/MAYAMI-inicio-disponibles-20261130`.
 
 ## 18 noviembre 2026 · Información de la ficha publicada
 
