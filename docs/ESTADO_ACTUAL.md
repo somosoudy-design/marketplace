@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 30 noviembre 2026 · Disponibles primero en Inicio
+
+La candidata prioriza los productos comprables con disponibilidad inmediata antes de paginar toda la portada. Conserva la semilla y las ventanas originales de popularidad como orden de referencia para ambos grupos. Encargos, preventas y otros estados conservan su acceso.
+
+Próxima acción. Completar el recorrido de visitante, compilar sobre la base que hoy sirve el Worker con ofertas por variante y verificar el orden público antes de cerrar la publicación.
+
 ## 18 noviembre 2026 · Información de la ficha publicada
 
 La ficha web agrupa título y tienda, presenta el precio con su equivalencia y coloca el calendario de cuotas junto al precio cuando hay una oferta. El despacho tiene su propio bloque de estimación. El enlace y el sello de la tienda, el acordeón, la galería y las acciones de compra conservan sus funciones.

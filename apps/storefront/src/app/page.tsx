@@ -41,7 +41,7 @@ export default async function Home() {
   } catch {
     return <Failure message="No pudimos cargar los productos." />;
   }
-  const products = discovery.products;
+  const { categoryProducts = [], ...feed } = discovery;
   const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active'
     ? productSharePath(tablet.slug, undefined, tablet.id)
     : undefined;
@@ -53,7 +53,7 @@ export default async function Home() {
           <nav className="market-category-feature" aria-label="Categorías">
             {home.categories.map((c) => {
               const CategoryIcon = categoryIcons.get(c.slug) ?? ShoppingBag;
-              const product = products.find((p) => p.image_path && p.category_id === c.id);
+              const product = categoryProducts.find((p) => p.image_path && p.category_id === c.id);
               const photoPath =
                 product?.image_path ?? (c.image_path && !c.image_path.startsWith('demo/') ? c.image_path : null);
               return (
@@ -84,7 +84,7 @@ export default async function Home() {
           </nav>
         </div>
       </div>
-      <DiscoveryFeed key={seed} initial={discovery} seed={seed} />
+      <DiscoveryFeed key={seed} initial={feed} seed={seed} />
       {home.stores.length > 0 && (
         <section className="wrap catalog-section">
           <div className="section-heading">

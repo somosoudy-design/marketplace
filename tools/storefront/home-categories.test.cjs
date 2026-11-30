@@ -42,7 +42,7 @@ const ports = {
       }),
   },
   '@/components/states': { Failure: () => React.createElement('p', null, 'Error') },
-  '@/lib/discovery-server': { readDiscovery: async () => ({ products }) },
+  '@/lib/discovery-server': { readDiscovery: async () => ({ products: [], categoryProducts: products }) },
   '@/components/discovery-feed': { DiscoveryFeed: () => null },
   '@/lib/category-navigation-art': { categoryNavigationMask: (slug, path) => `${slug}:${path}` },
 };
@@ -132,4 +132,76 @@ test('encodes category slugs without losing or inventing destinations', async ()
   } finally {
     homeCategories = categories;
   }
+});
+
+function loadSource(relative, replacements = {}) {
+  const filename = path.join(root, relative);
+  const module = { exports: {} };
+  const imports = createRequire(filename);
+  const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('exports', 'require', source)(module.exports, name => name in replacements ? replacements[name] : imports(name));
+  return module.exports;
+}
+
+const discovery = loadSource('apps/storefront/src/lib/discovery.ts', {
+  '@kora/core': loadSource('packages/core/src/product-selection.ts'),
+  './catalog-selection': loadSource('apps/storefront/src/lib/catalog-selection.ts'),
+});
+
+function discoveryFixture(immediateIndexes) {
+  const catalogue = Array.from({ length: 79 }, (_, index) => ({
+    id: String(index),
+    availability: immediateIndexes.includes(index) || index === 16 ? 'available' : 'on_order',
+    moderation_status: 'published',
+    store_status: 'active',
+  }));
+  const readMetadata = async ids => Object.fromEntries(ids.map(id => [id, {
+    condition: null,
+    variants: [{
+      variant_id: id, price_usd: 14, active: true, images: [],
+      stock: id === '16' ? 0 : id === '67' ? null : 2,
+    }],
+  }]));
+  const { readDiscovery } = loadSource('apps/storefront/src/lib/discovery-server.ts', {
+    'server-only': {},
+    './discovery': discovery,
+    './server': {
+      publicApi: () => ({ catalog: {
+        search: async ({ limit, offset }) => catalogue.slice(offset, offset + limit),
+        cardsByIds: async ids => ids.map(id => catalogue[Number(id)]),
+      } }),
+      publicCatalogMetadata: readMetadata,
+    },
+  });
+  return { catalogue, readDiscovery };
+}
+
+test('Inicio prioritizes genuinely purchasable stock across windows and preserves each seeded order', async () => {
+  const immediate = [1, 3, 5, 10, 12, 17, 21, 27, 61, 65, 67, 73, 78];
+  const { catalogue, readDiscovery } = discoveryFixture(immediate);
+  const seed = 'stock-first';
+  const previousRank = [
+    ...discovery.discoveryWindow(catalogue.slice(0, 60), seed),
+    ...discovery.discoveryWindow(catalogue.slice(60), seed),
+  ].map(row => row.id);
+  const expectedAvailable = previousRank.filter(id => immediate.includes(Number(id)));
+  const expectedLater = previousRank.filter(id => !immediate.includes(Number(id)));
+  const first = await readDiscovery(seed, 0);
+  const second = await readDiscovery(seed, first.next, first.windowIds);
+  const nextWindow = await readDiscovery(seed, 60);
+  assert.deepEqual(first.products.map(p => p.id), expectedAvailable.slice(0, 12));
+  assert.deepEqual(second.products.map(p => p.id), [...expectedAvailable.slice(12), ...expectedLater.slice(0, 11)]);
+  assert.deepEqual([...first.windowIds, ...nextWindow.windowIds], [...expectedAvailable, ...expectedLater]);
+  assert.deepEqual(first.categoryProducts.map(p => p.id), previousRank.slice(0, 12));
+});
+
+test('Inicio starts with orders when no variant is immediately purchasable', async () => {
+  const { readDiscovery } = discoveryFixture([]);
+  const page = await readDiscovery('no-stock', 0);
+  assert.equal(page.products.length, 12);
+  assert.ok(page.products.some(product => product.availability === 'on_order'));
+  for (const product of page.products) assert.equal(discovery.discoveryPriority(product, page.metadata[product.id]), 1);
+  assert.equal(page.hasMore, true);
 });
