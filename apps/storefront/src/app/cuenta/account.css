@@ -1,0 +1,66 @@
+.buyer-dashboard.wrap {
+  max-width: 900px;
+  padding-block: clamp(20px, 4vw, 44px);
+}
+.buyer-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.buyer-heading > svg, .buyer-dashboard .account-options a > svg:first-child {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+  color: var(--brand-pressed);
+}
+.buyer-heading > svg { width: 54px; height: 54px; padding: 13px; border-radius: 50%; }
+.buyer-heading h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.04em; margin: 0; }
+.buyer-heading p, .buyer-dashboard .account-options p {
+  color: var(--text-secondary);
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.buyer-dashboard .account-options {
+  max-width: none;
+  margin: 0 0 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.buyer-dashboard .account-options a {
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.buyer-dashboard .account-options h2 { margin: 0; font-size: 16px; }
+.buyer-dashboard .account-options a > svg:last-child { width: 18px; flex: none; color: var(--text-muted); }
+.buyer-dashboard .account-stores { max-width: none; overflow-wrap: anywhere; }
+.buyer-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.buyer-settings a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--text-secondary); text-decoration: underline; }
+@media (max-width: 760px) {
+  .buyer-dashboard .account-options { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding-inline: 12px; }
+  .buyer-dashboard .account-options a { border: none; border-radius: 0; padding: 14px 0; gap: 10px; }
+  .buyer-dashboard .account-options a + a { border-top: 1px solid var(--border); }
+  .buyer-dashboard .account-options p { font-size: 13px; }
+}
+@media (hover: hover) {
+  .buyer-dashboard .account-options a:hover { background: var(--background); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buyer-dashboard .account-options a > svg:last-child { transition: transform 160ms ease; }
+  .buyer-dashboard .account-options a:is(:hover,:focus-visible) > svg:last-child { transform: translateX(3px); }
+}

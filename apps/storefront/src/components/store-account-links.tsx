@@ -43,6 +43,7 @@ export function ManageStoreLink({ id }: { id: string }) {
 
 export function StoreAccountLinks() {
   const access = useStoreAccess();
+  if (access.fetchStatus === 'paused' && !access.data) return <p role="status">Sin conexión. Consultaremos tus tiendas al reconectar.</p>;
   if (access.isPending) return <p role="status">Consultando tus tiendas…</p>;
   if (access.isError) return <p role="status">No pudimos consultar tus tiendas. <button className="text-link" onClick={() => void access.refetch()}>Reintentar</button></p>;
   const { stores, admin } = access.data;

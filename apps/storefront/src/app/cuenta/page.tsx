@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Heart, ShoppingBag, LogOut, ArrowRight, UserRound, Bell, MapPin } from 'lucide-react';
+import { Heart, ShoppingBag, ShoppingCart, CircleHelp, LogOut, ArrowRight, UserRound, Bell, MapPin } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { browser } from '@/lib/browser';
 import { AccessHeading, AccessPassword, BuyerAccess } from '@/components/buyer-access';
@@ -12,6 +12,8 @@ import { configured } from '@/lib/env';
 import { useAccount } from '@/lib/providers';
 import { toAppError } from '@kora/core';
 import { authHref, guestReturnPath, safeReturnPath } from '@/lib/auth-return';
+import './account.css';
+
 function Account() {
   const { session, ready } = useAccount();
   const router = useRouter();
@@ -61,17 +63,15 @@ function Account() {
     );
   if (session)
     return (
-      <div className="wrap account-page">
-        <div className="section-heading">
+      <div className="wrap account-page buyer-dashboard">
+        <header className="buyer-heading">
+          <UserRound size={26} aria-hidden="true" />
           <div>
-            <span className="eyebrow">TU ESPACIO</span>
             <h1>Mi cuenta</h1>
-            <p>{session.user.email}</p>
+            {session.user.email && <p>{session.user.email}</p>}
           </div>
-          <UserRound size={30} />
-        </div>
-        <StoreAccountLinks />
-        <div className="account-options">
+        </header>
+        <nav className="account-options" aria-label="Compras y servicios">
           <Link prefetch={false} href="/pedidos">
             <ShoppingBag />
             <div>
@@ -100,27 +100,35 @@ function Account() {
             <Heart />
             <div>
               <h2>Favoritos</h2>
-              <p>Tus productos guardados, también en la app.</p>
+              <p>Vuelve a los productos que guardaste.</p>
             </div>
             <ArrowRight />
           </Link>
           <Link prefetch={false} href="/carrito">
-            <ShoppingBag />
+            <ShoppingCart />
             <div>
               <h2>Mi carrito</h2>
-              <p>Continúa con los productos de tu cuenta.</p>
+              <p>Revisa los productos y el total.</p>
             </div>
             <ArrowRight />
           </Link>
-        </div>
-        <section className="profile-management" aria-label="Perfil">
-          <h2>Perfil</h2>
+          <Link prefetch={false} href="/contacto">
+            <CircleHelp />
+            <div>
+              <h2>Ayuda</h2>
+              <p>Contacta con el equipo de MAYAMI.</p>
+            </div>
+            <ArrowRight />
+          </Link>
+        </nav>
+        <StoreAccountLinks />
+        <section className="buyer-settings" aria-label="Gestión de cuenta">
+          <button className="button secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
+            <LogOut size={17} />
+            {logout.isPaused ? 'Esperando conexión…' : logout.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
+          </button>
           <Link prefetch={false} href="/eliminar-cuenta">Eliminar cuenta</Link>
         </section>
-        <button className="button secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          <LogOut size={17} />
-          {logout.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
-        </button>
         {logout.isError && (
           <p role="alert" className="error">
             No pudimos cerrar la sesión. Inténtalo de nuevo.
@@ -154,9 +162,10 @@ function Account() {
         </label>
         <AccessPassword value={password} onChange={setPassword} disabled={login.isPending || googleBusy}
           recovery={<Link prefetch={false} href={authHref('/recuperar', back)}>¿Olvidaste tu contraseña?</Link>} />
+        {login.isPaused && <p role="status">Sin conexión. El inicio de sesión continuará al reconectar.</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button access-submit" aria-busy={login.isPending} disabled={login.isPending || googleBusy}>
-          {login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
+          {login.isPaused ? 'Esperando conexión…' : login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
         </button>
       </form>
       <p className="access-switch">¿Aún no tienes cuenta? <Link prefetch={false} href={authHref('/registro', back)}>Crear una cuenta</Link></p>

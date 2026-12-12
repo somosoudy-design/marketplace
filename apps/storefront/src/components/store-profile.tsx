@@ -25,6 +25,9 @@ export function StoreProfile({ store, catalogHref, aboutHref, showAbout }: {
   const shipping = official && /^Despachos desde Caracas\b/i.test(store.shipping_info ?? '')
     ? 'Desde Caracas, directo a ti'
     : store.shipping_info;
+  const description = store.description?.trim();
+  const dispatch = store.shipping_info?.trim();
+  const longShipping = shipping && (shipping.length > 90 || shipping.includes('\n'));
   const policies = Object.entries(store.policies ?? {}).filter((entry): entry is [string, string] =>
     typeof entry[1] === 'string' && !!entry[1].trim());
   return (
@@ -40,7 +43,10 @@ export function StoreProfile({ store, catalogHref, aboutHref, showAbout }: {
             </div>
             <ManageStoreLink id={store.id} />
           </div>
-          {shipping && <p className="store-profile-shipping"><Truck size={18} aria-hidden="true" />{shipping}</p>}
+          {shipping?.trim() && !showAbout && <p className="store-profile-shipping">
+            <Truck size={18} aria-hidden="true" />
+            {longShipping ? <Link href={aboutHref} prefetch={false}>Ver información de despacho</Link> : shipping}
+          </p>}
           <div className="store-profile-actions">
             <StoreFollow storeId={store.id} returnTo={showAbout ? aboutHref : catalogHref} />
             <ShareLink kind="store" slug={publicStoreSlug(store)} title={name} />
@@ -54,10 +60,11 @@ export function StoreProfile({ store, catalogHref, aboutHref, showAbout }: {
         </nav>
         {showAbout && <section className="store-profile-about" aria-labelledby="store-about-title">
           <h2 id="store-about-title">Sobre la tienda</h2>
-          {store.description && <p>{store.description}</p>}
-          {store.shipping_info && <section><h3>Despacho</h3><p>{store.shipping_info}</p></section>}
+          {description && <p>{description}</p>}
+          {dispatch && <section><h3>Despacho</h3><p>{dispatch}</p></section>}
           {policies.map(([key, value]) => <section key={key}><h3>{policyNames[key] ?? key}</h3><p>{value}</p></section>)}
-          {!store.description && !store.shipping_info && !policies.length && <p>Esta tienda aún no ha publicado información adicional.</p>}
+          {!description && !dispatch && !policies.length && <p>Esta tienda aún no ha publicado información adicional.</p>}
+          <Link className="text-link" href={catalogHref} prefetch={false}>Ver productos de {name}</Link>
         </section>}
       </div>
     </div>

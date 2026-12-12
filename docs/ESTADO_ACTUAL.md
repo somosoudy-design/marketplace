@@ -1,5 +1,12 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Mi cuenta y perfiles de tienda
+
+- Accesos de compra y ayuda antes de las herramientas de vendedor. Lista móvil y dos columnas desde 761 px, con movimiento reducido según preferencias.
+- Las condiciones de despacho largas se leen completas en Sobre la tienda. La vuelta al catálogo conserva los filtros. Seguimiento y acceso informan cuando la conexión está en pausa.
+- Revisión aislada del panel de comprador con datos ficticios entre 320 y 1024 px. Pasaron 220 pruebas, tipos, lint, build, verify:release y verify:commercial.
+- Sin despliegue. Pendientes la prueba con sesión real y la reconciliación de precios por variante desde la Mac.
+
 ## 12 diciembre 2026 · Favoritos y consultas interrumpidas
 
 - Favoritos distingue carga, datos incompletos, desconexión y ausencia confirmada. Se conserva la lista disponible y se identifica el almacenamiento local.

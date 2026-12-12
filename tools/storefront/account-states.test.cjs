@@ -8,11 +8,27 @@ const ts = req('typescript');
 const React = req('react');
 const { renderToStaticMarkup } = req('react-dom/server');
 
-function render(file, name, result, buyer = false) {
+function render(file, name, result, buyer = false, props = {}) {
   const source = ts.transpileModule(fs.readFileSync(root + '/src/' + file + '.tsx', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const mocks = {
+    react: React,
+    'lucide-react': req('lucide-react'),
+    'next/navigation': { useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
+    '@/lib/env': { configured: true },
+    '@/lib/auth-return': { safeReturnPath: value => value },
+    '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
+    '@kora/core': { publicStoreSlug: store => store.slug },
+    '@/lib/store-presentation': {
+      storeDisplayName: store => store.name, hasOfficialSeal: () => false, isLegacyOfficialCover: () => false,
+    },
+    './store-account-links': { ManageStoreLink: () => null },
+    './store-avatar': { StoreAvatar: () => null },
+    './store-cover': { StoreCover: () => null },
+    './store-badge': { StoreIdentity: ({ store }) => React.createElement('h1', null, store.name) },
+    './store-follow': { StoreFollow: () => null },
+    './product-share': { ShareLink: () => null },
     'react/jsx-runtime': req('react/jsx-runtime'),
     'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
     '@tanstack/react-query': {
@@ -29,7 +45,7 @@ function render(file, name, result, buyer = false) {
   };
   const components = {};
   new Function('exports', 'require', source)(components, key => mocks[key] ?? {});
-  return renderToStaticMarkup(React.createElement(components[name], { buyerId: 'buyer', id: 'order' }));
+  return renderToStaticMarkup(React.createElement(components[name], { buyerId: 'buyer', id: 'order', ...props }));
 }
 
 const favorites = (result, buyer) => render('app/favoritos/page', 'default', result, buyer);
@@ -57,4 +73,37 @@ test('cached buyer favorites remain visible when a refresh pauses', () => {
   const html = favorites({ fetchStatus: 'paused', data: { products: [{ id: 'one' }], metadata: {} } }, true);
   assert.match(html, /Productos guardados/);
   assert.match(html, /Sin conexión/);
+});
+
+test('buyer dashboard keeps purchase shortcuts before store management and exposes help', () => {
+  const html = render('app/cuenta/page', 'default', {}, true);
+  for (const path of ['pedidos', 'direcciones', 'notificaciones', 'favoritos', 'carrito', 'contacto', 'eliminar-cuenta']) {
+    assert.ok(html.includes('href="/' + path + '"'));
+  }
+  assert.ok(html.indexOf('Mis pedidos') < html.indexOf('Gestión de tiendas'));
+  assert.match(html, /Cerrar sesión/);
+});
+
+const profile = (shipping_info, showAbout) => render('components/store-profile', 'StoreProfile', {}, false, {
+  store: { name: 'Tienda local', slug: 'local', shipping_info },
+  catalogHref: '/tienda/local?category=audio', aboutHref: '/tienda/local?vista=tienda', showAbout,
+});
+test('lengthy dispatch information remains available once and preserves the filtered return path', () => {
+  const dispatch = 'Lunes a viernes. '.repeat(8).trim();
+  const catalog = profile(dispatch, false);
+  assert.match(catalog, /Ver información de despacho/);
+  assert.ok(!catalog.includes(dispatch));
+  const about = profile(dispatch, true);
+  assert.equal(about.split(dispatch).length, 2);
+  assert.match(about, /href="\/tienda\/local\?category=audio">Ver productos de Tienda local/);
+});
+test('short dispatch stays visible and blank descriptions use the fallback', () => {
+  assert.match(profile('Entrega local', false), /Entrega local/);
+  assert.match(profile('   ', true), /no ha publicado información/);
+});
+test('paused following is announced separately from an active store subscription', () => {
+  const html = render('components/store-follow', 'StoreFollow', paused, true);
+  assert.match(html, /Sin conexión/);
+  assert.match(html, /disabled/);
+  assert.doesNotMatch(html, /Siguiendo/);
 });

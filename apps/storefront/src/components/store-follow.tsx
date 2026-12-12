@@ -49,9 +49,11 @@ function FollowForBuyer({ buyerId, storeId }: { buyerId: string; storeId: string
     },
   });
   const active = status.data;
+  const paused = follow.isPaused || status.fetchStatus === 'paused';
   return <>
     <button type="button" className="button store-follow-trigger" aria-pressed={active}
-      disabled={status.isPending || follow.isPending}
+      aria-busy={follow.isPending || status.isPending}
+      disabled={paused || status.isPending || follow.isPending}
       onClick={() => {
         if (writing.current) return;
         if (status.isError || active === undefined) { void status.refetch(); return; }
@@ -59,9 +61,12 @@ function FollowForBuyer({ buyerId, storeId }: { buyerId: string; storeId: string
         follow.mutate(!active);
       }}>
       {active ? <Check size={18} aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
-      {follow.isPending ? 'Guardando…' : status.isError ? 'Volver a intentar' : active ? 'Siguiendo' : 'Seguir tienda'}
+      {paused ? 'Sin conexión' : status.isPending ? 'Consultando…' : follow.isPending ? 'Guardando…' : status.isError ? 'Volver a intentar' : active ? 'Siguiendo' : 'Seguir tienda'}
     </button>
-    {(follow.isError || status.isError) && <p className="store-follow-feedback" role="status">
+    {paused && <p className="store-follow-feedback" role="status">
+      {follow.isPaused ? 'Guardaremos tu cambio al reconectar.' : 'Podrás gestionar el seguimiento cuando vuelvas a conectarte.'}
+    </p>}
+    {!paused && (follow.isError || status.isError) && <p className="store-follow-feedback" role="status">
       {follow.isError ? 'No se pudo guardar el cambio. Puedes intentarlo de nuevo.' : 'No se pudo consultar si sigues esta tienda.'}
     </p>}
   </>;
