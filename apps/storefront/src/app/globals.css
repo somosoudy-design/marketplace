@@ -427,7 +427,8 @@ main:focus {
   border-color: var(--border-strong);
 }
 .product-card-content {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 7px;
 }
 .product-photo {
@@ -461,6 +462,7 @@ main:focus {
   padding: 12px;
 }
 .product-copy {
+  flex: 1;
   display: flex;
   flex-direction: column;
   padding: 13px 6px 10px;
@@ -477,10 +479,10 @@ main:focus {
   line-height: 1.35;
   letter-spacing: -0.01em;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  block-size: 2.7em;
+  min-block-size: 2.7em;
   overflow-wrap: anywhere;
 }
 .product-price {
@@ -2146,6 +2148,9 @@ legend {
 /* Explicit variant navigation keeps colour names readable without painting colours onto product photos. */
 .product-card { display: flex; flex-direction: column; }
 .product-card-content { flex: 1; }
+.product-card .product-price { margin-top: auto; padding-top: 9px; }
+.product-card .product-link:hover { color: var(--brand); }
+.product-card:focus-within { border-color: var(--brand); }
 .product-link::after, .store-list-link::after, .seller-profile-link::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
 }

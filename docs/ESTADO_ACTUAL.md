@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Lectura de tarjetas web
+
+Se muestran hasta tres líneas de título, con precios alineados en cada fila. Probado con nombres cortos y largos en una vista local temporal. A 390 px se lee el modelo AM8 completo. Retirada la vista de prueba, pasaron 202 pruebas, typecheck y lint. Pendiente de integración con la base de publicación de noviembre.
+
 ## 12 diciembre 2026 · Navegación móvil en fichas
 
 La ficha compacta la cabecera móvil, abre el buscador bajo demanda y permite regresar al listado. La aplicación conserva en memoria la última ruta de exploración y solo usa el historial si la entrada anterior coincide. Prueba local con datos simulados a 320, 390 y 654 px, búsqueda con Escape, regreso con filtros y página, y restauración del desplazamiento en el navegador integrado. Pasaron 202 pruebas, lint y typecheck con el servidor real restaurado. Sin despliegue. Wrangler sin sesión en este equipo.
