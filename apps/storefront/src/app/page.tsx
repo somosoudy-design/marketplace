@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
-import { ArrowUpRight, Cable, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid, Cable, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
@@ -21,37 +21,53 @@ const categoryIcons = new Map<string, LucideIcon>([
 const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: { absolute: 'MAYAMI' } };
+export const metadata: Metadata = { title: { absolute: 'MAYAMI · Tecnología, belleza y más' }, description: 'Explora las tiendas de MAYAMI y encuentra productos disponibles o por encargo en Venezuela.' };
 export default async function Home() {
-  let home;
-  let tablet;
-  try {
-    const catalog = publicApi().catalog;
-    [home, tablet] = await Promise.all([
-      catalog.home(),
-      catalog.cardsByIds([featuredTabletId]).then(([product]) => product).catch(() => undefined),
-    ]);
-  } catch {
-    return <Failure />;
-  }
   const seed = crypto.randomUUID();
-  let discovery;
-  try {
-    discovery = await readDiscovery(seed, 0);
-  } catch {
-    return <Failure message="No pudimos cargar los productos." />;
-  }
-  const { categoryProducts = [], ...feed } = discovery;
+  let catalog;
+  try { catalog = publicApi().catalog; } catch { return <Failure />; }
+  // Independent reads: the recommendations must not gate browsing categories.
+  const [home, tablet, discovery] = await Promise.all([
+    catalog.home().catch(() => null),
+    catalog.cardsByIds([featuredTabletId]).then(([product]) => product).catch(() => undefined),
+    readDiscovery(seed, 0).catch(() => null),
+  ]);
+  if (!home && !discovery) return <Failure />;
+  const categories = home?.categories ?? [];
+  const categoryProducts = discovery?.categoryProducts ?? [];
   const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active'
     ? productSharePath(tablet.slug, undefined, tablet.id)
     : undefined;
+  const stores = home && home.stores.length > 0 ? (
+    <section id="tiendas" className="wrap catalog-section home-stores" aria-labelledby="home-stores-title">
+      <div className="section-heading">
+        <h2 id="home-stores-title">Tiendas</h2><a href="#explorar" className="home-more">Volver arriba ↑</a>
+      </div>
+      <div className="store-list">
+        {home.stores.map((s) => (
+          <div className="store-list-entry" key={s.id}>
+            <StoreAvatar id={s.id} name={storeDisplayName(s)} path={s.logo_path} />
+            <div>
+              <StoreIdentity store={s} as="h3" href={publicStorePath(s)} linkClassName="store-list-link" />
+              {s.tagline && <p>{s.tagline}</p>}
+            </div>
+            <ArrowUpRight className="store-list-arrow" size={16} aria-hidden="true" />
+          </div>
+        ))}
+      </div>
+    </section>
+  ) : null;
   return (
-    <div className="market-home">
+    <div className="market-home" id="explorar">
       <div className="wrap">
-        <HomeCampaigns categories={home.categories} tabletHref={tabletHref} />
+        <HomeCampaigns categories={categories} tabletHref={tabletHref} />
         <div className="home-categories">
+          <div className="home-section-title">
+            <h2>{categories.length ? 'Explora por categoría' : 'Catálogo'}</h2>
+            {stores && <a className="home-more" href="#tiendas">Ver tiendas <ArrowUpRight size={16} aria-hidden="true" /></a>}
+          </div>
           <nav className="market-category-feature" aria-label="Categorías">
-            {home.categories.map((c) => {
+            {categories.map((c) => {
               const CategoryIcon = categoryIcons.get(c.slug) ?? ShoppingBag;
               const product = categoryProducts.find((p) => p.image_path && p.category_id === c.id);
               const photoPath =
@@ -81,28 +97,22 @@ export default async function Home() {
                 </Link>
               );
             })}
+            <Link prefetch={false} href="/buscar" className="home-all">
+              <span><LayoutGrid size={23} aria-hidden="true" /></span>Ver todo
+            </Link>
           </nav>
         </div>
       </div>
-      <DiscoveryFeed key={seed} initial={feed} seed={seed} />
-      {home.stores.length > 0 && (
-        <section className="wrap catalog-section">
-          <div className="section-heading">
-            <h2>Descubre nuestras tiendas</h2>
-          </div>
-          <div className="store-list">
-            {home.stores.slice(0, 6).map((s) => (
-              <div className="store-list-entry" key={s.id}>
-                <StoreAvatar id={s.id} name={storeDisplayName(s)} path={s.logo_path} />
-                <div>
-                  <StoreIdentity store={s} as="h3" href={publicStorePath(s)} linkClassName="store-list-link" />
-                  {s.tagline && <p>{s.tagline}</p>}
-                </div>
-                <ArrowUpRight className="store-list-arrow" size={16} aria-hidden="true" />
-              </div>
-            ))}
-          </div>
-        </section>
+      {discovery ? (
+        <DiscoveryFeed key={seed} initial={discovery} seed={seed}>{stores}</DiscoveryFeed>
+      ) : (
+        <>
+          <section className="wrap home-recovery" role="status">
+            <p>No pudimos cargar las recomendaciones.</p>
+            <Link prefetch={false} href="/buscar" className="button">Explorar el catálogo</Link>
+          </section>
+          {stores}
+        </>
       )}
     </div>
   );

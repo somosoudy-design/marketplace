@@ -50,6 +50,11 @@ function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchS
   const conditionLabel = productConditionLabel(line.product_condition);
   const qc = useQueryClient();
   const [remove, setRemove] = useState(false);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  function cancelRemoval() {
+    setRemove(false);
+    removeButton.current?.focus();
+  }
   const writing = useRef(false);
   const product = useQuery({
     queryKey: ['product', line.product_id],
@@ -130,7 +135,7 @@ function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchS
           <QuantityControl quantity={line.quantity} maximum={line.max_quantity} label={line.title}
             editable={priceKnown && line.issue !== 'unavailable' && line.issue !== 'sold_out'} pending={update.isPending} onChange={changeQuantity} />
           <button
-            className="remove"
+            className="remove" ref={removeButton} aria-expanded={remove}
             aria-label={`Eliminar ${line.title}`}
             disabled={update.isPending}
             onClick={() => setRemove(true)}
@@ -140,9 +145,12 @@ function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchS
         </div>
         {limit && <p id={limitId} className="cart-quantity-limit">{limit}</p>}
         {remove && (
-          <div className="remove-confirm">
+          <div className="remove-confirm" role="group" aria-label={`Quitar ${line.title} del carrito`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !update.isPending) cancelRemoval();
+            }}>
             <span>¿Quitar este producto?</span>
-            <button disabled={update.isPending} onClick={() => setRemove(false)}>
+            <button disabled={update.isPending} autoFocus onClick={cancelRemoval}>
               Conservar
             </button>
             <button disabled={update.isPending} onClick={() => changeQuantity(0)}>

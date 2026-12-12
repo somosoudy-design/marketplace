@@ -400,7 +400,7 @@
   .product-page .product-gallery-slide,
   .product-page .product-gallery-slide:not([data-current]) { display: block; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
   .product-page .product-gallery-slide > .product-photo {
-    width: 100%; max-height: none; border-radius: 0;
+    width: 100%; max-height: clamp(240px, 42svh, 480px); border-radius: 0;
   }
   .product-page .product-gallery .thumbnails { display: none; }
   .product-page .product-gallery-pagination {

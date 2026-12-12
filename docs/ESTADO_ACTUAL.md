@@ -1,5 +1,12 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Inicio, ficha y carrito
+
+- Portada con campañas adaptables, categorías visibles, acceso a tiendas tras el primer bloque y carga manual después del segundo. La navegación sigue disponible si falla la consulta de recomendaciones.
+- Galería móvil limitada por altura. La confirmación del carrito enfoca Conservar y permite cancelar con Escape.
+- Prueba local con catálogo simulado de 320 a 1440 px. A 1180 × 690 la primera tarjeta empieza a 636 px. Se retiraron los datos de prueba antes de validar.
+- Pasaron 211 pruebas, tipos, lint, build, verify:release y verify:commercial. Sin despliegue. Sigue pendiente recuperar desde la Mac el cambio de precios por variante del Worker y validar con datos reales.
+
 ## 12 diciembre 2026 · Búsqueda global y recuperación
 
 El encabezado ofrece accesos rápidos y hasta cuatro coincidencias del catálogo al escribir. La búsqueda completa permanece disponible si falla la consulta de sugerencias. El catálogo reserva espacio al cargar y la página no encontrada permite buscar. Vista local con respuestas simuladas a 320, 390 y 1280 px. Se probaron teclado, Escape, fallo de consulta y enlace a ficha. Con la conexión original restaurada pasaron 209 pruebas, tipos, lint, build Next y verificaciones de release y catálogo. Falta validar sugerencias frente al catálogo real y la integración con el parche de noviembre antes de publicar.

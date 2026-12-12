@@ -205,3 +205,30 @@ test('Inicio starts with orders when no variant is immediately purchasable', asy
   for (const product of page.products) assert.equal(discovery.discoveryPriority(product, page.metadata[product.id]), 1);
   assert.equal(page.hasMore, true);
 });
+test('Inicio keeps category links and a catalog fallback when discovery fails', async () => {
+  const source = ports['@/lib/discovery-server'];
+  const original = source.readDiscovery;
+  try {
+    source.readDiscovery = async () => { throw Error('offline'); };
+    const html = await render();
+    assert.match(html, /href="\/buscar\?category=audio"/);
+    assert.match(html, /role="status"/);
+    assert.match(html, /href="\/buscar"/);
+  } finally {
+    source.readDiscovery = original;
+  }
+});
+
+test('Inicio retains catalog navigation if promotions and categories cannot load', async () => {
+  const source = ports['@/lib/server'];
+  const original = source.publicApi;
+  try {
+    const offline = async () => { throw Error('offline'); };
+    source.publicApi = () => ({ catalog: { home: offline, cardsByIds: offline } });
+    const html = await render();
+    assert.match(html, /href="\/buscar"/);
+    assert.doesNotMatch(html, /market-category-tile|<p>Error/);
+  } finally {
+    source.publicApi = original;
+  }
+});

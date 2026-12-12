@@ -35,7 +35,7 @@ function prepareSections(batches: Batch[], exclude: string[]) {
   return sections;
 }
 
-export function DiscoveryFeed({initial,seed,exclude=[]}:{initial:Batch;seed:string;exclude?:string[]}) {
+export function DiscoveryFeed({initial,seed,exclude=[],children}:{initial:Batch;seed:string;exclude?:string[];children?:React.ReactNode}) {
   const [batches,setBatches] = useState<Batch[]>([initial]);
   const [loading,setLoading] = useState(false);
   const [error,setError] = useState(false);
@@ -58,10 +58,10 @@ export function DiscoveryFeed({initial,seed,exclude=[]}:{initial:Batch;seed:stri
     finally {busy.current=false;if(alive.current)setLoading(false);}
   },[last,seed]);
   useEffect(()=>{
-    if(error || !last.hasMore || !sentinel.current || !('IntersectionObserver' in window)) return;
+    if(batches.length > 1 || error || !last.hasMore || !sentinel.current || !('IntersectionObserver' in window)) return;
     const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)) void load();},{rootMargin:'300px'});
     observer.observe(sentinel.current);return ()=>observer.disconnect();
-  },[load,error,last.hasMore]);
+  },[load,error,last.hasMore,batches.length]);
   const sections = prepareSections(batches, exclude);
   return <div className="discovery-feed" role="region" aria-label="Sigue descubriendo productos">
     {sections.map(({ batch, tiers }, index) => {
@@ -80,11 +80,12 @@ export function DiscoveryFeed({initial,seed,exclude=[]}:{initial:Batch;seed:stri
             <ProductGrid products={group.products} metadata={batch.metadata} eager={false}/>
           </section>)}
         </Fragment>)}
+        {index === 0 && children}
       </div>;
     })}
     <noscript><p><a href="/buscar">Explorar todos los productos</a></p></noscript>
     <div ref={sentinel} className="discovery-more">
-      {last.hasMore?<><button className="button" disabled={loading} onClick={()=>void load()}>{loading?'Cargando productos…':error?'Reintentar':'Descubrir más'}</button>{error&&<p role="alert">No pudimos cargar el siguiente grupo. Tus productos siguen aquí.</p>}</>:<p>Has visto esta selección. <Link prefetch={false} href="/buscar">Explora todo el catálogo</Link> o vuelve al inicio para descubrir otro orden.</p>}
+      {last.hasMore?<><button className="button" disabled={loading} onClick={()=>void load()}>{loading?'Cargando productos…':error?'Reintentar':'Descubrir más'}</button>{error&&<p role="alert">No pudimos cargar el siguiente grupo. Tus productos siguen aquí.</p>}</>:<p><Link prefetch={false} href="/buscar">Ver todo el catálogo</Link> · <a href="#explorar">Volver arriba ↑</a></p>}
     </div><span className="sr-only" role="status" aria-live="polite">{announced}</span>
   </div>;
 }
