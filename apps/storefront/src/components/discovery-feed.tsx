@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUp, ArrowRight } from 'lucide-react';
 import type { CatalogMetadata, ProductCard } from '@kora/api';
 import { DISCOVERY_BATCH, DISCOVERY_WINDOW, discoveryGroups, discoveryPriority } from '@/lib/discovery';
 import { ProductGrid } from './product-card';
@@ -85,7 +85,10 @@ export function DiscoveryFeed({initial,seed,exclude=[],children}:{initial:Batch;
     })}
     <noscript><p><a href="/buscar">Explorar todos los productos</a></p></noscript>
     <div ref={sentinel} className="discovery-more">
-      {last.hasMore?<><button className="button" disabled={loading} onClick={()=>void load()}>{loading?'Cargando productos…':error?'Reintentar':'Descubrir más'}</button>{error&&<p role="alert">No pudimos cargar el siguiente grupo. Tus productos siguen aquí.</p>}</>:<p><Link prefetch={false} href="/buscar">Ver todo el catálogo</Link> · <a href="#explorar">Volver arriba ↑</a></p>}
+      {last.hasMore?<><button className="button" disabled={loading} onClick={()=>void load()}>{loading?'Cargando productos…':error?'Reintentar':'Descubrir más'}</button>{error&&<p role="alert">No pudimos cargar el siguiente grupo. Tus productos siguen aquí.</p>}</>:<nav className="discovery-end" aria-label="Fin de la selección">
+        <Link className="button secondary" prefetch={false} href="/buscar">Ver todo el catálogo <ArrowRight size={16} aria-hidden="true" /></Link>
+        <a className="home-more" href="#explorar">Volver arriba <ArrowUp size={16} aria-hidden="true" /></a>
+      </nav>}
     </div><span className="sr-only" role="status" aria-live="polite">{announced}</span>
   </div>;
 }

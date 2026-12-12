@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Address } from '@kora/api';
@@ -197,7 +198,7 @@ export function Addresses({ buyerId }: { buyerId: string }) {
   });
   return (
     <div className="wrap commerce-page address-book">
-      <Link href="/cuenta" prefetch={false} className="text-link">← Mi cuenta</Link>
+      <Link href="/cuenta" prefetch={false} className="text-link"><ChevronLeft size={17} aria-hidden="true" />Mi cuenta</Link>
       <div className="section-heading">
         <h1>Mis direcciones</h1>
         {!editor && (

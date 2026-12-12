@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ORDER_STATUS_LABEL,
@@ -32,6 +33,7 @@ export function Orders({ buyerId }: { buyerId: string }) {
   });
   return (
     <div className="wrap commerce-page">
+      <Link href="/cuenta" prefetch={false} className="text-link"><ChevronLeft size={17} aria-hidden="true" />Mi cuenta</Link>
       <div className="section-heading">
         <h1>Mis pedidos</h1>
         <Link prefetch={false} href="/buscar" className="text-link">
@@ -60,7 +62,7 @@ export function Orders({ buyerId }: { buyerId: string }) {
               </span>
             </div>
             <strong>{money(o.total_usd)}</strong>
-            <span>Ver pedido →</span>
+            <span>Ver pedido <ChevronRight size={16} aria-hidden="true" /></span>
           </Link>
         ))}
       </div>
@@ -114,7 +116,7 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
         Sin conexión. Mostramos la última información disponible. Al reconectar verificaremos el estado del pedido.
       </div>}
       <Link prefetch={false} className="text-link" href="/pedidos">
-        ← Mis pedidos
+        <ChevronLeft size={17} aria-hidden="true" />Mis pedidos
       </Link>
       <div className="commerce-heading">
         <span className="eyebrow">{date(o.placed_at)}</span>

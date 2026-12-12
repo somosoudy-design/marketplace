@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, Check, ChevronRight, Package, CreditCard, Truck, Store, RefreshCw } from 'lucide-react';
+import { Bell, Check, ChevronLeft, ChevronRight, Package, CreditCard, Truck, Store, RefreshCw } from 'lucide-react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Notification } from '@kora/api';
 import { browser } from '@/lib/browser';
@@ -126,7 +126,10 @@ export function Notifications({ buyerId }: { buyerId: string }) {
   });
   return (
     <div className="wrap commerce-page notifications-page">
-      <Link href="/cuenta" prefetch={false} className="text-link inbox-back">← Mi cuenta</Link>
+      <nav className="inbox-nav" aria-label="Accesos de cuenta">
+        <Link href="/cuenta" prefetch={false}><ChevronLeft size={17} aria-hidden="true" />Mi cuenta</Link>
+        <Link href="/pedidos" prefetch={false}><Package size={17} aria-hidden="true" />Mis pedidos</Link>
+      </nav>
       <div className="section-heading">
         <div>
           <h1>Notificaciones</h1>
@@ -261,7 +264,6 @@ export function Notifications({ buyerId }: { buyerId: string }) {
           {q.isFetchingNextPage ? 'Cargando…' : 'Ver más notificaciones'}
         </button>
       )}
-      <Link prefetch={false} className="text-link inbox-back" href="/pedidos">Mis pedidos →</Link>
     </div>
   );
 }

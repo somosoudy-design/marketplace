@@ -1917,9 +1917,20 @@ legend {
   font-size: 11px;
   margin-top: 7px;
 }
+.commerce-page > .text-link, .commerce-page > .section-heading > a, .state > .text-link {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 6px;
+}
+.commerce-page > .text-link + .section-heading { margin-top: 10px; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.commerce-page > .text-link + .commerce-heading { margin-top: 10px; }
+.order-list-row > div, .order-list-row > strong { min-width: 0; overflow-wrap: anywhere; }
 .order-list-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--brand);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 650;
 }
 .status-label {
@@ -2035,9 +2046,14 @@ legend {
   .order-list-row > div {
     min-width: 60%;
   }
-  .order-list-row > span {
-    flex-basis: 100%;
+  .order-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: 18px 0;
   }
+  .order-list-row > div { grid-column: 1 / -1; }
+  .order-list-row > span { justify-self: end; }
   .payment-pending h2 {
     font-size: 22px;
   }

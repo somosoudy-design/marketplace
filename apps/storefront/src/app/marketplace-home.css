@@ -155,7 +155,7 @@
 .market-home .discovery-spotlight .market-hero h2 { font-size: clamp(24px,3vw,38px); line-height:1.15; }
 .discovery-more { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:24px 12px 40px; }
 .discovery-more p { max-width:560px; color:var(--muted); }
-.discovery-more a { color:var(--brand); text-decoration:underline; }
+.discovery-end { display: flex; align-items: center; justify-content: center; gap: 10px 24px; flex-wrap: wrap; }
 .discovery-more button { min-width:180px; }
 
 /* One compact navigation for every category, with the same presentation at every width. */

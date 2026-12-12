@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## Navegación de cuenta y catálogo
+
+- Mis pedidos queda dentro de la cabecera de notificaciones. Unificados los iconos de navegación en inicio, direcciones, pedidos, checkout y pago. La vista móvil de pedidos agrupa el importe y la acción.
+- La simulación de enlaces ahora conserva sus clases y atributos. Se comprobó la navegación en vistas aisladas de pedidos y notificaciones a 320 y 390 px. Regresión para el acceso a pedidos y las flechas de texto en TSX.
+- 224 pruebas, tipos, lint, build y controles de release y catálogo correctos. Sin despliegue. Pendientes sesión real y cambio de precios desde la Mac.
+
 ## 12 diciembre 2026 · Direcciones y avisos
 
 - El editor compartido con checkout indica campos opcionales y errores por campo, enfoca el primero y respeta los límites de la validación. Destaca la dirección principal.

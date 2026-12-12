@@ -30,7 +30,7 @@ function render(file, name, result, buyer = false, props = {}) {
     './store-follow': { StoreFollow: () => null },
     './product-share': { ShareLink: () => null },
     'react/jsx-runtime': req('react/jsx-runtime'),
-    'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
+    'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
     '@tanstack/react-query': {
       useQuery: ({ queryKey }) => queryKey[0].startsWith('pending-') ? {} :
         queryKey[0] === 'notifications' ? { data: 1 } : result,
@@ -133,7 +133,22 @@ test('inbox counts distinct unread notices across overlapping pages and keeps st
   const html = render('components/notifications', 'Notifications', {
     data: { pages: [{ items: [n] }, { items: [n, { ...n, id: 'two', read_at: '2026-12-12' }] }] },
   }, true);
+  assert.match(html, /<nav [^>]*class="inbox-nav"[^>]*>.*href="\/pedidos".*Mis pedidos<\/a><\/nav>/);
+  assert.equal(html.split('Mis pedidos').length, 2);
   assert.match(html, /Sin leer \(1\)/);
   assert.equal(html.split('Nuevo aviso').length, 3);
   assert.doesNotMatch(html, /Ver pedido/);
+});
+
+test('storefront navigation uses aligned icons instead of inline arrow characters', () => {
+  const source = path.join(root, 'src');
+  const offenders = [];
+  for (const name of fs.readdirSync(source, { recursive: true })) {
+    if (!name.endsWith('.tsx')) continue;
+    const lines = fs.readFileSync(path.join(source, name), 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      if (/[←→↑↗]/u.test(line) && !line.trimStart().startsWith('//')) offenders.push(name + ':' + (index + 1));
+    });
+  }
+  assert.deepEqual(offenders, []);
 });

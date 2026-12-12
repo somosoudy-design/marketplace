@@ -12,7 +12,7 @@ import {
   type ShippingSelection,
   type PlaceOrderResult,
 } from '@kora/api';
-import { ArrowLeft, ArrowRight, Check, Plus, Truck } from 'lucide-react';
+import { ChevronLeft, ArrowRight, Check, Plus, Truck } from 'lucide-react';
 import { describeEtaDates, chooseOfferedPlan, paymentPlanTitle, paymentPlanDescription, planFromSearch, presentServerSchedule, withPlan } from '@kora/core';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
@@ -420,7 +420,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
   return (
     <div className="wrap commerce-page checkout-page">
       <Link prefetch={false} className="text-link" href={withPlan('/carrito', plan)}>
-        <ArrowLeft size={16} />
+        <ChevronLeft size={17} aria-hidden="true" />
         Volver al carrito
       </Link>
       <div className="commerce-heading">
@@ -718,7 +718,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
           )}
           {step > 0 && (
             <button className="text-button previous-step" disabled={locked} onClick={() => move(step - 1)}>
-              <ArrowLeft size={15} /> Volver al paso anterior
+              <ChevronLeft size={17} aria-hidden="true" /> Volver al paso anterior
             </button>
           )}
         <PurchaseHelp />

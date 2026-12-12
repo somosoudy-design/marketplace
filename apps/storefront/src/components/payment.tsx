@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, newIdempotencyKey, type Payment, type PaymentQuote } from '@kora/api';
 import { D, validateUpload, normalizeReference, PAYMENT_RECORD_LABEL } from '@kora/core';
-import { CreditCard, Check, Clock3 } from 'lucide-react';
+import { ChevronLeft, CreditCard, Check, Clock3 } from 'lucide-react';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
 import { currency, date, safeExternal } from '@/lib/purchase';
@@ -68,7 +68,7 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
   return (
     <div className="wrap commerce-page payment-page">
       <Link prefetch={false} href={`/pedidos/${id}`} className="text-link">
-        ← Ver mi pedido
+        <ChevronLeft size={17} aria-hidden="true" />Ver mi pedido
       </Link>
       <div className="commerce-heading">
         <span className="eyebrow">PEDIDO {o.number}</span>

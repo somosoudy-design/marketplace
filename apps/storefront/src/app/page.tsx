@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
-import { ArrowUpRight, LayoutGrid, Cable, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LayoutGrid, Cable, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
@@ -41,7 +41,7 @@ export default async function Home() {
   const stores = home && home.stores.length > 0 ? (
     <section id="tiendas" className="wrap catalog-section home-stores" aria-labelledby="home-stores-title">
       <div className="section-heading">
-        <h2 id="home-stores-title">Tiendas</h2><a href="#explorar" className="home-more">Volver arriba ↑</a>
+        <h2 id="home-stores-title">Tiendas</h2><a href="#explorar" className="home-more">Volver arriba <ArrowUp size={16} aria-hidden="true" /></a>
       </div>
       <div className="store-list">
         {home.stores.map((s) => (
