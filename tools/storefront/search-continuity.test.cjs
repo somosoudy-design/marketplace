@@ -263,3 +263,23 @@ test('inverted price range offers a direct correction without claiming zero matc
   assert.match(html, /href="\/buscar\?q=tablet&amp;category=audio"[^>]*>Quitar rango de precios/);
   assert.doesNotMatch(html, /0 productos|USD 250–25/);
 });
+
+const { suggestionItems } = load('lib/search-suggestions.ts', {});
+test('search shortcuts are available without entering text', () => {
+  assert.deepEqual(Array.from(suggestionItems('   ', []), item => item.href),
+    ['/buscar?sort=newest', '/buscar?availability=available', '/favoritos']);
+});
+test('search preview retains a full query option, deduplicates products and caps the list', () => {
+  const rows = ['uno', 'uno', 'dos', 'tres', 'cuatro', 'cinco'].map(slug => ({ slug, title: 'Artículo ' + slug }));
+  const list = suggestionItems('  café & té  ', rows);
+  assert.equal(list.length, 5);
+  assert.equal(list[0].href, '/buscar?q=caf%C3%A9%20%26%20t%C3%A9');
+  assert.equal(list[2].href, '/p/dos');
+  assert.equal(list[4].href, '/p/cuatro');
+});
+test('search preview never treats a slug as an external destination', () => {
+  const list = suggestionItems('usb', [{ slug: '//otra.tienda/?a=b', title: 'USB' }, { slug: '', title: 'Sin enlace' }]);
+  assert.equal(list.length, 2);
+  assert.equal(list[1].href, '/p/%2F%2Fotra.tienda%2F%3Fa%3Db');
+  assert.equal(suggestionItems('usb', [])[0].href, '/buscar?q=usb');
+});

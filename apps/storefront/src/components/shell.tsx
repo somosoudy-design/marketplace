@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { HeaderSearchInput } from './header-search-input';
+import { SearchSuggestions } from './search-suggestions';
 import { BrowseNavigation } from './browse-navigation';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search, Heart, ShoppingBag, UserRound, ArrowUpRight, ArrowLeft, X } from 'lucide-react';
@@ -97,7 +97,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             }
           }} hidden={focused} action="/buscar" role="search" className="searchbox">
             <Search size={21} aria-hidden="true" />
-            <Suspense fallback={<input type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><HeaderSearchInput /></Suspense>
+            <Suspense fallback={<input type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><SearchSuggestions key={pathname} /></Suspense>
             <button type="submit" aria-label="Buscar">
               <ArrowUpRight size={20} aria-hidden="true" />
               <Search className="compact-search-icon" size={20} aria-hidden="true" />

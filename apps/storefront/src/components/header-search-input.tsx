@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 /** Native GET forms can restore edited values from history independently of React. */
-export function HeaderSearchInput() {
+export function HeaderSearchInput(props: React.InputHTMLAttributes<HTMLInputElement> = {}) {
   const pathname = usePathname();
   const params = useSearchParams();
   const query = (pathname === '/buscar' || pathname.startsWith('/tienda/')) ? params.get('q') ?? '' : '';
@@ -33,5 +33,5 @@ export function HeaderSearchInput() {
       window.removeEventListener('popstate', afterHistoryRestoration);
     };
   }, [pathname, query]);
-  return <input ref={input} key={`${pathname}:${query}`} type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" defaultValue={query} />;
+  return <input key={`${pathname}:${query}`} {...props} ref={input} type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" defaultValue={query} />;
 }

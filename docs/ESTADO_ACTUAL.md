@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Búsqueda global y recuperación
+
+El encabezado ofrece accesos rápidos y hasta cuatro coincidencias del catálogo al escribir. La búsqueda completa permanece disponible si falla la consulta de sugerencias. El catálogo reserva espacio al cargar y la página no encontrada permite buscar. Vista local con respuestas simuladas a 320, 390 y 1280 px. Se probaron teclado, Escape, fallo de consulta y enlace a ficha. Con la conexión original restaurada pasaron 209 pruebas, tipos, lint, build Next y verificaciones de release y catálogo. Falta validar sugerencias frente al catálogo real y la integración con el parche de noviembre antes de publicar.
+
 ## 12 diciembre 2026 · Microinteracciones web
 
 Se pudo ver parte de la referencia de Divan Raj citada en INTERACCION_COMPRA_2026-11-04.md. En la tienda web se ajustaron las transiciones de filtros y búsqueda móvil, el indicador de orden y el foco del diálogo. Pruebas locales con catálogo simulado, Escape, recuperación del foco y simulación CSS de movimiento reducido. Pasaron 206 pruebas, typecheck y lint. Sin publicar.
