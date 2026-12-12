@@ -181,17 +181,23 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
     const bound = await captureBuyerApi(buyerId); const result = await bound.api.cart.summaryReviewed(); await bound.assertCurrent(); return result;
   }, enabled: !cartSyncing });
   const selectedPlan = chooseOfferedPlan(preference, cart.data?.plans ?? []);
-  const preferenceReady = cart.isSuccess && !cart.isFetching && !updating && !cartSyncing && !cartSyncError && cart.data.issues === 0;
+  const preferenceReady = cart.isSuccess && cart.fetchStatus !== 'paused' && !cart.isFetching && !updating && !cartSyncing && !cartSyncError && cart.data.issues === 0;
   // Retain a server fallback notice when its URL preference is replaced, until the buyer chooses again.
   if (preferenceReady && selectedPlan.notice && planNotice.source !== preference) setPlanNotice({ source: preference, text: selectedPlan.notice });
   useEffect(() => {
     // Do not persist a fallback while the cart, account merge or a quantity write is still changing.
-    if (!cart.isSuccess || cart.isFetching || updating || cartSyncing || cartSyncError || cart.data.issues) return;
+    if (!cart.isSuccess || cart.fetchStatus === 'paused' || cart.isFetching || updating || cartSyncing || cartSyncError || cart.data.issues) return;
     const offered = chooseOfferedPlan(preference, cart.data.plans);
     if (!offered.code) return;
     const next = withPlan('/carrito', offered.code);
     if (window.location.pathname + window.location.search !== next) router.replace(next, { scroll: false });
-  }, [preference, cart.isSuccess, cart.isFetching, cart.data, updating, cartSyncing, cartSyncError, router]);
+  }, [preference, cart.isSuccess, cart.fetchStatus, cart.isFetching, cart.data, updating, cartSyncing, cartSyncError, router]);
+  if (!cartSyncing && cart.fetchStatus === 'paused')
+    return <section className="state" role="status">
+      <h1>Sin conexión</h1>
+      <p>Actualizaremos tu carrito al recuperar la conexión para verificar precios y disponibilidad.</p>
+      <Link prefetch={false} className="button secondary" href="/buscar">Seguir explorando</Link>
+    </section>;
   if (cartSyncing || cart.isPending)
     return (
       <section className="state" role="status">

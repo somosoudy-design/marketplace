@@ -1,0 +1,60 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../../apps/storefront');
+const req = require('node:module').createRequire(root + '/package.json');
+const ts = req('typescript');
+const React = req('react');
+const { renderToStaticMarkup } = req('react-dom/server');
+
+function render(file, name, result, buyer = false) {
+  const source = ts.transpileModule(fs.readFileSync(root + '/src/' + file + '.tsx', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  const mocks = {
+    'react/jsx-runtime': req('react/jsx-runtime'),
+    'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
+    '@tanstack/react-query': {
+      useQuery: ({ queryKey }) => queryKey[0].startsWith('pending-') ? {} : result,
+      useMutation: () => ({}),
+      useQueryClient: () => ({}),
+    },
+    '@/lib/providers': { useAccount: () => ({ ready: true, session: buyer ? { user: { id: 'buyer' } } : null }) },
+    '@/lib/guest-hooks': { useGuestFavoritesState: () => ({ ready: true, data: [{ product_id: 'one' }] }) },
+    '@/components/guest-sync': { FavoritesSyncNotice: () => null },
+    '@/components/product-card': { ProductGrid: () => 'Productos guardados' },
+    '@/components/states': { Empty: () => 'Lista vacía' },
+    './states': { Empty: () => 'Lista vacía' },
+  };
+  const components = {};
+  new Function('exports', 'require', source)(components, key => mocks[key] ?? {});
+  return renderToStaticMarkup(React.createElement(components[name], { buyerId: 'buyer', id: 'order' }));
+}
+
+const favorites = (result, buyer) => render('app/favoritos/page', 'default', result, buyer);
+const paused = { fetchStatus: 'paused', isPending: true };
+test('unverified favorites do not offer removal or a false empty state', () => {
+  for (const result of [paused, { isError: true }, { isSuccess: true, fetchStatus: 'fetching' }]) {
+    assert.doesNotMatch(favorites(result), /Quitar producto|Lista vacía|ya no están disponibles/);
+  }
+});
+test('partial metadata offers a refresh without classifying a saved product as removed', () => {
+  const html = favorites({ isSuccess: true, fetchStatus: 'idle', data: { products: [{ id: 'one' }], metadata: {} } });
+  assert.match(html, /Actualizar lista/);
+  assert.doesNotMatch(html, /Quitar producto/);
+});
+test('confirmed unlisted products can still be removed', () => {
+  assert.match(favorites({ isSuccess: true, fetchStatus: 'idle', data: { products: [], metadata: {} } }), /Quitar producto/);
+});
+test('buyer favorites and orders announce paused reads instead of indefinite loading', () => {
+  for (const html of [favorites(paused, true), render('components/orders', 'Orders', paused), render('components/orders', 'Order', paused)]) {
+    assert.match(html, /Sin conexión/);
+    assert.doesNotMatch(html, /Cargando|Lista vacía/);
+  }
+});
+test('cached buyer favorites remain visible when a refresh pauses', () => {
+  const html = favorites({ fetchStatus: 'paused', data: { products: [{ id: 'one' }], metadata: {} } }, true);
+  assert.match(html, /Productos guardados/);
+  assert.match(html, /Sin conexión/);
+});

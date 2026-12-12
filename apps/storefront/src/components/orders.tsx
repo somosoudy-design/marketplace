@@ -38,9 +38,10 @@ export function Orders({ buyerId }: { buyerId: string }) {
           Seguir comprando
         </Link>
       </div>
-      {orders.isPending && <p role="status">Cargando pedidos…</p>}
+      {orders.fetchStatus === 'paused' && <p className="notice" role="status">Sin conexión. Tus pedidos se actualizarán al reconectar.</p>}
+      {orders.fetchStatus !== 'paused' && orders.isPending && <p role="status">Cargando pedidos…</p>}
       {orders.isError && <QueryError error={orders.error} retry={() => orders.refetch()} />}
-      {orders.data?.length === 0 && (
+      {orders.isSuccess && orders.fetchStatus !== 'paused' && orders.data?.length === 0 && (
         <Empty
           title="Tus compras aparecerán aquí"
           text="Cuando confirmes un pedido podrás consultar sus pagos y entregas."
@@ -52,7 +53,7 @@ export function Orders({ buyerId }: { buyerId: string }) {
             <div>
               <h2>Pedido {o.number}</h2>
               <p>
-                {date(o.placed_at)} · {o.order_items.length} productos
+                {date(o.placed_at)} · {o.order_items.length} {o.order_items.length === 1 ? 'producto' : 'productos'}
               </p>
               <span className="status-label">
                 {ORDER_STATUS_LABEL[o.status]} · {PAYMENT_STATUS_LABEL[o.payment_status]}
@@ -78,6 +79,12 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
       await qc.invalidateQueries({ queryKey: ['cart', buyerId] });
     },
   });
+  if (order.fetchStatus === 'paused' && !order.data)
+    return <section className="state" role="status">
+      <h1>Sin conexión</h1>
+      <p>Actualizaremos el estado del pedido cuando vuelvas a conectarte.</p>
+      <Link prefetch={false} href="/pedidos" className="text-link">Ver mis pedidos</Link>
+    </section>;
   if (order.isPending)
     return (
       <section className="state" role="status">
@@ -96,12 +103,16 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
       />
     );
   const pending = o.payments.some((p) => p.status === 'pending_verification' || p.status === 'processing');
-  const canPay =
+  const outdated = order.fetchStatus === 'paused';
+  const canPay = !outdated &&
     o.status !== 'cancelled' &&
     o.payment_obligations.some((x) => x.status === 'pending' || x.status === 'partially_paid');
-  const canCancel = o.status === 'placed' && Number(o.paid_usd) === 0 && !pending;
+  const canCancel = !outdated && o.status === 'placed' && Number(o.paid_usd) === 0 && !pending;
   return (
     <div className="wrap commerce-page">
+      {outdated && <div className="notice" role="status">
+        Sin conexión. Mostramos la última información disponible. Al reconectar verificaremos el estado del pedido.
+      </div>}
       <Link prefetch={false} className="text-link" href="/pedidos">
         ← Mis pedidos
       </Link>

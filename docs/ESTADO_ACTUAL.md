@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Favoritos y consultas interrumpidas
+
+- Favoritos distingue carga, datos incompletos, desconexión y ausencia confirmada. Se conserva la lista disponible y se identifica el almacenamiento local.
+- Carrito, checkout y pedidos muestran avisos ante consultas pausadas. Se bloquea la confirmación mientras estén pausadas las consultas de dirección, resumen o métodos. Sin cambios en precios ni operaciones del servidor.
+- 216 pruebas, tipos, lint, build, verify:release y verify:commercial correctos. Pendiente probar con sesión real y recuperar el ajuste de variantes desde la Mac antes de desplegar.
+
 ## 12 diciembre 2026 · Inicio, ficha y carrito
 
 - Portada con campañas adaptables, categorías visibles, acceso a tiendas tras el primer bloque y carga manual después del segundo. La navegación sigue disponible si falla la consulta de recomendaciones.

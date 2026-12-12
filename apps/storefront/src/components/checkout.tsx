@@ -91,9 +91,10 @@ export function Checkout({ buyerId }: { buyerId: string }) {
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
-  const methodsReady = methods.isSuccess && !methods.isFetching && methods.data.some((m) => m.enabled);
+  const methodsReady = methods.isSuccess && methods.fetchStatus === 'idle' && methods.data.some((m) => m.enabled);
   const address =
     addresses.data?.find((a) => a.id === chosen) ?? addresses.data?.find((a) => a.is_default) ?? addresses.data?.[0];
+  const addressPaused = addresses.fetchStatus === 'paused';
   const signature = address ? JSON.stringify(address) : '';
   if (destination !== signature && !uncertain) {
     setDestination(signature);
@@ -254,7 +255,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
     },
   });
   const confirm = async () => {
-    if (cartBlocked || submitting.current || !methodsReady || !preview.isSuccess || preview.isFetching || preview.isPlaceholderData ||
+    if (addressPaused || preview.fetchStatus === 'paused' || cartBlocked || submitting.current || !methodsReady || !preview.isSuccess || preview.isFetching || preview.isPlaceholderData ||
       !preview.data.summary.can_place || !address || reviewedToken !== preview.data.summary.review_token) return;
     const s = preview.data.summary;
     const candidate: Intent = { version: 2, buyerId, key: newIdempotencyKey('web-order'), reviewToken: s.review_token,
@@ -371,7 +372,14 @@ export function Checkout({ buyerId }: { buyerId: string }) {
   const s = preview.data?.summary ?? snapshot;
   const displayedPayments = s && preview.data?.code ? presentServerSchedule(s.schedule) : null;
   const dueToday = displayedPayments?.singlePaymentDueToday;
-  const fresh = preview.isSuccess && !preview.isFetching && !preview.isPlaceholderData;
+  const paused = addressPaused || preview.fetchStatus === 'paused';
+  const fresh = !paused && preview.isSuccess && !preview.isFetching && !preview.isPlaceholderData;
+  if (paused && !s)
+    return <section className="state" role="status">
+      <h1>Sin conexión</h1>
+      <p>Cuando vuelvas a conectarte, actualizaremos las opciones de compra.</p>
+      <Link prefetch={false} className="button secondary" href={withPlan('/carrito', plan)}>Volver al carrito</Link>
+    </section>;
   if (addresses.isPending)
     return (
       <section className="state" role="status">
@@ -443,7 +451,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
         </p>
       )}
       <p role="status" className="purchase-status">
-        {preview.isFetching ? 'Actualizando importes y opciones…' : ''}
+        {paused ? 'Sin conexión. Antes de continuar necesitamos actualizar los importes y las entregas.' : preview.isFetching ? 'Actualizando importes y opciones…' : ''}
       </p>
       {notice && (
         <p className="notice" role="status">
@@ -675,6 +683,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                   <strong>{money(s.schedule.length > 1 && dueToday ? dueToday.amount_usd : s.total_usd)}</strong>
                 </div>
               )}
+              {paused && <p className="notice">Vuelve a conectarte para continuar.</p>}
               <button
                 className="button"
                 data-testid="checkout-next"
@@ -687,13 +696,13 @@ export function Checkout({ buyerId }: { buyerId: string }) {
               {step === 3 && !methodsReady && (
                 <div className="notice" data-testid="checkout-methods-unavailable">
                   <p role="status">
-                    {methods.isFetching || methods.isPending
+                    {methods.fetchStatus === 'paused' ? 'Sin conexión. Verificaremos los métodos de pago al reconectar.' : methods.isFetching || methods.isPending
                       ? 'Comprobando métodos de pago…'
                       : methods.isError
                         ? 'No pudimos comprobar los métodos de pago. Tu carrito se conserva.'
                         : 'Los métodos de pago no están disponibles por ahora. Tu carrito se conserva; podrás confirmar cuando haya uno disponible.'}
                   </p>
-                  <button className="text-button" disabled={methods.isFetching} onClick={() => methods.refetch()}>
+                  <button className="text-button" disabled={methods.fetchStatus !== 'idle'} onClick={() => methods.refetch()}>
                     Actualizar métodos
                   </button>
                 </div>
