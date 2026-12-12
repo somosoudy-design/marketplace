@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Cabecera del catálogo web
+
+Cambio en fuente sin desplegar. La categoría se quita desde la flecha del título y la disponibilidad se filtra desde la cabecera. En móvil se alinearon filtros y orden. El reintento conserva la ruta de tienda. Pasaron 201 pruebas de storefront, typecheck y lint con Node 24. Vista local del componente con datos de prueba a 320, 390, 654 y 1220 px. Falta integrar con el parche de ofertas por variante de la publicación del 30 de noviembre y verificar el conjunto antes del despliegue.
+
 ## 30 noviembre 2026 · Disponibles primero en Inicio
 
 Inicio prioriza los productos comprables con disponibilidad inmediata antes de paginar toda la portada. Conserva la semilla y las ventanas originales de popularidad como orden de referencia para ambos grupos. Encargos, preventas y otros estados conservan su acceso.

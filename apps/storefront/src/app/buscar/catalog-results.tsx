@@ -1,6 +1,6 @@
 import './search.css';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import type { SearchSort, Store } from '@kora/api';
 import { publicStorePath } from '@kora/core';
 import { catalogCategoryGroups } from '@/lib/catalog-taxonomy';
@@ -77,7 +77,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       profile ? Promise.resolve(profile) : store ? api.catalog.store(store) : Promise.resolve(null),
     ]);
   } catch {
-    return <Failure href="/buscar" message="No pudimos cargar los productos." />;
+    return <Failure href={routePath} message="No pudimos cargar los productos." />;
   }
   if (store && (!storeDetails || storeDetails.status !== 'active')) return <Empty kind="store" title="Esta tienda no está disponible" text="Puedes seguir explorando otras ofertas de MAYAMI." href="/" action="Ir al inicio" />;
   const paramsFor = () => profile ? storeQueryParams(s) :
@@ -95,7 +95,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const hasMore = products.length > 24;
   products = products.slice(0, 24);
   let metadata;
-  try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href="/buscar" message="No pudimos cargar las opciones del catálogo." />; }
+  try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href={routePath} message="No pudimos cargar las opciones del catálogo." />; }
   const visibleProducts = products.filter(product => metadata[product.id]);
   const count = visibleProducts.length;
   const selectedCategory = categories.find(c => c.slug === category);
@@ -115,11 +115,16 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
     for (const key of [...remove, 'page']) params.delete(key);
     return catalogHref(routePath, params);
   };
+  const availableParams = paramsFor();
+  availableParams.delete('page');
+  availableParams.set('availability', 'available');
+  const showAvailable = !availability && !invalidRange && count > 0;
   const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
   const canClear = !!availability || minimum != null || maximum != null || sort !== 'relevance';
   const storeEmpty = !!storeDetails && !q && !category && !availability && minimum == null && maximum == null && products.length === 0 && page === 1;
+  const categoryHeading = !!selectedCategory && !q && !storeDetails;
   const activeFilters = [
-    ...(category ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
+    ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
     ...(availability ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
     ...(minimum != null || maximum != null ? [{
       label: minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
@@ -127,7 +132,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
     }] : []),
   ];
   return (
-    <div className={storeDetails ? 'search-page' : 'wrap search-page'} data-store-page={!!storeDetails || undefined} data-catalog-root={!q && !category && !collection && !store && !availability && sort === 'relevance' || undefined}>
+    <div className={storeDetails ? 'search-page' : 'wrap search-page'} data-store-page={!!storeDetails || undefined}>
       {storeDetails ? <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout={false} /> : <nav className="breadcrumbs" aria-label="Ruta de navegación">
         <Link prefetch={false} href="/">
           Inicio
@@ -138,14 +143,20 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-store-empty={storeEmpty || undefined}>
         <header className="search-heading">
           <div>
+            {categoryHeading && <Link className="category-back" prefetch={false} href={filteredUrl(['category'])}
+              aria-label="Ver todas las categorías"><ArrowRight size={19} aria-hidden="true" /></Link>}
             <ResultsTitle>{title}</ResultsTitle>
             {!storeDetails && <p className="results-count" role="status">
               {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
               {q && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
           </div>
+            {showAvailable && <Link className="available-shortcut" prefetch={false}
+              href={catalogHref(routePath, availableParams)} aria-label="Mostrar solo productos disponibles">
+              <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
+            </Link>}
         </header>
-        {!storeEmpty && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+        {!storeEmpty && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(categoryHeading)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
             {q && <input type="hidden" name="q" value={q} />}
             {store && !profile && <input type="hidden" name="store" value={store} />}
             {collection && <input type="hidden" name="collection" value={collection} />}
@@ -201,7 +212,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
         </SearchSortControl>}
         <section aria-label="Resultados" className="search-results">
           {activeFilters.length > 0 && <nav className="active-filters" aria-label="Filtros activos">
-            {activeFilters.map(filter => <Link key={filter.label} prefetch={false} href={filteredUrl(filter.remove)} aria-label={`Quitar filtro ${filter.label}`}>
+            {activeFilters.map(filter => <Link key={filter.remove[0]} prefetch={false} href={filteredUrl(filter.remove)} aria-label={`Quitar filtro ${filter.label}`}>
               {filter.label}<X size={14} aria-hidden="true" />
             </Link>)}
           </nav>}

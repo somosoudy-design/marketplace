@@ -75,7 +75,7 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
     <aside className="search-sidebar" data-open={open}>
       <button ref={trigger} type="button" className="filter-toggle" aria-expanded={open} aria-controls="catalog-filters" aria-haspopup="dialog" onClick={show}>
         <SlidersHorizontal size={17} aria-hidden="true" /> Filtros
-        {active > 0 && <span className="filter-count" aria-label={`${active} filtros activos`}>{active}</span>}
+        {active > 0 && <span className="filter-count" aria-label={active === 1 ? '1 filtro activo' : `${active} filtros activos`}>{active}</span>}
       </button>
       <dialog ref={panel} open id="catalog-filters" className="filter-dialog" aria-labelledby="catalog-filter-title"
         onKeyDown={event => {

@@ -51,7 +51,7 @@ const taxonomy = load('lib/catalog-taxonomy.ts', {});
 const Search = load('app/buscar/catalog-results.tsx', {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   './search.css': {}, 'next/link': { default: Link },
-  'lucide-react': { ArrowRight: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
+  'lucide-react': { ArrowRight: () => null, CheckCircle2: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
   '@/lib/server': { publicApi: () => ({ catalog: { search: async args => { searchCalls.push(args); return searchRows; }, categories: async () => categoryRows, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
   '@/components/product-card': { ProductGrid: () => null },
   '@/components/states': { Empty, Failure: () => null },
@@ -220,5 +220,29 @@ test('departments keep their subcategories together and expand the selected fami
     assert.match(html, /<details open=""><summary aria-label="Subcategorías de Tecnología"/);
     assert.match(html, /name="category" checked="" value="cargadores"/);
     assert.ok(html.indexOf('Subcategorías de Tecnología') < html.indexOf('value="audio"'));
+  } finally { categoryRows = []; }
+});
+
+test('availability shortcut preserves the search and starts on page one', async () => {
+  searchRows = [{ id: '1' }];
+  try {
+    const query = { q: 'audio pro', category: 'audio', min: '12', sort: 'price_asc', page: '2' };
+    const html = await markup(query);
+    assert.match(html, /href="\/buscar\?q=audio\+pro&amp;category=audio&amp;min=12&amp;sort=price_asc&amp;availability=available"/);
+    const active = await markup({ ...query, availability: 'available' });
+    assert.doesNotMatch(active, /Solo disponibles/);
+    assert.match(active, /Quitar filtro Disponible/);
+    assert.doesNotMatch(await markup({ ...query, availability: 'on_order' }), /Solo disponibles/);
+  } finally { searchRows = []; }
+});
+
+test('category heading replaces the duplicate chip and preserves sort on exit', async () => {
+  categoryRows = [{ id: 'sound', slug: 'audio', name: 'Audio', sort: 2, parent_id: null }];
+  try {
+    const html = await markup({ category: 'audio', sort: 'price_desc', page: '2' });
+    assert.match(html, /<h1>Audio<\/h1>/);
+    assert.match(html, /href="\/buscar\?sort=price_desc"[^>]*aria-label="Ver todas las categorías"/);
+    assert.doesNotMatch(html, /Quitar filtro Audio/);
+    assert.match(await markup({ category: 'audio', q: 'JBL' }), /Quitar filtro Audio/);
   } finally { categoryRows = []; }
 });
