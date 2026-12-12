@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2, ArrowRight } from 'lucide-react';
+import { Trash2, ArrowRight, ShoppingBag, Heart } from 'lucide-react';
 import type { CartLine } from '@kora/api';
 import { D, describeDispatchStage, variantDisplayTitle, productConditionLabel, chooseOfferedPlan, paymentPlanTitle, paymentPlanDescription, planFromSearch, withPlan } from '@kora/core';
 import { useAccount } from '@/lib/providers';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
 import { ProductPhoto } from '@/components/photo';
-import { Empty } from '@/components/states';
+
 import { QuantityControl } from '@/components/quantity-control';
 import { OfferStatus, PurchaseHelp } from '@/components/offer';
 import { assertBuyerActor, captureBuyerApi } from '@/lib/actor-api';
@@ -23,6 +23,24 @@ import { authHref } from '@/lib/auth-return';
 import { matchingCartProduct, quantityLimitLabel } from '@/lib/purchase-context';
 import { guestError } from '@/lib/guest-errors';
 const guestCartWrites = ['cart-write', 'guest'] as const;
+
+function EmptyCart({ guest = false }: { guest?: boolean }) {
+  return (
+    <section className="cart-empty" aria-labelledby="empty-cart-title">
+      <span className="cart-empty-icon"><ShoppingBag size={32} aria-hidden="true" /></span>
+      <h1 id="empty-cart-title">Tu carrito está vacío</h1>
+      <p>Explora el catálogo o vuelve a los productos que guardaste.</p>
+      <div className="cart-empty-actions">
+        <Link className="button" prefetch={false} href="/buscar">Explorar productos <ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link className="button secondary" prefetch={false} href="/favoritos"><Heart size={17} aria-hidden="true" /> Ver favoritos</Link>
+      </div>
+      {guest && <div className="cart-empty-login">
+        <span>¿Ya tenías productos en tu cuenta?</span>
+        <Link className="text-link" prefetch={false} href={authHref('/cuenta', '/carrito')}>Iniciar sesión</Link>
+      </div>}
+    </section>
+  );
+}
 
 function CartHeading({ units }: { units: number }) {
   return <h1 className="cart-heading">Carrito <span>({units})</span></h1>;
@@ -182,7 +200,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
       </section>
     );
   if (!cart.data.line_count)
-    return <Empty kind="cart" title="Tu carrito está vacío" text="Explora el catálogo y agrega lo que te guste." />;
+    return <EmptyCart />;
   const lines = cart.data.groups.flatMap((g) => g.lines);
   const units = lines.reduce((n, l) => n + l.quantity, 0);
   const checkoutBlocked = updating || cart.isFetching || !!cartSyncError || !selectedPlan.code;
@@ -253,7 +271,7 @@ function GuestCart({ preference }: { preference?: string } = {}) {
     enabled: guest.ready && !guest.error && guest.data.length > 0 });
   if (!guest.ready) return <section className="state" role="status">Cargando tu carrito…</section>;
   if (guest.error) return <section className="state" role="alert"><h1>No pudimos recuperar tu carrito</h1><p>{guest.error.message}</p><button className="button" onClick={() => void guest.refresh()}>Volver a intentar</button></section>;
-  if (!guest.data.length) return <Empty kind="cart" title="Tu carrito está vacío" text="Explora el catálogo y agrega lo que te guste." />;
+  if (!guest.data.length) return <EmptyCart guest />;
   const offline = current.fetchStatus === 'paused';
   if (current.isPending && !offline) return <section className="state" role="status">Actualizando tus productos…</section>;
   // A read failure must not erase or hide the locally saved selections. No stored amount is used at checkout.

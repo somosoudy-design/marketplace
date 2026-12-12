@@ -28,7 +28,7 @@ function real(relative, bindings = ports) {
 }
 Object.assign(ports['@kora/core'], real('packages/core/src/commerce-presentation.ts', {}), real('packages/core/src/eta.ts', {}), real('packages/core/src/payment-presentation.ts', {}));
 ports['@/lib/purchase-context'] = real('apps/storefront/src/lib/purchase-context.ts');
-const m={exports:{}};new vm.Script(ts.transpileModule(source+'\nexport {GuestCart,Line};',{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText).runInNewContext({exports:m.exports,URL,URLSearchParams,require:n=>{if(n in ports)return ports[n];throw Error(n)}});
+const m={exports:{}};new vm.Script(ts.transpileModule(source+'\nexport {GuestCart,Line,EmptyCart};',{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText).runInNewContext({exports:m.exports,URL,URLSearchParams,require:n=>{if(n in ports)return ports[n];throw Error(n)}});
 const {GuestCart,Line}=m.exports;
 function find(node,predicate){if(!node)return null;if(Array.isArray(node)){for(const child of node){const found=find(child,predicate);if(found)return found;}return null;}if(predicate(node))return node;return find(node.props?.children,predicate);}
 function state(extra={}){pending=0;live=0;linePending=false;linePaused=false;mutationCalls=[];settleLine=undefined;current={data:{},fetchStatus:'idle',isPending:false,isError:false,isFetching:false,...extra};}
@@ -134,4 +134,13 @@ test('product search starts collapsed without hiding the cart shortcut', () => {
     assert.equal(toggle.props['aria-controls'], find(tree, n => n.props?.role === 'search').props.id);
     assert.equal(find(tree, n => n.props?.className === 'header-cart').props.href, '/carrito');
   } finally { nav.usePathname = original; }
+});
+
+test('empty cart links to saved products and only invites guests to sign in', () => {
+  for (const guest of [true, false]) {
+    const tree = m.exports.EmptyCart({ guest });
+    assert.ok(find(tree, node => node.props?.href === '/buscar'));
+    assert.ok(find(tree, node => node.props?.href === '/favoritos'));
+    assert.equal(Boolean(find(tree, node => node.props?.href === '/cuenta?volver=%2Fcarrito')), guest);
+  }
 });

@@ -246,3 +246,20 @@ test('category heading replaces the duplicate chip and preserves sort on exit', 
     assert.match(await markup({ category: 'audio', q: 'JBL' }), /Quitar filtro Audio/);
   } finally { categoryRows = []; }
 });
+
+test('sorting alone never prompts shoppers to remove price or availability', async () => {
+  const html = await markup({ q: 'auriculares', sort: 'price_desc', category: 'audio' });
+  assert.match(html, /href="\/buscar\?q=auriculares&amp;sort=price_desc"[^>]*>Buscar en todas las categorías/);
+  assert.doesNotMatch(html, /Prueba sin el rango|Prueba con cualquier disponibilidad|>Limpiar filtros/);
+});
+
+test('empty results remove only the restrictive filters and preserve the store, category and order', async () => {
+  const html = await markup({ q: 'usb', store: 'milyedent', category: 'audio', sort: 'newest', availability: 'available', max: '10' });
+  assert.match(html, /href="\/buscar\?q=usb&amp;store=milyedent&amp;category=audio&amp;sort=newest"[^>]*>Quitar precio y disponibilidad/);
+});
+
+test('inverted price range offers a direct correction without claiming zero matches', async () => {
+  const html = await markup({ q: 'tablet', min: '250', max: '25', category: 'audio' });
+  assert.match(html, /href="\/buscar\?q=tablet&amp;category=audio"[^>]*>Quitar rango de precios/);
+  assert.doesNotMatch(html, /0 productos|USD 250–25/);
+});

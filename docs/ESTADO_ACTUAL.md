@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Carrito vacío y búsquedas sin coincidencias
+
+El carrito vacío enlaza al catálogo y a favoritos. Los invitados pueden iniciar sesión con retorno al carrito. La búsqueda distingue el orden de los filtros, permite ampliar la categoría y corregir rangos inválidos. Revisión local a 320, 390, 654 y 1280 px con búsqueda simulada, sin transacciones. Pasaron 206 pruebas, typecheck y lint después de restaurar la conexión original. Publicación aplazada hasta recuperar las ofertas del Mac.
+
 ## 12 diciembre 2026 · Lectura de tarjetas web
 
 Se muestran hasta tres líneas de título, con precios alineados en cada fila. Probado con nombres cortos y largos en una vista local temporal. A 390 px se lee el modelo AM8 completo. Retirada la vista de prueba, pasaron 202 pruebas, typecheck y lint. Pendiente de integración con la base de publicación de noviembre.

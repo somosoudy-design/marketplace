@@ -120,14 +120,23 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   availableParams.set('availability', 'available');
   const showAvailable = !availability && !invalidRange && count > 0;
   const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
-  const canClear = !!availability || minimum != null || maximum != null || sort !== 'relevance';
+  const priceFilter = minimum != null || maximum != null;
+  const canClear = !!availability || priceFilter;
+  const removeRestrictions = availability && priceFilter ? 'Quitar precio y disponibilidad'
+    : availability ? 'Quitar filtro de disponibilidad' : 'Quitar rango de precios';
+  const widenCategory = !!q && !!category && !canClear;
+  const emptyHint = canClear
+    ? availability && priceFilter ? 'Prueba sin el rango de precios ni el filtro de disponibilidad.'
+      : availability ? 'Prueba con cualquier disponibilidad.' : 'Prueba sin el rango de precios.'
+    : widenCategory ? 'Prueba en todas las categorías o cambia las palabras de tu búsqueda.'
+    : 'Prueba otras palabras o explora otra categoría.';
   const storeEmpty = !!storeDetails && !q && !category && !availability && minimum == null && maximum == null && products.length === 0 && page === 1;
   const categoryHeading = !!selectedCategory && !q && !storeDetails;
   const activeFilters = [
     ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
     ...(availability ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
     ...(minimum != null || maximum != null ? [{
-      label: minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
+      label: invalidRange ? 'Precio no válido' : minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
       remove: ['min', 'max'],
     }] : []),
   ];
@@ -146,9 +155,9 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             {categoryHeading && <Link className="category-back" prefetch={false} href={filteredUrl(['category'])}
               aria-label="Ver todas las categorías"><ArrowRight size={19} aria-hidden="true" /></Link>}
             <ResultsTitle>{title}</ResultsTitle>
-            {!storeDetails && <p className="results-count" role="status">
+            {!storeDetails && !invalidRange && <p className="results-count" role="status">
               {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
-              {q && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
+              {q && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
           </div>
             {showAvailable && <Link className="available-shortcut" prefetch={false}
@@ -216,7 +225,9 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               {filter.label}<X size={14} aria-hidden="true" />
             </Link>)}
           </nav>}
-          {invalidRange ? <p className="notice" role="alert">Revisa el rango de precios para ver los productos.</p> : products.length ? (
+          {invalidRange ? <p className="notice price-range-notice" role="alert">
+            Revisa el rango de precios. El mínimo supera el máximo. <Link prefetch={false} className="text-link" href={filteredUrl(['min', 'max'])}>Quitar rango de precios</Link>
+          </p> : products.length ? (
             <>
               {count ? <ProductGrid products={visibleProducts} metadata={metadata} /> : (
                 <Empty title="No hay productos en esta página" text="Vuelve al catálogo para seguir buscando." />
@@ -239,15 +250,15 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             <div className="search-empty">
               <Empty kind={storeEmpty ? 'store' : 'search'}
                 title={page > 1 ? 'No hay más productos en esta página' : storeEmpty ? `${storeName} aún no tiene productos publicados` : 'No encontramos productos'}
-                text={page > 1 ? 'Vuelve a los resultados anteriores sin cambiar tu búsqueda.' : storeEmpty ? 'Puedes volver más adelante o explorar las otras tiendas de MAYAMI.' : canClear ? 'Prueba a quitar disponibilidad o precio conservando tu búsqueda y sección.' : 'Prueba otras palabras o explora otra categoría.'}
-                href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? clearUrl : filteredUrl(['q', 'category'])}
-                action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? 'Limpiar filtros' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
+                text={page > 1 ? 'Vuelve a los resultados anteriores sin cambiar tu búsqueda.' : storeEmpty ? 'Puedes volver más adelante o explorar las otras tiendas de MAYAMI.' : emptyHint}
+                href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? filteredUrl(['availability', 'min', 'max']) : widenCategory ? filteredUrl(['category']) : filteredUrl(['q', 'category'])}
+                action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? removeRestrictions : widenCategory ? 'Buscar en todas las categorías' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
               >
                 {!storeEmpty && page === 1 && <form action={routePath} className="empty-search">
                   {Object.entries({ store: profile ? undefined : store, category, collection, availability, min: single(s.min), max: single(s.max), sort })
                     .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
                   <label htmlFor="empty-search-query">Editar búsqueda</label>
-                  <div><input id="empty-search-query" type="search" name="q" defaultValue={q} placeholder="Busca otro producto" /><button type="submit" className="button">Buscar</button></div>
+                  <div><input id="empty-search-query" type="search" name="q" defaultValue={q} enterKeyHint="search" placeholder="Busca otro producto" /><button type="submit" className="button">Buscar</button></div>
                 </form>}
               </Empty>
             </div>
