@@ -2260,9 +2260,6 @@ button[aria-busy='true'] { cursor: progress; }
   :is(.favorite-error-dialog, .product-share-dialog)[open] { animation: feedback-enter 150ms ease-out; }
   :is(.favorite-error-dialog, .product-share-dialog)[open]::backdrop { animation: feedback-fade 150ms ease-out; }
   .added { animation: feedback-enter 140ms ease-out; }
-  @media (max-width: 700px) {
-    .search-sidebar[data-open='true'] #catalog-filters { animation: feedback-enter 140ms ease-out; }
-  }
 }
 @keyframes feedback-enter {
   from { opacity: 0; transform: translateY(3px); }
@@ -2355,4 +2352,23 @@ button[aria-busy='true'] { cursor: progress; }
 @media (max-width: 500px) {
   .cart-empty-actions, .cart-empty-login { flex-direction: column; }
   .cart-empty { padding-bottom: 18px; }
+}
+
+/* Collapse the search row without delaying focus, Escape or navigation. */
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    .app-shell-product .header-inner .searchbox {
+      overflow: hidden;
+      transition: height 180ms cubic-bezier(.2,.7,.2,1), opacity 130ms ease-out,
+        margin 180ms ease-out, visibility 180ms, display 180ms allow-discrete;
+    }
+    .app-shell-product .header-inner:not([data-search-open]) .searchbox {
+      height: 0; margin-block: -6px 0; opacity: 0; pointer-events: none; visibility: hidden;
+    }
+    @starting-style {
+      .app-shell-product .header-inner[data-search-open] .searchbox {
+        height: 0; margin-block: -6px 0; opacity: 0;
+      }
+    }
+  }
 }

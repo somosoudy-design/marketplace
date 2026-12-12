@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Microinteracciones web
+
+Se pudo ver parte de la referencia de Divan Raj citada en INTERACCION_COMPRA_2026-11-04.md. En la tienda web se ajustaron las transiciones de filtros y búsqueda móvil, el indicador de orden y el foco del diálogo. Pruebas locales con catálogo simulado, Escape, recuperación del foco y simulación CSS de movimiento reducido. Pasaron 206 pruebas, typecheck y lint. Sin publicar.
+
 ## 12 diciembre 2026 · Carrito vacío y búsquedas sin coincidencias
 
 El carrito vacío enlaza al catálogo y a favoritos. Los invitados pueden iniciar sesión con retorno al carrito. La búsqueda distingue el orden de los filtros, permite ampliar la categoría y corregir rangos inválidos. Revisión local a 320, 390, 654 y 1280 px con búsqueda simulada, sin transacciones. Pasaron 206 pruebas, typecheck y lint después de restaurar la conexión original. Publicación aplazada hasta recuperar las ofertas del Mac.

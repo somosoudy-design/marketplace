@@ -50,7 +50,16 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
+    // Let the modal enter the top layer before focusing a visible control.
+    const frame = requestAnimationFrame(() => {
+      const dialog = panel.current;
+      if (!dialog?.matches(':modal') || dialog.contains(document.activeElement)) return;
+      dialog.querySelector<HTMLButtonElement>('.filter-close')?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = previous;
+    };
   }, [open]);
   function show() {
     resetDraft();

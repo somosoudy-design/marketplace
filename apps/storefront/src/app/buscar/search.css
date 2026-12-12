@@ -31,7 +31,17 @@
   pointer-events: none;
 }
 .search-page .search-sort select { appearance: none; width: auto; min-height: 44px; padding-inline-end: 32px; font-size: 16px; }
-.sort-feedback { font-size: 12px; color: var(--text-muted); }
+/* Keep the spoken update out of the grid so the result cards stay in place. */
+.sort-feedback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.search-page .search-sort[aria-busy="true"] select { border-color: var(--brand); color: var(--brand); }
+.search-page .search-sort[aria-busy="true"] label::after {
+  width: 14px; height: 14px; bottom: 15px; right: 9px;
+  border: 2px solid var(--brand); border-top-color: transparent; border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-page .search-sort[aria-busy="true"] label::after { animation: catalog-spin 700ms linear infinite; }
+}
+@keyframes catalog-spin { to { transform: rotate(405deg); } }
 .sort-feedback:empty { display: none; }
 .search-page .search-results .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 16px 12px; }
 .search-page .active-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -209,4 +219,27 @@
   .search-page .search-empty h2 { font-size: 20px; }
   .search-page .empty-search { margin-top: 4px; }
   .search-page .empty-search .button { padding-inline: 16px; }
+}
+
+/* Native dialog owns focus and dismissal. Animate only the modal, never the desktop sidebar. */
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .search-page .filter-dialog {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity 130ms ease-in, transform 150ms ease-in;
+    transition: opacity 130ms ease-in, transform 150ms ease-in,
+      overlay 150ms allow-discrete, display 150ms allow-discrete;
+  }
+  .search-page .filter-dialog[open]:modal {
+    opacity: 1; transform: none;
+    transition: opacity 150ms ease-out, transform 210ms cubic-bezier(.2,.75,.2,1);
+  }
+  .search-page .filter-dialog::backdrop {
+    background: transparent;
+    transition: background-color 150ms ease-out, overlay 150ms allow-discrete, display 150ms allow-discrete;
+  }
+  .search-page .filter-dialog[open]:modal::backdrop { background: rgb(0 0 0 / .45); }
+  @starting-style {
+    .search-page .filter-dialog[open]:modal { opacity: 0; transform: translateY(24px); }
+    .search-page .filter-dialog[open]:modal::backdrop { background: transparent; }
+  }
 }
