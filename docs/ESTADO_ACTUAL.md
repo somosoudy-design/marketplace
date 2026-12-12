@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Navegación móvil en fichas
+
+La ficha compacta la cabecera móvil, abre el buscador bajo demanda y permite regresar al listado. La aplicación conserva en memoria la última ruta de exploración y solo usa el historial si la entrada anterior coincide. Prueba local con datos simulados a 320, 390 y 654 px, búsqueda con Escape, regreso con filtros y página, y restauración del desplazamiento en el navegador integrado. Pasaron 202 pruebas, lint y typecheck con el servidor real restaurado. Sin despliegue. Wrangler sin sesión en este equipo.
+
 ## 12 diciembre 2026 · Cabecera del catálogo web
 
 Cambio en fuente sin desplegar. La categoría se quita desde la flecha del título y la disponibilidad se filtra desde la cabecera. En móvil se alinearon filtros y orden. El reintento conserva la ruta de tienda. Pasaron 201 pruebas de storefront, typecheck y lint con Node 24. Vista local del componente con datos de prueba a 320, 390, 654 y 1220 px. Falta integrar con el parche de ofertas por variante de la publicación del 30 de noviembre y verificar el conjunto antes del despliegue.

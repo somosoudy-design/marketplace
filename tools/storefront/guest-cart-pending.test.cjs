@@ -72,7 +72,7 @@ const shellSource=fs.readFileSync(root+'/apps/storefront/src/components/shell.ts
 let shellSession=null,shellGroups=[];
 const shellPorts=Object.fromEntries([...shellSource.matchAll(/from ['"]([^'"]+)['"]/g)].map(m=>[m[1],{}]));
 Object.assign(shellPorts,{
-  'react/jsx-runtime':req('react/jsx-runtime'),react:{useRef:value=>({current:value}),useEffect:()=>{}},
+  'react/jsx-runtime':req('react/jsx-runtime'),react:{useState:value=>[value,()=>{}],useRef:value=>({current:value}),useEffect:()=>{}},
   'next/navigation':{usePathname:()=>'/carrito'},
   '@tanstack/react-query':{useQuery:()=>({data:{groups:shellGroups}})},
   '@/lib/providers':{useAccount:()=>({session:shellSession,ready:true,cartSyncing:false})},
@@ -121,4 +121,17 @@ for (const paused of [false, true]) test('pending line announces its state while
   const control = find(tree, node => node.props?.maximum === 5 && typeof node.props?.onChange === 'function');
   assert.equal(control.props.pending, true);
   assert.equal(control.props.quantity, 2);
+});
+
+test('product search starts collapsed without hiding the cart shortcut', () => {
+  const nav = shellPorts['next/navigation'];
+  const original = nav.usePathname;
+  try {
+    nav.usePathname = () => '/p/fifine';
+    const tree = shellModule.exports.Shell({ children: null });
+    const toggle = find(tree, n => n.props?.className === 'product-search-toggle');
+    assert.equal(toggle.props['aria-expanded'], false);
+    assert.equal(toggle.props['aria-controls'], find(tree, n => n.props?.role === 'search').props.id);
+    assert.equal(find(tree, n => n.props?.className === 'header-cart').props.href, '/carrito');
+  } finally { nav.usePathname = original; }
 });

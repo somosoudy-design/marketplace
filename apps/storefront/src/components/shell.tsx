@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { HeaderSearchInput } from './header-search-input';
 import { BrowseNavigation } from './browse-navigation';
-import { usePathname } from 'next/navigation';
-import { Search, Heart, ShoppingBag, UserRound, ArrowUpRight } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Search, Heart, ShoppingBag, UserRound, ArrowUpRight, ArrowLeft, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { brand } from '@/lib/format';
 import { captureBuyerApi } from '@/lib/actor-api';
@@ -14,9 +14,42 @@ import { MobileNavigation } from './mobile-navigation';
 import { BrandMark } from './brand-mark';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { CatalogRateProvider } from './catalog-price';
+/** Keep the last listing in this mounted shell only. Shared product links stay clean. */
+function ListingReturn({ pathname }: { pathname: string }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const listing = useRef<string | null>(null);
+  useEffect(() => {
+    if (pathname.startsWith('/p/')) return;
+    listing.current = pathname === '/' || pathname === '/buscar' || pathname === '/favoritos' || pathname.startsWith('/tienda/')
+      ? window.location.pathname + window.location.search
+      : null;
+  }, [pathname, params]);
+  if (!pathname.startsWith('/p/')) return null;
+  return <button type="button" className="product-back" aria-label="Volver al listado" onClick={() => {
+    // Use browser restoration only when the preceding entry is the exact listing.
+    // A gallery anchor or a related product may have intervened.
+    const navigation = (window as Window & { navigation?: {
+      currentEntry?: { index: number } | null;
+      entries(): Array<{ url?: string | null }>;
+    } }).navigation;
+    const index = navigation?.currentEntry?.index ?? -1;
+    const previous = index > 0 ? navigation?.entries()[index - 1]?.url : null;
+    if (listing.current && previous === window.location.origin + listing.current) router.back();
+    else router.replace(listing.current ?? '/buscar');
+  }}><ArrowLeft size={22} aria-hidden="true" /></button>;
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const header = useRef<HTMLElement>(null);
+  const [searchRoute, setSearchRoute] = useState<string | null>(null);
+  const searchOpen = searchRoute === pathname;
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (searchOpen) header.current?.querySelector<HTMLInputElement>('.searchbox input')?.focus();
+  }, [searchOpen]);
+
   useEffect(() => {
     const element = header.current;
     const shell = element?.parentElement;
@@ -47,11 +80,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
         Ir al contenido
       </a>
       <header ref={header} className={`header${focused ? ' header-focused' : ''}${accessForm ? ' header-access' : ''}`}>
-        <div className="header-inner">
+        <div className="header-inner" data-search-open={searchOpen || undefined}>
+          <Suspense fallback={null}><ListingReturn pathname={pathname} /></Suspense>
           <Link prefetch={false} href="/" className="wordmark" aria-label={`${brand.name}, inicio`}>
             <BrandMark inverse compact={mobileNavigation} />
           </Link>
-          <form hidden={focused} action="/buscar" role="search" className="searchbox">
+          {product && <button type="button" ref={searchToggle} className="product-search-toggle"
+            aria-controls="header-search" aria-expanded={searchOpen} aria-label={searchOpen ? 'Cerrar búsqueda' : 'Abrir búsqueda'}
+            onClick={() => setSearchRoute(searchOpen ? null : pathname)}>
+            {searchOpen ? <X size={22} /> : <Search size={21} />}
+          </button>}
+          <form id="header-search" onKeyDown={event => {
+            if (searchOpen && event.key === 'Escape') {
+              setSearchRoute(null);
+              searchToggle.current?.focus();
+            }
+          }} hidden={focused} action="/buscar" role="search" className="searchbox">
             <Search size={21} aria-hidden="true" />
             <Suspense fallback={<input type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><HeaderSearchInput /></Suspense>
             <button type="submit" aria-label="Buscar">

@@ -2305,3 +2305,23 @@ button[aria-busy='true'] { cursor: progress; }
     scroll-margin-top: calc(var(--sticky-header-height, 165px) + 8px);
   }
 }
+
+.product-back, .product-search-toggle { display: none; }
+@media (max-width: 700px) {
+  .app-shell-product .browse-row { display: none; }
+  .app-shell-product .header .header-inner {
+    min-height: 64px; padding-block: 8px; gap: 6px 0; flex-wrap: wrap;
+  }
+  .app-shell-product .product-back, .app-shell-product .product-search-toggle {
+    display: inline-grid; place-items: center; width: 44px; height: 44px;
+    border: 0; background: transparent; color: white; padding: 0; border-radius: 50%;
+  }
+  .app-shell-product .product-back { margin-left: -8px; }
+  .app-shell-product .header .wordmark { width: clamp(76px, 24vw, 108px); margin-right: auto; }
+  .app-shell-product .header .account-nav { margin-left: 0; gap: 0; margin-right: -6px; }
+  .app-shell-product .product-search-toggle[aria-expanded="true"] { background: #ffffff24; }
+  .app-shell-product .header-inner:not([data-search-open]) .searchbox { display: none; }
+  .app-shell-product .searchbox { margin-bottom: 4px; }
+  .app-shell-product .searchbox > svg, .app-shell-product .searchbox button svg:first-child { display: none; }
+  .app-shell-product .compact-search-icon { display: block; }
+}
