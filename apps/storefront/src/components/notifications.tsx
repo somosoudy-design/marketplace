@@ -10,6 +10,8 @@ import { useAccount } from '@/lib/providers';
 import { QueryError } from './buyer';
 import { Empty } from './states';
 
+import './inbox.css';
+
 const PAGE = 50;
 const key = (id: string) => ['notifications', id] as const;
 const uuid = (x: unknown): x is string =>
@@ -88,6 +90,7 @@ export function Notifications({ buyerId }: { buyerId: string }) {
     };
   }, []);
   const [feedback, setFeedback] = useState('');
+  const [onlyUnread, setOnlyUnread] = useState(false);
   const unread = useUnread(buyerId);
   const q = useInfiniteQuery({
     queryKey: [...key(buyerId), 'pages'],
@@ -102,6 +105,8 @@ export function Notifications({ buyerId }: { buyerId: string }) {
     [q.data],
   );
   const ids = notices.filter((n) => !n.read_at).map((n) => n.id);
+  const visible = onlyUnread ? notices.filter(n => !n.read_at) : notices;
+  const paused = q.fetchStatus === 'paused';
   const mark = useMutation({
     mutationFn: async ({ ids, open }: { ids: string[]; open?: Notification }) => {
       // Resolve the public product first: a broken link must keep its notice unread.
@@ -121,6 +126,7 @@ export function Notifications({ buyerId }: { buyerId: string }) {
   });
   return (
     <div className="wrap commerce-page notifications-page">
+      <Link href="/cuenta" prefetch={false} className="text-link inbox-back">← Mi cuenta</Link>
       <div className="section-heading">
         <div>
           <h1>Notificaciones</h1>
@@ -139,39 +145,43 @@ export function Notifications({ buyerId }: { buyerId: string }) {
             q.refetch();
             unread.refetch();
           }}
-          disabled={q.isFetching}
+          disabled={q.isFetching || paused} aria-busy={q.isFetching}
           aria-label="Actualizar notificaciones"
         >
-          <RefreshCw size={17} />
+          <RefreshCw size={17} aria-hidden="true" />
           <span>Actualizar</span>
         </button>
       </div>
-      {q.isPending && <p role="status">Cargando notificaciones…</p>}
+      {(paused || mark.isPaused) && <p className="notice" role="status">
+        {mark.isPaused ? 'Sin conexión. Tu acción está pendiente.' : 'Sin conexión. Actualizaremos tus avisos al reconectar.'}
+      </p>}
+      {q.isPending && !paused && <p role="status">Cargando notificaciones…</p>}
       {q.isError && (
         <QueryError error={q.error} retry={() => (q.isFetchNextPageError ? q.fetchNextPage() : q.refetch())} />
       )}
       {mark.isError && <QueryError error={mark.error} retry={() => mark.variables && mark.mutate(mark.variables)} />}
-      <p className="sr-only" role="status">
-        {feedback}
+      <p className={feedback && !mark.isPending ? 'inbox-feedback' : 'sr-only'} role="status">
+        {!mark.isPending && !mark.isError && feedback}
       </p>
       {notices.length > 0 && (
         <div className="inbox-tools">
-          <Link prefetch={false} className="text-link" href="/pedidos">
-            Mis pedidos
-          </Link>
+          <div className="inbox-view" role="group" aria-label="Mostrar notificaciones">
+            <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Todas</button>
+            <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Sin leer ({ids.length})</button>
+          </div>
           <button
             className="text-link"
             type="button"
-            disabled={!ids.length || mark.isPending}
+            disabled={!ids.length || mark.isPending || paused}
             onClick={() => mark.mutate({ ids })}
             aria-label="Marcar las notificaciones cargadas como leídas"
           >
             <Check size={16} />
-            Marcar leídas
+            {mark.isPending && !mark.variables.open ? 'Marcando…' : 'Marcar leídas'}
           </button>
         </div>
       )}
-      {!q.isPending && !q.isError && !notices.length && (
+      {!paused && !q.isPending && !q.isError && !notices.length && (
         <Empty
           title="Todo al día"
           text="Aquí encontrarás las novedades de tus compras."
@@ -179,8 +189,13 @@ export function Notifications({ buyerId }: { buyerId: string }) {
           action="Explorar productos"
         />
       )}
+      {onlyUnread && !!notices.length && !visible.length && !paused && !q.isError && (
+        <p className="inbox-clear" role="status">
+          {q.hasNextPage ? 'No hay avisos sin leer en esta página. Puedes cargar más abajo.' : 'Ya leíste todos tus avisos.'}
+        </p>
+      )}
       <div className="inbox-list" aria-busy={mark.isPending}>
-        {notices.map((n) => {
+        {visible.map((n) => {
           const d = (n.data ?? {}) as Record<string, unknown>;
           const store = d.audience === 'store';
           const question = uuid(d.question_id) && uuid(d.product_id);
@@ -212,10 +227,10 @@ export function Notifications({ buyerId }: { buyerId: string }) {
                   <button
                     className="text-link inbox-action"
                     type="button"
-                    disabled={mark.isPending}
+                    disabled={mark.isPending || paused}
                     onClick={() => mark.mutate({ ids: n.read_at ? [] : [n.id], open: n })}
                   >
-                    {question ? 'Ver preguntas' : uuid(d.order_id) ? 'Ver pedido' : 'Ver producto'}
+                    {mark.isPending && mark.variables.open?.id === n.id ? 'Abriendo…' : question ? 'Ver preguntas' : uuid(d.order_id) ? 'Ver pedido' : 'Ver producto'}
                     <ChevronRight size={16} />
                   </button>
                 ) : (
@@ -223,7 +238,7 @@ export function Notifications({ buyerId }: { buyerId: string }) {
                     <button
                       className="text-link inbox-action"
                       type="button"
-                      disabled={mark.isPending}
+                      disabled={mark.isPending || paused}
                       onClick={() => mark.mutate({ ids: [n.id] })}
                     >
                       Marcar como leída
@@ -240,12 +255,13 @@ export function Notifications({ buyerId }: { buyerId: string }) {
         <button
           className="button secondary inbox-more"
           type="button"
-          disabled={q.isFetching || mark.isPending}
+          disabled={q.isFetching || paused || mark.isPending}
           onClick={() => q.fetchNextPage()}
         >
           {q.isFetchingNextPage ? 'Cargando…' : 'Ver más notificaciones'}
         </button>
       )}
+      <Link prefetch={false} className="text-link inbox-back" href="/pedidos">Mis pedidos →</Link>
     </div>
   );
 }

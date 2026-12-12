@@ -19,7 +19,7 @@ function render(file, name, result, buyer = false, props = {}) {
     '@/lib/env': { configured: true },
     '@/lib/auth-return': { safeReturnPath: value => value },
     '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
-    '@kora/core': { publicStoreSlug: store => store.slug },
+    '@kora/core': { addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },
     '@/lib/store-presentation': {
       storeDisplayName: store => store.name, hasOfficialSeal: () => false, isLegacyOfficialCover: () => false,
     },
@@ -32,7 +32,9 @@ function render(file, name, result, buyer = false, props = {}) {
     'react/jsx-runtime': req('react/jsx-runtime'),
     'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
     '@tanstack/react-query': {
-      useQuery: ({ queryKey }) => queryKey[0].startsWith('pending-') ? {} : result,
+      useQuery: ({ queryKey }) => queryKey[0].startsWith('pending-') ? {} :
+        queryKey[0] === 'notifications' ? { data: 1 } : result,
+      useInfiniteQuery: () => result,
       useMutation: () => ({}),
       useQueryClient: () => ({}),
     },
@@ -106,4 +108,32 @@ test('paused following is announced separately from an active store subscription
   assert.match(html, /Sin conexión/);
   assert.match(html, /disabled/);
   assert.doesNotMatch(html, /Siguiendo/);
+});
+
+test('address editor matches the accepted lengths and distinguishes optional fields', () => {
+  const html = render('components/addresses', 'AddressEditor', { isSuccess: true, data: [] });
+  for (const [name, limit] of Object.entries({ label: 40, city: 80, municipality: 80, line1: 200 })) {
+    const input = html.match(/<input[^>]+>/g).find(tag => tag.includes('name="' + name + '"'));
+    assert.match(input, new RegExp('maxlength="' + limit + '"', 'i'));
+  }
+  assert.match(html, /Municipio \(opcional\)/);
+  assert.match(html, /0412 123 4567/);
+});
+test('paused address and notification queries do not report empty lists', () => {
+  for (const [file, name] of [['addresses', 'Addresses'], ['notifications', 'Notifications']]) {
+    const html = render('components/' + file, name, paused, true);
+    assert.match(html, /Sin conexión/);
+    assert.doesNotMatch(html, /Cargando|Lista vacía/);
+    assert.match(html, /href="\/cuenta"/);
+  }
+});
+test('inbox counts distinct unread notices across overlapping pages and keeps store orders private', () => {
+  const n = { id: 'one', title: 'Nuevo aviso', body: 'Texto', created_at: '2026-12-11', kind: 'order',
+    data: { audience: 'store', order_id: '00000000-0000-0000-0000-000000000001' } };
+  const html = render('components/notifications', 'Notifications', {
+    data: { pages: [{ items: [n] }, { items: [n, { ...n, id: 'two', read_at: '2026-12-12' }] }] },
+  }, true);
+  assert.match(html, /Sin leer \(1\)/);
+  assert.equal(html.split('Nuevo aviso').length, 3);
+  assert.doesNotMatch(html, /Ver pedido/);
 });

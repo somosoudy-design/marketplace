@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 12 diciembre 2026 · Direcciones y avisos
+
+- El editor compartido con checkout indica campos opcionales y errores por campo, enfoca el primero y respeta los límites de la validación. Destaca la dirección principal.
+- La bandeja permite filtrar los avisos cargados sin leer y distingue las consultas pausadas. Vuelta a Mi cuenta en ambas páginas.
+- Vistas aisladas con datos de muestra a 320 y 390 px. Pasaron 223 pruebas, tipos, lint, build, verify:release y verify:commercial. Falta validar las escrituras con sesión real. Sin despliegue hasta integrar el cambio de variantes de la Mac.
+
 ## 12 diciembre 2026 · Mi cuenta y perfiles de tienda
 
 - Accesos de compra y ayuda antes de las herramientas de vendedor. Lista móvil y dos columnas desde 761 px, con movimiento reducido según preferencias.

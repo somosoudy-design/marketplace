@@ -155,7 +155,7 @@ test('questions: guest return URL keeps variant and section without a rejected h
 
 function destinationFixture(product = { slug: 'prueba /?á#' }) {
   const calls = [];
-  const ports = { react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
+  const ports = { './inbox.css': {}, react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
   return { calls, destination: load('notifications', ports, '\nexport { destination as testDestination };').testDestination };
 }
 

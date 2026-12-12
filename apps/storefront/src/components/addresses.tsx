@@ -1,10 +1,12 @@
 'use client';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Address } from '@kora/api';
 import { addressSchema, type AddressInput } from '@kora/core';
 import { browser } from '@/lib/browser';
 import { QueryError } from './buyer';
+import './delivery.css';
 const blank: AddressInput = {
   label: 'Casa',
   recipient: '',
@@ -40,7 +42,11 @@ export function AddressEditor({
         }
       : { ...blank, is_default: !!first },
   );
-  const [problem, setProblem] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const prefix = useId();
+  const validation = addressSchema.safeParse(form);
+  const errors = attempted && !validation.success ? validation.error.flatten().fieldErrors : {};
+  const errorId = (field: keyof AddressInput) => errors[field]?.length ? prefix + '-' + field : undefined;
   const qc = useQueryClient();
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => browser().api.account.regions() });
   const save = useMutation({
@@ -64,7 +70,7 @@ export function AddressEditor({
   });
   const fields = [
     ['label', 'Nombre de la dirección'],
-    ['recipient', 'Quien recibe'],
+    ['recipient', 'Nombre de quien recibe'],
     ['phone', 'Teléfono'],
     ['region_code', 'Estado'],
     ['city', 'Ciudad'],
@@ -76,11 +82,18 @@ export function AddressEditor({
   return (
     <form
       method="post"
-      className="commerce-form"
+      className="commerce-form delivery-form" noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        setProblem('');
-        if (!save.isPending) save.mutate();
+        if (save.isPending || !regions.isSuccess || regions.fetchStatus === 'paused') return;
+        setAttempted(true);
+        if (!validation.success) {
+          const field = validation.error.issues[0]?.path[0];
+          const control = e.currentTarget.elements.namedItem(String(field));
+          if (control instanceof HTMLElement) control.focus();
+          return;
+        }
+        save.mutate();
       }}
     >
       <h2>{address ? 'Editar dirección' : 'Nueva dirección'}</h2>
@@ -92,26 +105,34 @@ export function AddressEditor({
               <select
                 name="region_code"
                 aria-label="Estado"
+                autoComplete="address-level1"
+                aria-invalid={!!errorId(field)}
+                aria-describedby={errorId(field)}
                 required
                 disabled={save.isPending || !regions.data}
                 value={form.region_code}
-                onChange={(e) => setForm({ ...form, region_code: e.target.value, city: '' })}
+                onChange={(e) => setForm({ ...form, region_code: e.target.value, city: '', municipality: '' })}
               >
-                <option value="">Seleccionar estado</option>
+                <option value="">{regions.isPending && regions.fetchStatus !== 'paused' ? 'Cargando estados…' : 'Seleccionar estado'}</option>
                 {regions.data?.map((r) => (
                   <option key={r.code} value={r.code}>
                     {r.name}
                   </option>
                 ))}
               </select>
+              {errorId(field) && <span id={errorId(field)} className="error">{errors[field]?.[0]}</span>}
             </label>
           ) : (
             <label key={field}>
-              {label}
+              {label}{['municipality', 'reference', 'id_document'].includes(field) && ' (opcional)'}
               <input
                 name={field}
+                aria-invalid={!!errorId(field)}
+                aria-describedby={errorId(field)}
+                placeholder={field === 'phone' ? '0412 123 4567' : field === 'id_document' ? 'V-12345678' : undefined}
                 required={['label', 'recipient', 'phone', 'city', 'line1'].includes(field)}
-                maxLength={field === 'line1' || field === 'reference' ? 200 : 120}
+                maxLength={field === 'label' ? 40 : field === 'city' || field === 'municipality' ? 80 :
+                  field === 'line1' || field === 'reference' ? 200 : 120}
                 type={field === 'phone' ? 'tel' : 'text'}
                 autoComplete={
                   field === 'recipient'
@@ -128,6 +149,7 @@ export function AddressEditor({
                 value={String(form[field] ?? '')}
                 onChange={(e) => setForm({ ...form, [field]: e.target.value })}
               />
+              {errorId(field) && <span id={errorId(field)} className="error">{errors[field]?.[0]}</span>}
             </label>
           ),
         )}
@@ -142,13 +164,17 @@ export function AddressEditor({
         </label>
       </div>
       {regions.isError && <QueryError error={regions.error} retry={() => regions.refetch()} />}
-      {(problem || save.isError) && (
+      {(regions.fetchStatus === 'paused' || save.isPaused) && <p className="notice" role="status">
+        {save.isPaused ? 'Sin conexión. El guardado está pendiente.' : 'Sin conexión. Podrás guardar cuando se actualicen los estados.'}
+      </p>}
+      {attempted && !validation.success && <p role="alert" className="error">Revisa los campos indicados antes de guardar.</p>}
+      {save.isError && (
         <p role="alert" className="error">
-          {problem || save.error?.message}
+          {save.error?.message}
         </p>
       )}
       <div className="form-actions">
-        <button className="button" disabled={save.isPending || !regions.isSuccess}>
+        <button className="button" disabled={save.isPending || !regions.isSuccess || regions.fetchStatus === 'paused'}>
           {save.isPending ? 'Guardando…' : 'Guardar dirección'}
         </button>
         <button type="button" className="button secondary" disabled={save.isPending} onClick={onCancel}>
@@ -170,16 +196,18 @@ export function Addresses({ buyerId }: { buyerId: string }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['addresses', buyerId] }),
   });
   return (
-    <div className="wrap commerce-page">
+    <div className="wrap commerce-page address-book">
+      <Link href="/cuenta" prefetch={false} className="text-link">← Mi cuenta</Link>
       <div className="section-heading">
         <h1>Mis direcciones</h1>
         {!editor && (
-          <button className="button" onClick={() => setEditor('new')}>
+          <button className="button" disabled={!data.isSuccess || data.fetchStatus === 'paused' || remove.isPending} onClick={() => setEditor('new')}>
             Agregar dirección
           </button>
         )}
       </div>
-      {data.isPending && <p role="status">Cargando direcciones…</p>}
+      {(data.fetchStatus === 'paused' || remove.isPaused) && <p className="notice" role="status">{remove.isPaused ? 'Sin conexión. La eliminación está pendiente.' : 'Sin conexión. Actualizaremos tus direcciones al reconectar.'}</p>}
+      {data.isPending && data.fetchStatus !== 'paused' && <p role="status">Cargando direcciones…</p>}
       {data.isError && <QueryError error={data.error} retry={() => data.refetch()} />}
       {editor ? (
         <AddressEditor
@@ -197,7 +225,7 @@ export function Addresses({ buyerId }: { buyerId: string }) {
               <div>
                 <h2>
                   {a.label}
-                  {a.is_default ? ' · Principal' : ''}
+                  {a.is_default && <span className="address-primary">Principal</span>}
                 </h2>
                 <p>
                   {a.recipient} · {a.phone}
@@ -207,12 +235,12 @@ export function Addresses({ buyerId }: { buyerId: string }) {
                 </p>
               </div>
               <div className="form-actions">
-                <button className="button secondary" disabled={remove.isPending} onClick={() => setEditor(a)}>
+                <button className="button secondary" aria-label={`Editar dirección ${a.label}`} disabled={remove.isPending || data.fetchStatus === 'paused'} onClick={() => setEditor(a)}>
                   Editar
                 </button>
                 <button
-                  className="text-button"
-                  disabled={remove.isPending}
+                  className="text-button" aria-label={`Eliminar dirección ${a.label}`}
+                  disabled={remove.isPending || data.fetchStatus === 'paused'}
                   onClick={() => {
                     if (window.confirm(`¿Eliminar la dirección ${a.label}?`)) remove.mutate(a.id);
                   }}
