@@ -37,7 +37,14 @@ export function SearchSuggestions() {
         if (!signal.aborted) setMatches({ term, rows: [] });
       }
     }, 280);
-    return () => { controller.abort(); clearTimeout(timer); };
+    // A native GET can unload WebKit before React runs effect cleanup.
+    const form = document.getElementById('header-search');
+    const cancel = () => { clearTimeout(timer); controller.abort(); };
+    form?.addEventListener('submit', cancel);
+    return () => {
+      form?.removeEventListener('submit', cancel);
+      cancel();
+    };
   }, [lookup, term]);
 
   function refresh(value: string) {

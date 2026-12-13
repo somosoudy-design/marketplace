@@ -2,7 +2,7 @@
 
 ## 13 diciembre 2026 · Sugerencias en WebKit
 
-La primera candidata no se publicó por un error intermitente de WebKit en la consulta directa de sugerencias. La vista previa ahora consulta /api/suggestions en el mismo origen, sin credenciales, y cancela la petición al cerrar o cambiar el término. Pasaron 233 pruebas en Windows, tipos, lint, build y verificaciones de release y catálogo. Revalidar en la Mac con los 17 blobs de ofertas.
+La primera candidata no se publicó por un error intermitente de WebKit en la consulta directa de sugerencias. La vista previa ahora consulta /api/suggestions en el mismo origen, sin credenciales, y cancela la petición al cerrar o cambiar el término. Pasaron 233 pruebas en Windows, tipos, lint, build y verificaciones de release y catálogo. El envío GET rápido también cancela de forma síncrona la consulta antes de abandonar la página. Revalidar en la Mac con los 17 archivos de ofertas.
 
 ## 13 diciembre 2026 · Marca en acceso móvil
 
