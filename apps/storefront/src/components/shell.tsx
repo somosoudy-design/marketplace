@@ -130,6 +130,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main id="contenido" tabIndex={-1}>
         <CatalogRateProvider pathname={pathname} ready={ready}>{children}</CatalogRateProvider>
       </main>
+      {pathname === '/cuenta' && (
+        <details className="mobile-help">
+          <summary>Ayuda y políticas</summary>
+          <nav aria-label="Información de MAYAMI">
+            <Link prefetch={false} href="/contacto">Contacto</Link>
+            <Link prefetch={false} href="/devoluciones">Devoluciones</Link>
+            <Link prefetch={false} href="/privacidad">Privacidad</Link>
+            <Link prefetch={false} href="/terminos">Términos</Link>
+          </nav>
+        </details>
+      )}
       <footer className="footer wrap">
         <div className="footer-brand">
           <Link prefetch={false} className="wordmark" href="/" aria-label={`${brand.name}, inicio`}>

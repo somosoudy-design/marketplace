@@ -16,7 +16,8 @@ function render(file, name, result, buyer = false, props = {}) {
     react: React,
     'lucide-react': req('lucide-react'),
     'next/navigation': { useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
-    '@/lib/env': { configured: true },
+    '@/lib/env': { configured: true, env: { url: 'https://example.invalid' } },
+    '@/lib/browser': { browser: () => ({ runtime: { enabled: true } }) },
     '@/lib/auth-return': { safeReturnPath: value => value },
     '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
     '@kora/core': { addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },
@@ -47,7 +48,7 @@ function render(file, name, result, buyer = false, props = {}) {
     './states': { Empty: () => 'Lista vacía' },
   };
   const components = {};
-  new Function('exports', 'require', source)(components, key => mocks[key] ?? {});
+  new Function('exports', 'require', 'window', source)(components, key => mocks[key] ?? {}, file === 'components/google-access-button' ? {} : undefined);
   return renderToStaticMarkup(React.createElement(components[name], { buyerId: 'buyer', id: 'order', ...props }));
 }
 
@@ -176,3 +177,22 @@ test('support pages retain all published links and group related actions', () =>
     }
   }
 });
+
+for (const purpose of ['login', 'register']) {
+  const methods = result => render('components/google-access-button', 'GoogleAccessButton', result, false, {
+    purpose, returnTo: '/checkout', children: 'Formulario de correo',
+  });
+  test(purpose + ' prioritizes Google and collapses credentials', () => {
+    const html = methods({ data: true });
+    assert.match(html, /Continuar con Google.*aria-expanded="false".*Continuar con correo/);
+    assert.match(html, /hidden="">Formulario de correo/);
+  });
+  test(purpose + ' keeps email accessible when Google is disabled or unreachable', () => {
+    for (const result of [{ data: false }, { isError: true, fetchStatus: 'idle' }, { fetchStatus: 'paused' }]) {
+      const html = methods(result);
+      assert.match(html, /Formulario de correo/);
+      assert.doesNotMatch(html, /Continuar con Google|hidden="">Formulario/);
+      if (result.isError) assert.match(html, /Reintentar/);
+    }
+  });
+}

@@ -60,15 +60,6 @@
   background: var(--surface);
   border: 1px solid var(--access-outline);
 }
-.access-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 17px 0;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.access-divider::before, .access-divider::after { content: ''; height: 1px; background: var(--border); flex: 1; }
 .buyer-access-form { display: grid; gap: 16px; min-width: 0; }
 .buyer-access .access-field {
   display: grid;
@@ -149,30 +140,78 @@
 .access-verification .text-button { min-height: 42px; }
 .access-verification input { letter-spacing: .18em; }
 @media (hover: hover) {
-  .buyer-access .google-access .button:hover:not(:disabled), .access-password button:hover:not(:disabled) { background: var(--surface-sunken); }
+  .access-password button:hover:not(:disabled) { background: var(--surface-sunken); }
   .buyer-access-form > .button:hover:not(:disabled) { background: var(--brand-pressed); }
   .access-password-label a:hover, .access-switch a:hover, .access-guest:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
-@media (max-width: 800px) {
-  .buyer-access { max-width: 520px; padding: 24px 16px; }
-  .buyer-access-panel { display: block; padding: 0; border-radius: 20px; }
-  .buyer-access-content { max-width: none; padding: 28px; }
-  .buyer-access-art { display: none; background-image: none; }
-}
-@media (max-width: 480px) {
-  .buyer-access { padding: 18px 12px 24px; }
-  .buyer-access-content { padding: 23px 19px 17px; }
-  .buyer-access-heading { margin-bottom: 18px; }
-  .buyer-access-heading p { margin-top: 7px; font-size: 13px; }
-  .buyer-access-form { gap: 13px; }
-  .access-divider { margin: 14px 0; }
-  .access-switch { padding-top: 12px; margin-top: 14px; }
-}
-
 .access-verification input[autocomplete="one-time-code"] { font-variant-numeric: tabular-nums; letter-spacing: .18em; text-align: center; }
 .buyer-access-form .buyer-access-heading { margin-bottom: 0; }
 
 @media (max-width: 380px) {
   .buyer-access .google-access .button { padding-inline: 8px; gap: 8px; font-size: 13px; }
   .buyer-access .google-access svg { flex: none; }
+}
+
+.access-cover { display: none; }
+.access-methods { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.access-methods > [hidden] { display: none; }
+.access-methods .buyer-access-form { padding-top: 6px; }
+.access-methods .email-option, .buyer-access .access-methods .google-access .button {
+  display: flex; justify-content: center; align-items: center; gap: 11px;
+  width: 100%; min-height: 54px; padding: 12px 16px;
+  border-radius: 16px; font-size: 15px; font-weight: 700;
+}
+.buyer-access .access-methods .google-access .button {
+  background: linear-gradient(104deg, #5011cc, #7135ea);
+  color: white; border: 0; box-shadow: 0 5px 14px #5614b928;
+}
+.google-access .button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: white; flex: none; }
+.google-access .error { margin-top: 10px; }
+.access-methods .email-option {
+  position: relative; border: 1px solid var(--border-strong); color: var(--text); background: var(--surface);
+}
+.email-option svg:last-child { position: absolute; right: 16px; color: var(--text-secondary); }
+.email-option[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.email-option[aria-expanded=true] { background: var(--brand-soft); color: var(--brand-pressed); border-color: transparent; }
+.provider-notice { font-size: 13px; color: var(--text-secondary); }
+.provider-notice button { min-height: 44px; }
+.access-methods + .access-switch { border: 0; margin-top: 12px; padding: 0; font-size: 14px; }
+.buyer-access .access-guest { margin-top: 10px; padding-top: 12px; min-height: 56px; border-top: 1px solid var(--border); color: var(--text-secondary); }
+@media (prefers-reduced-motion: no-preference) {
+  .access-cover { transition: height 220ms ease-out; }
+  .email-option svg:last-child { transition: transform 180ms ease; }
+  .access-methods .buyer-access-form { animation: reveal-email 180ms ease-out; }
+  @keyframes reveal-email { from { opacity: 0; transform: translateY(-5px); } }
+}
+@media (max-width: 800px) {
+  .app-shell:has(.buyer-access) > .header { display: none; }
+  .app-shell:has(.buyer-access) { background: var(--surface); min-height: 100svh; }
+  .buyer-access { padding: 0; }
+  .access-cover {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: calc(16px + env(safe-area-inset-top)) 22px 0;
+    height: calc(clamp(190px, 32svh, 330px) + env(safe-area-inset-top));
+    background: linear-gradient(115deg, #350088aa, transparent 64%),
+      url('/brand/acceso/compras-violeta.webp') center 55% / cover;
+  }
+  .access-cover a { display: flex; align-items: center; min-height: 44px; color: white; }
+  .access-cover img { width: 112px; height: auto; }
+  .access-cover a:last-child { width: 44px; justify-content: center; background: #26075366; border-radius: 50%; }
+  .buyer-access-panel {
+    display: block; position: relative; margin-top: -30px; padding: 0;
+    border: none; border-radius: 30px 30px 0 0; box-shadow: none;
+  }
+  .buyer-access-content { margin: auto; padding: 30px clamp(20px, 6vw, 36px) 0; }
+  .buyer-access-heading { margin-bottom: 24px; }
+  .buyer-access-heading p { margin-top: 8px; }
+  .buyer-access-art { display: none; background-image: none; }
+  .buyer-access-form { gap: 14px; }
+  .buyer-access:has(.email-option[aria-expanded=true]) .access-cover { height: calc(144px + env(safe-area-inset-top)); }
+  .buyer-access:has(.access-verification, .access-return) .access-cover { height: calc(190px + env(safe-area-inset-top)); }
+  .app-shell:not(.app-shell-mobile) .buyer-access-content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .buyer-access-heading h1 { font-size: 27px; }
+  .access-methods .email-option, .buyer-access .access-methods .google-access .button { font-size: 14px; gap: 8px; }
+  .email-option svg:last-child { right: 10px; }
 }

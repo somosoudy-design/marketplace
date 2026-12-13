@@ -62,31 +62,32 @@ function Registration() {
       <AccessHeading title="Crear cuenta">
         {back.split('?')[0] === '/checkout'
           ? 'Crea tu cuenta para continuar con tu compra.'
-          : 'Usa tu cuenta tanto en la web como en la app.'}
+          : 'Guarda tus favoritos y sigue cada compra.'}
       </AccessHeading>
-      <GoogleAccessButton purpose="register" returnTo={back} disabled={signup.isPending} onBusyChange={setGoogleBusy} />
-      <form method="post" className="buyer-access-form" onSubmit={(event) => {
-        event.preventDefault();
-        if (!signup.isPending && !googleBusy) signup.mutate();
-      }}>
-        <label className="access-field">
-          Nombre y apellido
-          <input autoComplete="name" required minLength={3} maxLength={120} value={name}
-            disabled={signup.isPending || googleBusy} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="access-field">
-          Correo electrónico
-          <input type="email" autoComplete="email" required value={email}
-            disabled={signup.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <AccessPassword creating value={password} onChange={setPassword} disabled={signup.isPending || googleBusy} />
-        {signup.isError && <p role="alert" className="error">
-          {signup.error.name === 'ValidationError' ? signup.error.message : toAppError(signup.error).message}
-        </p>}
-        <button className="button access-submit" aria-busy={signup.isPending} disabled={signup.isPending || googleBusy}>
-          {signup.isPending ? 'Creando cuenta…' : 'Crear cuenta'} <ArrowRight size={17} aria-hidden="true" />
-        </button>
-      </form>
+      <GoogleAccessButton purpose="register" returnTo={back} disabled={signup.isPending} onBusyChange={setGoogleBusy}>
+        <form method="post" className="buyer-access-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (!signup.isPending && !googleBusy) signup.mutate();
+        }}>
+          <label className="access-field">
+            Nombre y apellido
+            <input autoComplete="name" required minLength={3} maxLength={120} value={name}
+              disabled={signup.isPending || googleBusy} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="access-field">
+            Correo electrónico
+            <input type="email" autoComplete="email" required value={email}
+              disabled={signup.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <AccessPassword creating value={password} onChange={setPassword} disabled={signup.isPending || googleBusy} />
+          {signup.isError && <p role="alert" className="error">
+            {signup.error.name === 'ValidationError' ? signup.error.message : toAppError(signup.error).message}
+          </p>}
+          <button className="button access-submit" aria-busy={signup.isPending} disabled={signup.isPending || googleBusy}>
+            {signup.isPending ? 'Creando cuenta…' : 'Crear cuenta'} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </form>
+      </GoogleAccessButton>
       <p className="access-legal">Consulta los <Link prefetch={false} href="/terminos">términos</Link> y la{' '}
         <Link prefetch={false} href="/privacidad">política de privacidad</Link> de MAYAMI.</p>
       <p className="access-switch">¿Ya tienes cuenta? <Link prefetch={false} href={authHref('/cuenta', back)}>Iniciar sesión</Link></p>

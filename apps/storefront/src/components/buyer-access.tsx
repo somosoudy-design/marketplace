@@ -1,12 +1,18 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import Link from 'next/link';
+import { BrandMark } from './brand-mark';
+import { Eye, EyeOff, CircleHelp } from 'lucide-react';
 import './buyer-access.css';
 
 export function BuyerAccess({ children }: { children: ReactNode }) {
   return (
     <div className="buyer-access">
+      <div className="access-cover">
+        <Link href="/" prefetch={false} aria-label="MAYAMI, inicio"><BrandMark inverse /></Link>
+        <Link href="/contacto" prefetch={false} aria-label="Ayuda"><CircleHelp size={22} aria-hidden="true" /></Link>
+      </div>
       <div className="buyer-access-panel">
         <div className="buyer-access-content">{children}</div>
         <div className="buyer-access-art" aria-hidden="true" />

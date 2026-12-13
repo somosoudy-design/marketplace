@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Google primero y acceso móvil
+
+- Cuenta y registro priorizan Google cuando el proveedor está habilitado. El correo queda plegado y aparece automáticamente si Google no está disponible. Se conservan los controles de origen y el retorno OAuth.
+- Portada de acceso con imagen propia y ayuda. Sin pie de escritorio hasta 800 px ni en modo standalone. Ayuda y políticas permanecen en Cuenta.
+- Se confirmó el botón en producción. Validación local con disponibilidad simulada para la presentación y sin proveedor para el formulario. No se completó OAuth. 230 pruebas, tipos, lint, build, verify:release y verify:commercial correctos. Sin despliegue hasta integrar la corrección de variantes de la Mac.
+
 ## 13 diciembre 2026 · Acceso, soporte y estados de navegación
 
 - Unificados recuperación y verificación con el acceso de comprador. Sin sesión, el cambio de contraseña ofrece solicitar código. Cabecera móvil compacta en callback y eliminación de cuenta.

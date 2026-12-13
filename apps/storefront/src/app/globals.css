@@ -2464,3 +2464,12 @@ main > .state:is(.state-empty, [role="alert"]) p, .account-page > .state-empty p
 @media (max-width: 520px) {
   main > .state:is(.state-empty, [role="alert"]) > .button, .account-page > .state-empty > .button { width: 100%; }
 }
+
+.mobile-help { display: none; }
+@media (max-width: 800px), (display-mode: standalone) {
+  .app-shell > .footer { display: none; }
+  .mobile-help { display: block; max-width: 480px; margin: 0 auto; padding: 4px 18px 16px; font-size: 13px; text-align: center; color: var(--text-secondary); }
+  .mobile-help summary { cursor: pointer; padding: 14px 0; }
+  .mobile-help nav { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .mobile-help nav a { display: grid; place-items: center; min-height: 44px; color: var(--brand-pressed); }
+}

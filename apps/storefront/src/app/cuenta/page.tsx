@@ -145,32 +145,33 @@ function Account() {
     : '';
   return (
     <BuyerAccess>
-      <AccessHeading title="Iniciar sesión">
+      <AccessHeading title="Entra a tu cuenta">
         {back.split('?')[0] === '/checkout'
           ? 'Ingresa para continuar con tu compra.'
-          : 'Accede a tus pedidos y favoritos de MAYAMI.'}
+          : 'Sigue tus pedidos y guarda tus favoritos.'}
       </AccessHeading>
-      <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy} />
-      <form method="post" className="buyer-access-form" onSubmit={(event) => {
-        event.preventDefault();
-        if (!login.isPending && !googleBusy) login.mutate();
-      }}>
-        <label className="access-field">
-          Correo electrónico
-          <input type="email" autoComplete="username" required value={email}
-            disabled={login.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
-        </label>
-        <AccessPassword value={password} onChange={setPassword} disabled={login.isPending || googleBusy}
-          recovery={<Link prefetch={false} href={authHref('/recuperar', back)}>¿Olvidaste tu contraseña?</Link>} />
-        {login.isPaused && <p role="status">Sin conexión. El inicio de sesión continuará al reconectar.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="button access-submit" aria-busy={login.isPending} disabled={login.isPending || googleBusy}>
-          {login.isPaused ? 'Esperando conexión…' : login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
-        </button>
-      </form>
+      <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy}>
+        <form method="post" className="buyer-access-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (!login.isPending && !googleBusy) login.mutate();
+        }}>
+          <label className="access-field">
+            Correo electrónico
+            <input type="email" autoComplete="username" required value={email}
+              disabled={login.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <AccessPassword value={password} onChange={setPassword} disabled={login.isPending || googleBusy}
+            recovery={<Link prefetch={false} href={authHref('/recuperar', back)}>¿Olvidaste tu contraseña?</Link>} />
+          {login.isPaused && <p role="status">Sin conexión. El inicio de sesión continuará al reconectar.</p>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="button access-submit" aria-busy={login.isPending} disabled={login.isPending || googleBusy}>
+            {login.isPaused ? 'Esperando conexión…' : login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </form>
+      </GoogleAccessButton>
       <p className="access-switch">¿Aún no tienes cuenta? <Link prefetch={false} href={authHref('/registro', back)}>Crear una cuenta</Link></p>
       <Link prefetch={false} className="access-guest" href={guestReturnPath(back)}>
-        Explorar sin iniciar sesión <ArrowRight size={15} aria-hidden="true" />
+        Seguir como invitado <ArrowRight size={15} aria-hidden="true" />
       </Link>
     </BuyerAccess>
   );
