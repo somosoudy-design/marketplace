@@ -21,3 +21,7 @@ export function suggestionItems(query: string, products: Pick<ProductCard, 'slug
   }
   return items;
 }
+
+export function canSuggest(term: string) {
+  return term.length >= 2 && term.length <= 100 && !term.includes('@');
+}

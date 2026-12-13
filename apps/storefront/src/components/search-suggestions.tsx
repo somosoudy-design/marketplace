@@ -2,9 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Search, ShoppingBag } from 'lucide-react';
-import { browser } from '@/lib/browser';
 import { configured } from '@/lib/env';
-import { suggestionItems } from '@/lib/search-suggestions';
+import { canSuggest, suggestionItems } from '@/lib/search-suggestions';
 import { HeaderSearchInput } from './header-search-input';
 
 type Match = { slug: string; title: string };
@@ -16,23 +15,29 @@ export function SearchSuggestions() {
   const [matches, setMatches] = useState<{ term: string; rows: Match[] }>();
   const list = useRef<HTMLUListElement>(null);
   const term = text.trim();
-  const lookup = open && configured && term.length >= 2 && term.length <= 100 && !term.includes('@');
+  const lookup = open && configured && canSuggest(term);
   const pending = lookup && matches?.term !== term;
   const items = suggestionItems(term, lookup && matches?.term === term ? matches.rows : []);
 
   useEffect(() => {
     if (!lookup) return;
-    let live = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const timer = setTimeout(async () => {
       try {
-        const results = await browser().api.catalog.search({ query: term, limit: 6 });
-        if (live) setMatches({ term, rows: results.filter(p => !p.is_demo).map(({ title, slug }) => ({ title, slug })) });
+        const response = await fetch('/api/suggestions', {
+          method: 'POST', credentials: 'omit', signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ term }),
+        });
+        const rows: Match[] = response.ok ? await response.json() : [];
+        if (!signal.aborted) setMatches({ term, rows });
       } catch {
         // A failed preview must never block submitting the full search.
-        if (live) setMatches({ term, rows: [] });
+        if (!signal.aborted) setMatches({ term, rows: [] });
       }
     }, 280);
-    return () => { live = false; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [lookup, term]);
 
   function refresh(value: string) {

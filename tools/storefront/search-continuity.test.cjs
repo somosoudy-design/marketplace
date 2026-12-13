@@ -283,3 +283,33 @@ test('search preview never treats a slug as an external destination', () => {
   assert.equal(list[1].href, '/p/%2F%2Fotra.tienda%2F%3Fa%3Db');
   assert.equal(suggestionItems('usb', [])[0].href, '/buscar?q=usb');
 });
+
+function previewRoute(search) {
+  return load('app/api/suggestions/route.ts', {
+    'next/server': req('next/server'),
+    '@/lib/server': { publicApi: () => ({ catalog: { search } }) },
+    '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
+  }).POST;
+}
+const previewRequest = term => new Request('http://localhost/api/suggestions', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ term }),
+});
+test('anonymous suggestions expose only public titles and slugs without caching', async () => {
+  const post = previewRoute(async ({query, limit}) => {
+    assert.equal(query, 'audio');
+    assert.equal(limit, 6);
+    return [{title: 'Audio', slug: 'audio', id: 1}, {title: 'Demo', slug: 'demo', is_demo: true}];
+  });
+  const response = await post(previewRequest(' audio '));
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), [{title: 'Audio', slug: 'audio'}]);
+});
+test('suggestions reject email addresses and invalid terms before searching', async () => {
+  const post = previewRoute(() => assert.fail('unexpected search'));
+  for (const term of [null, 'a', 'a@b', 'x'.repeat(101)]) assert.equal((await post(previewRequest(term))).status, 400);
+});
+test('suggestion failures return no internal details', async () => {
+  const response = await previewRoute(() => { throw Error('internal'); })(previewRequest('audio'));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), []);
+});

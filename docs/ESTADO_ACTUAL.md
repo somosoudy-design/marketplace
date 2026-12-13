@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Sugerencias en WebKit
+
+La primera candidata no se publicó por un error intermitente de WebKit en la consulta directa de sugerencias. La vista previa ahora consulta /api/suggestions en el mismo origen, sin credenciales, y cancela la petición al cerrar o cambiar el término. Pasaron 233 pruebas en Windows, tipos, lint, build y verificaciones de release y catálogo. Revalidar en la Mac con los 17 blobs de ofertas.
+
 ## 13 diciembre 2026 · Marca en acceso móvil
 
 Logo centrado en el área visible de la imagen, con Ayuda independiente. Verificado en cuenta y registro a 390 px. Sin despliegue.
