@@ -29,6 +29,7 @@ function render(file, name, result, buyer = false, props = {}) {
     './store-badge': { StoreIdentity: ({ store }) => React.createElement('h1', null, store.name) },
     './store-follow': { StoreFollow: () => null },
     './product-share': { ShareLink: () => null },
+    '@/data/policies.json': { default: require(root + '/src/data/policies.json') },
     'react/jsx-runtime': req('react/jsx-runtime'),
     'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
     '@tanstack/react-query': {
@@ -151,4 +152,27 @@ test('storefront navigation uses aligned icons instead of inline arrow character
     });
   }
   assert.deepEqual(offenders, []);
+});
+
+test('recovery and signup share a single heading and accessible verification input', () => {
+  for (const type of ['signup', 'recovery']) {
+    const html = render('components/verify-code', 'VerifyCode', {}, false, { type, email: 'prueba@example.com' });
+    assert.match(html, /class="buyer-access-form access-verification"/);
+    assert.match(html, /<h1>Revisa tu correo<\/h1>/);
+    assert.match(html, /one-time-code/);
+    assert.doesNotMatch(html, /login-form/);
+  }
+});
+
+test('support pages retain all published links and group related actions', () => {
+  for (const page of require(root + '/src/data/policies.json').pages) {
+    const html = render('components/information-page', 'InformationPage', {}, false, { slug: page.slug });
+    assert.equal(html.split('<h1>').length, 2);
+    for (const section of page.sections) {
+      for (const link of section.links ?? []) {
+        assert.ok(html.includes('href="' + link.href.replaceAll('&', '&amp;') + '"'));
+        assert.match(html, /class="information-actions"/);
+      }
+    }
+  }
 });

@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AccessHeading, AccessPassword, BuyerAccess } from '@/components/buyer-access';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { validatePassword, toAppError } from '@kora/core';
@@ -60,15 +61,19 @@ function RecoveryForm() {
         Cargando…
       </section>
     );
+  if (change && !session) return (
+    <BuyerAccess>
+      <div className="buyer-access-form">
+        <AccessHeading title="Verifica tu correo">
+          Para cambiar tu contraseña, solicita un código y confírmalo en este dispositivo.
+        </AccessHeading>
+        <Link prefetch={false} className="button" href={authHref('/recuperar', back)}>Solicitar código</Link>
+        <Link prefetch={false} className="text-link access-return" href={authHref('/cuenta', back)}>Volver a iniciar sesión</Link>
+      </div>
+    </BuyerAccess>
+  );
   return (
-    <div className="wrap login-layout">
-      <section className="login-intro">
-        <h1>
-          Recupera el acceso
-          <br />a tu cuenta.
-        </h1>
-        <p>Usa el correo con el que te registraste.</p>
-      </section>
+    <BuyerAccess>
       {action.isSuccess && !change ? (
         <VerifyCode
           email={email.trim()}
@@ -85,12 +90,8 @@ function RecoveryForm() {
         />
       ) : action.isSuccess ? (
         <section className="state">
-          <h2>{change ? 'Contraseña actualizada' : 'Revisa tu correo'}</h2>
-          <p>
-            {change
-              ? 'Ya puedes seguir comprando.'
-              : 'Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.'}
-          </p>
+          <h1>Contraseña actualizada</h1>
+          <p>Ya puedes seguir comprando.</p>
           {googleNotice && <p role="status">{googleNotice}</p>}
           <Link prefetch={false} className="button" href={back}>
             {back === '/cuenta' ? 'Volver a mi cuenta' : 'Continuar'}
@@ -98,28 +99,19 @@ function RecoveryForm() {
         </section>
       ) : (
         <form method="post"
-          className="login-form"
+          className="buyer-access-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (!action.isPending) action.mutate(change ? { mode: 'change', actorId: session?.user.id ?? '', password, back, generation: generation.current } : { mode: 'request', email: email.trim(), back, generation: generation.current });
           }}
         >
-          <h2>{change ? 'Nueva contraseña' : 'Restablecer contraseña'}</h2>
+          <AccessHeading title={change ? 'Nueva contraseña' : 'Recuperar acceso'}>
+            {change ? 'Elige una contraseña para tu cuenta.' : 'Te enviaremos un código al correo con el que te registraste.'}
+          </AccessHeading>
           {change ? (
-            <label>
-              Nueva contraseña
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                disabled={action.isPending || !session}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
+            <AccessPassword creating value={password} onChange={setPassword} disabled={action.isPending || !session} />
           ) : (
-            <label>
+            <label className="access-field">
               Correo electrónico
               <input
                 type="email"
@@ -131,23 +123,20 @@ function RecoveryForm() {
               />
             </label>
           )}
-          {change && !session && (
-            <p className="error">Verifica un código de recuperación para cambiar la contraseña.</p>
-          )}
           {action.isError && (
             <p role="alert" className="error">
               {action.error.name === 'ValidationError' ? action.error.message : toAppError(action.error).message}
             </p>
           )}
-          <button className="button" disabled={action.isPending || (change && !session)}>
-            {action.isPending ? 'Procesando…' : change ? 'Guardar contraseña' : 'Enviar código'}
+          <button className="button access-submit" disabled={action.isPending || (change && !session)}>
+            {action.isPaused ? 'Esperando conexión…' : action.isPending ? 'Procesando…' : change ? 'Guardar contraseña' : 'Enviar código'}
           </button>
-          <Link prefetch={false} className="text-link" href={authHref(change ? '/recuperar' : '/cuenta', back)}>
+          <Link prefetch={false} className="text-link access-return" href={authHref(change ? '/recuperar' : '/cuenta', back)}>
             {change ? 'Solicitar otro código' : 'Volver a iniciar sesión'}
           </Link>
         </form>
       )}
-    </div>
+    </BuyerAccess>
   );
 }
 function Recovery() {

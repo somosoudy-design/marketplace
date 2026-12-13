@@ -26,7 +26,7 @@ function Heading({ count, local }: { count: number; local?: boolean }) {
 
 function Loading() {
   return <div className="wrap account-page">
-    <h1>Mis favoritos</h1>
+    <header className="favorites-heading"><h1>Mis favoritos</h1></header>
     <section className="favorites-loading" role="status">
       <span className="sr-only">Cargando favoritos…</span>
       {[1, 2, 3, 4].map(key => <div key={key} aria-hidden="true" />)}

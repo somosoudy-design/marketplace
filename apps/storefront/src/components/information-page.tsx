@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Mail } from 'lucide-react';
 import Link from 'next/link';
 import policies from '@/data/policies.json';
 
@@ -12,9 +13,8 @@ export function InformationPage({ slug }: { slug: InformationSlug }) {
   const updatedAt = ('updatedAt' in page && page.updatedAt) || policies.updatedAt;
   return (
     <article className="wrap information-page">
-      <Link prefetch={false} className="text-link" href="/">Volver a MAYAMI</Link>
+      <Link prefetch={false} className="text-link" href="/"><ChevronLeft size={17} aria-hidden="true" />Volver a MAYAMI</Link>
       <header className="information-heading">
-        <span className="eyebrow">MAYAMI</span>
         <h1>{page.title}</h1>
         <p>{page.lead}</p>
         <small className="muted">Actualizado el {updatedAt}</small>
@@ -24,9 +24,19 @@ export function InformationPage({ slug }: { slug: InformationSlug }) {
           <h2>{section.heading}</h2>
           {section.paragraphs?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
           {'bullets' in section && section.bullets && <ul>{section.bullets.map(item => <li key={item}>{item}</li>)}</ul>}
-          {'links' in section && section.links?.map(link => (
-            <Link prefetch={false} className="text-link" key={link.href} href={link.href}>{link.href.startsWith('mailto:') ? link.href.slice(7) : link.label}</Link>
-          ))}
+          {'links' in section && !!section.links?.length && (
+            <div className="information-actions">
+              {section.links.map(link => (
+                <Link prefetch={false} key={link.href} href={link.href}>
+                  {link.href.startsWith('mailto:') ? (
+                    <><Mail size={18} aria-hidden="true" />{link.href.slice(7)}</>
+                  ) : (
+                    <>{link.label}<ChevronRight size={17} aria-hidden="true" /></>
+                  )}
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       ))}
     </article>

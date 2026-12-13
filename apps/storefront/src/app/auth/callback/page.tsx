@@ -48,12 +48,12 @@ export default function Callback() {
     return () => { active = false; };
   }, [router]);
 
-  return <section className="state" aria-live="polite">
+  return <section className="state state-empty" aria-live="polite">
     <h1>{state === 'email' ? 'Confirma con tu código' : state === 'loading' ? 'Confirmando tu acceso…'
       : state === 'cancelled' ? 'El acceso con Google se canceló' : 'No pudimos completar el acceso con Google'}</h1>
     {state === 'email' && <p>Introduce el código que recibiste en la pantalla donde lo solicitaste.</p>}
     {state === 'error' && <p>Intenta de nuevo. Si ya tenías una cuenta con contraseña, puedes recuperar el acceso con tu correo.</p>}
     {state !== 'loading' && <Link prefetch={false} className="button" href={authHref('/cuenta', back)}>Volver al acceso</Link>}
-    {(state === 'error' || state === 'email') && <Link prefetch={false} href={authHref('/recuperar', back)}>Recuperar acceso</Link>}
+    {(state === 'error' || state === 'email') && <Link className="text-link" prefetch={false} href={authHref('/recuperar', back)}>Recuperar acceso</Link>}
   </section>;
 }

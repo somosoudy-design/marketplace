@@ -62,7 +62,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   const focused = pathname === '/checkout' || pathname.startsWith('/pagar/');
   const product = pathname.startsWith('/p/');
-  const accessForm = pathname === '/registro' || pathname === '/recuperar';
+  const accessForm = ['/registro', '/recuperar', '/eliminar-cuenta'].includes(pathname) || pathname.startsWith('/auth/');
   const mobileNavigation = !product && !focused && !['/auth','/registro','/recuperar','/eliminar-cuenta'].some(route => pathname === route || pathname.startsWith(route + '/'));
   const { session, ready, cartSyncing } = useAccount();
   const guest = useGuestCartState();

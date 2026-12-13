@@ -97,7 +97,7 @@
 }
 .access-password-label { display: flex; align-items: baseline; gap: 3px 12px; justify-content: space-between; flex-wrap: wrap; }
 .access-password-label a, .access-switch a { color: var(--brand); font-weight: 700; }
-.access-password-label a { font-size: 12px; padding-block: 3px; margin-block: -3px; }
+.access-password-label a { display: inline-flex; align-items: center; font-size: 12px; min-height: 44px; margin-block: -8px; }
 .access-password { position: relative; }
 .buyer-access .access-password input { padding-right: 48px; }
 .access-password button {
@@ -137,8 +137,13 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
-.access-switch a, .access-guest { display: inline-flex; align-items: center; min-height: 28px; }
-.access-guest { align-self: flex-start; gap: 6px; margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.access-switch a, .access-guest { display: inline-flex; align-items: center; min-height: 44px; }
+.access-guest, .buyer-access-form .access-return {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  color: var(--brand-pressed); font-size: 14px; font-weight: 650;
+}
+.access-switch { text-align: center; }
+.access-password-label { align-items: center; row-gap: 9px; }
 .access-verification { overflow-wrap: anywhere; }
 .access-verification .buyer-access-heading { margin-bottom: 4px; }
 .access-verification .text-button { min-height: 42px; }
@@ -162,4 +167,12 @@
   .buyer-access-form { gap: 13px; }
   .access-divider { margin: 14px 0; }
   .access-switch { padding-top: 12px; margin-top: 14px; }
+}
+
+.access-verification input[autocomplete="one-time-code"] { font-variant-numeric: tabular-nums; letter-spacing: .18em; text-align: center; }
+.buyer-access-form .buyer-access-heading { margin-bottom: 0; }
+
+@media (max-width: 380px) {
+  .buyer-access .google-access .button { padding-inline: 8px; gap: 8px; font-size: 13px; }
+  .buyer-access .google-access svg { flex: none; }
 }

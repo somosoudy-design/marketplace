@@ -1,5 +1,12 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Acceso, soporte y estados de navegación
+
+- Unificados recuperación y verificación con el acceso de comprador. Sin sesión, el cambio de contraseña ofrece solicitar código. Cabecera móvil compacta en callback y eliminación de cuenta.
+- Agrupación de enlaces de ayuda y políticas. Mejoras en favoritos vacíos, página inexistente y vistas de invitado.
+- 18 rutas locales de invitado a 320, 390, 654, 1024 y 1440 px sin desbordamiento horizontal del documento. Inspección adicional en producción de inicio, audio, producto y tienda. Las páginas internas de compra autenticada y el envío de códigos requieren validación independiente.
+- 226 pruebas, tipos, lint, build, verify:release y verify:commercial correctos. Sin despliegue hasta integrar la corrección de variantes desde la Mac.
+
 ## Navegación de cuenta y catálogo
 
 - Mis pedidos queda dentro de la cabecera de notificaciones. Unificados los iconos de navegación en inicio, direcciones, pedidos, checkout y pago. La vista móvil de pedidos agrupa el importe y la acción.

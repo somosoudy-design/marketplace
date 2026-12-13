@@ -33,24 +33,21 @@ export function VerifyCode({
   const again = useMutation({ mutationFn: (version: number) => { if (!alive.current || generation.current !== version) throw new Error('El reenvío se canceló.'); return resend(); }, onSuccess: (_result, version) => { if (alive.current && generation.current === version) setCooldown(30); } });
   return (
     <form method="post"
-      className={type === 'signup' ? 'buyer-access-form access-verification' : 'login-form'}
+      className="buyer-access-form access-verification"
       onSubmit={(e) => {
         e.preventDefault();
         if (!verify.isPending) verify.mutate({ email, token: code.trim(), type, generation: generation.current });
       }}
     >
-      {type === 'signup' ? (
-        <div className="buyer-access-heading">
-          <h1>Revisa tu correo</h1>
+      <div className="buyer-access-heading">
+        <h1>Revisa tu correo</h1>
+        {type === 'signup' ? (
           <p>Enviamos un código a <strong>{email}</strong>. Escríbelo para confirmar tu cuenta.</p>
-        </div>
-      ) : (
-        <>
-          <h2>Revisa tu correo</h2>
-          <p>Escribe el código completo que enviamos a tu correo. Si no llega, revisa la carpeta de correo no deseado.</p>
-        </>
-      )}
-      <label className={type === 'signup' ? 'access-field' : undefined}>
+        ) : (
+          <p>Escribe el código que enviamos a <strong>{email}</strong>. Si no llega, revisa el correo no deseado.</p>
+        )}
+      </div>
+      <label className="access-field">
         Código de verificación
         <input
           autoComplete="one-time-code"
@@ -63,6 +60,7 @@ export function VerifyCode({
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
         />
       </label>
+      {(verify.isPaused || again.isPaused) && <p role="status">Sin conexión. Continuaremos al reconectar.</p>}
       {verify.isError && (
         <p role="alert" className="error">
           El código no es válido o venció. Revísalo o solicita otro.
