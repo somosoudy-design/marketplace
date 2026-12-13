@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Marca en acceso móvil
+
+Logo centrado en el área visible de la imagen, con Ayuda independiente. Verificado en cuenta y registro a 390 px. Sin despliegue.
+
 ## 13 diciembre 2026 · Google primero y acceso móvil
 
 - Cuenta y registro priorizan Google cuando el proveedor está habilitado. El correo queda plegado y aparece automáticamente si Google no está disponible. Se conservan los controles de origen y el retorno OAuth.

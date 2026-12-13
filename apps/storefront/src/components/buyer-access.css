@@ -186,19 +186,19 @@
 @media (max-width: 800px) {
   .app-shell:has(.buyer-access) > .header { display: none; }
   .app-shell:has(.buyer-access) { background: var(--surface); min-height: 100svh; }
-  .buyer-access { padding: 0; }
+  .buyer-access { --panel-overlap: 30px; padding: 0; }
   .access-cover {
-    display: flex; justify-content: space-between; align-items: flex-start;
-    padding: calc(16px + env(safe-area-inset-top)) 22px 0;
+    position: relative; display: grid; place-items: center;
+    padding: env(safe-area-inset-top) 0 var(--panel-overlap);
     height: calc(clamp(190px, 32svh, 330px) + env(safe-area-inset-top));
-    background: linear-gradient(115deg, #350088aa, transparent 64%),
+    background: linear-gradient(180deg, #35008833, #23005766 50%, #35008822),
       url('/brand/acceso/compras-violeta.webp') center 55% / cover;
   }
   .access-cover a { display: flex; align-items: center; min-height: 44px; color: white; }
-  .access-cover img { width: 112px; height: auto; }
-  .access-cover a:last-child { width: 44px; justify-content: center; background: #26075366; border-radius: 50%; }
+  .access-cover img { display: block; width: clamp(128px, 38vw, 176px); height: auto; }
+  .access-cover a:last-child { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; justify-content: center; background: #26075366; border-radius: 50%; }
   .buyer-access-panel {
-    display: block; position: relative; margin-top: -30px; padding: 0;
+    display: block; position: relative; margin-top: calc(-1 * var(--panel-overlap)); padding: 0;
     border: none; border-radius: 30px 30px 0 0; box-shadow: none;
   }
   .buyer-access-content { margin: auto; padding: 30px clamp(20px, 6vw, 36px) 0; }
