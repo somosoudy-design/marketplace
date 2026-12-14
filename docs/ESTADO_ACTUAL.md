@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Publicación y escritura temprana
+
+Cloudflare 100 % 001d3798-7745-4afa-9d57-b1f854971673 (C61FLybB003ddNIuKdXHI), a10389b con parche Mac de 17 archivos. Reversión ec396654-2737-4d04-acb4-6607011f4722. 443 pruebas. Chrome y WebKit verificaron carrito invitado, Audio, variantes UGREEN a USD 44, marca centrada, Google visible sin completar OAuth y pie oculto móvil. En ambas versiones WebKit puede perder una búsqueda previa a la carga. El cambio siguiente protege la edición al montar y en pageshow inicial y mantiene la restauración del historial. Pendiente verificar en Mac.
+
 ## 13 diciembre 2026 · Sugerencias en WebKit
 
 La primera candidata no se publicó por un error intermitente de WebKit en la consulta directa de sugerencias. La vista previa ahora consulta /api/suggestions en el mismo origen, sin credenciales, y cancela la petición al cerrar o cambiar el término. Pasaron 233 pruebas en Windows, tipos, lint, build y verificaciones de release y catálogo. El envío GET rápido también cancela de forma síncrona la consulta antes de abandonar la página. Revalidar en la Mac con los 17 archivos de ofertas.

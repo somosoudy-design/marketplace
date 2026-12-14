@@ -24,12 +24,20 @@ export function HeaderSearchInput(props: React.InputHTMLAttributes<HTMLInputElem
     // BFCache restores the old document without remounting; popstate also covers
     // same-document history. Read the destination URL, never a stale closure.
     // Also reconcile when hydration resumes after a document was restored.
-    restoreSubmittedQuery();
-    window.addEventListener('pageshow', afterHistoryRestoration);
+    // A visitor can already be typing into the server-rendered input.
+    const restoreUnlessEditing = () => {
+      if (input.current?.ownerDocument?.activeElement !== input.current) restoreSubmittedQuery();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) afterHistoryRestoration();
+      else restoreUnlessEditing();
+    };
+    restoreUnlessEditing();
+    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('popstate', afterHistoryRestoration);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('pageshow', afterHistoryRestoration);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('popstate', afterHistoryRestoration);
     };
   }, [pathname, query]);

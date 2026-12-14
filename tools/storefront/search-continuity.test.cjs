@@ -84,6 +84,18 @@ test('page two recovery never yields page zero', async () => {
   assert.match(await markup({ page: '2' }), /href="\/buscar\?page=1"[^>]*>Volver a la página anterior/);
 });
 
+test('typing before hydration survives mount and initial pageshow', () => {
+  pathname = '/'; query = ''; HeaderSearchInput();
+  fieldRef.current.value = 'audio';
+  fieldRef.current.ownerDocument = { activeElement: fieldRef.current };
+  browserWindow.location.href = 'http://localhost/';
+  const cleanup = restoreEffect();
+  eventListeners.get('pageshow')({ persisted: false });
+  if (pendingRestore) pendingRestore();
+  assert.equal(fieldRef.current.value, 'audio');
+  delete fieldRef.current.ownerDocument;
+  cleanup();
+});
 test('history restoration reads destination URL and removes listeners on unmount', () => {
   pathname = '/buscar'; query = 'q=audio'; HeaderSearchInput();
   const cleanup = restoreEffect();
