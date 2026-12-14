@@ -664,8 +664,13 @@
 .favorite-error-dialog .button { width: 100%; }
 .favorite-error-dialog .dialog-close { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); background: transparent; border: 0; }
 @media (max-width: 700px) {
-  .cart-page .cart-layout { gap: 20px; }
-  .cart-page .cart-summary { padding: 18px; }
+  .cart-page .cart-layout { gap: 14px; }
+  .cart-page .cart-line-actions .cart-quantity-limit { margin: 0; text-align: end; padding-right: 4px; }
+  .cart-page .cart-summary .purchase-help { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+  .cart-page .cart-summary .purchase-help a { gap: 5px; }
+  .cart-page .cart-summary-actions { gap: 2px; }
+  .cart-page .cart-summary-guide { gap: 4px; }
+  .cart-page .cart-summary { padding: 14px; gap: 12px; }
   .cart-page .cart-line { grid-template-columns: 64px minmax(0, 1fr); padding: 12px; gap: 8px 12px; }
   .cart-page .cart-group-heading { padding: 10px 12px; }
   .favorite-error-dialog { margin: auto auto 16px; }

@@ -3,7 +3,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { convertFromUSD, formatVES } from '@kora/core';
-import { browser } from '@/lib/browser';
 import { configured } from '@/lib/env';
 import { money } from '@/lib/format';
 
@@ -15,14 +14,17 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
   const status = useQuery({
     queryKey: ['public-usd-ves'],
     enabled: configured && ready && catalog,
-    queryFn: () => browser().api.catalog.rate('USD/VES'),
+    queryFn: async ({ signal }): Promise<number | null> => {
+      const response = await fetch('/api/reference-rate', { signal, credentials: 'omit', cache: 'no-store' });
+      if (!response.ok) throw new Error('Referencia no disponible');
+      const { rate } = await response.json();
+      return Number.isFinite(rate) && rate > 0 ? rate : null;
+    },
     staleTime: 90_000,
     refetchInterval: 60_000,
   });
-  const current = status.data;
-  const rate = catalog && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused' &&
-    current?.available && current.source !== 'demo' && Number.isFinite(Number(current.rate)) && Number(current.rate) > 0
-    ? Number(current.rate) : null;
+  const rate = catalog && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused'
+    ? status.data : null;
   return <ReferenceRate.Provider value={rate}>{children}</ReferenceRate.Provider>;
 }
 

@@ -242,7 +242,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
             <strong>{money(cart.data.items_usd)}</strong>
           </div>
           <div className="cart-summary-guide">
-            <p>El envío se calcula con tu dirección. Revisarás el total antes de confirmar el pedido.</p>
+            <p>Elige tu dirección para ver el envío y el total antes de confirmar.</p>
           </div>
           <fieldset className="variant-picker" disabled={updating || cart.isFetching || !!cartSyncError}>
             <legend>Plan de pago</legend>
@@ -313,8 +313,8 @@ function GuestCart({ preference }: { preference?: string } = {}) {
           <strong>{view.items_usd == null || offline || current.isError ? 'Precio no disponible' : money(view.items_usd)}</strong>
         </div>
         <div className="cart-summary-guide">
-          <p>El envío se calcula con tu dirección. Revisarás el total antes de confirmar el pedido.</p>
-          <p className="cart-identification">Al continuar, ingresa o crea tu cuenta para comprar estos productos.</p>
+          <p>Elige tu dirección para ver el envío y el total antes de confirmar.</p>
+          <p className="cart-identification">Para continuar, inicia sesión o crea tu cuenta.</p>
         </div>
         {preference && <p className="notice" role="status" data-testid="guest-plan-preference">{preference === 'three_parts' ? 'Preferencia: 3 pagos en total.' : 'Conservamos tu preferencia de pago.'} Confirmaremos los planes disponibles para tu carrito al iniciar sesión.</p>}
         {updating && <p className="muted">Guardando cambios del carrito…</p>}

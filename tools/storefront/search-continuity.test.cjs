@@ -360,3 +360,21 @@ test('suggestion failures return no internal details', async () => {
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), []);
 });
+
+test('reference rate exposes only a valid live quote and never caches it', async () => {
+  for (const [source, available, rate, expected] of [
+    ['live', true, '15.2', 15.2], ['demo', true, 10, null], ['live', false, 10, null],
+    ['live', true, -1, null], ['live', true, 'NaN', null],
+  ]) {
+    const { GET } = load('app/api/reference-rate/route.ts', {
+      '@/lib/server': { publicApi: () => ({ catalog: { rate: async pair => {
+        assert.equal(pair, 'USD/VES');
+        return { source, available, rate, extra: 'internal' };
+      } } }) },
+    }, { Response });
+    const response = await GET();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { rate: expected });
+  }
+});

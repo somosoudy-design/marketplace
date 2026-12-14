@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Carrito móvil y tasa de referencia
+
+Resumen compacto y consulta anónima sin caché en /api/reference-rate. 236 pruebas, tipos, lint, build y controles de catálogo correctos en Windows.
+
 ## 13 diciembre 2026 · Ficha de producto
 
 Agrupa tienda y consultas, precio y disponibilidad, despacho y entrega desplegable, límite y cantidad. Controles de Windows correctos. Publicado al 100 % en 54460517-44f2-4523-a8b3-d80d85be2af5 (o1lfp4oQVe4onRyAebH1i). Reversión 7fcf91b4. En Mac, ~/Downloads/MAYAMI-release-ficha-monstera/ofertas-ficha-sobre-3d80724.patch conserva los precios tachados por variante sobre 3d80724. Verificados Chrome y WebKit de 320 a 1440 px, cantidad, entrega, carrito invitado, Monstera y UGREEN.
