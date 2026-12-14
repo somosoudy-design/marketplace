@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Acceso desde carrito
+
+El enlace de salida indica Volver al carrito cuando el destino es el carrito. Ayuda móvil conserva el control nativo con indicador de apertura. Pasan pruebas y compilación Windows.
+
 ## 13 diciembre 2026 · Carrito móvil y tasa de referencia
 
 Resumen compacto y consulta anónima sin caché en /api/reference-rate. 236 pruebas, tipos, lint, build y controles de catálogo correctos en Windows.

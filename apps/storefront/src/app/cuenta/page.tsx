@@ -143,6 +143,8 @@ function Account() {
         ? 'Confirma tu correo para continuar.'
         : toAppError(login.error).message
     : '';
+  const guestPath = guestReturnPath(back);
+  const returnsToCart = guestPath.split(/[?#]/)[0] === '/carrito';
   return (
     <BuyerAccess>
       <AccessHeading title="Entra a tu cuenta">
@@ -170,8 +172,9 @@ function Account() {
         </form>
       </GoogleAccessButton>
       <p className="access-switch">¿Aún no tienes cuenta? <Link prefetch={false} href={authHref('/registro', back)}>Crear una cuenta</Link></p>
-      <Link prefetch={false} className="access-guest" href={guestReturnPath(back)}>
-        Seguir como invitado <ArrowRight size={15} aria-hidden="true" />
+      <Link prefetch={false} className="access-guest" href={guestPath}>
+        {returnsToCart ? <><ShoppingCart size={16} aria-hidden="true" /> Volver al carrito</> :
+          <>Seguir como invitado <ArrowRight size={15} aria-hidden="true" /></>}
       </Link>
     </BuyerAccess>
   );
