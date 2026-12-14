@@ -9,10 +9,10 @@ const req = createRequire(root + '/apps/storefront/package.json');
 const ts = req('typescript');
 const React = req('react');
 const { renderToStaticMarkup } = req('react-dom/server');
-function load(file, ports) {
+function load(file, ports, globals = {}) {
   const m = { exports: {} };
   const source = fs.readFileSync(root + '/apps/storefront/src/' + file, 'utf8');
-  new vm.Script(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, require: n => {
+  new vm.Script(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, ...globals, require: n => {
     if (n === 'react/jsx-runtime') return req(n);
     if (n in ports) return ports[n];
     throw Error('Unexpected import ' + n);
@@ -277,6 +277,41 @@ test('inverted price range offers a direct correction without claiming zero matc
 });
 
 const { suggestionItems } = load('lib/search-suggestions.ts', {});
+test('browser history cancels a pending suggestion before leaving the document', () => {
+  const navigation = new EventTarget();
+  const browser = Object.assign(new EventTarget(), { navigation });
+  const form = new EventTarget();
+  const changes = [];
+  const states = [[true, value => changes.push(value)], ['Audio', () => {}], [-1, () => {}], [undefined, () => {}]];
+  let setup;
+  let pending;
+  let controller;
+  const { SearchSuggestions } = load('components/search-suggestions.tsx', {
+    react: { useEffect: effect => { setup = effect; }, useRef: () => ({ current: null }), useState: () => states.shift() },
+    'next/navigation': { useRouter: () => ({}) },
+    'lucide-react': { ArrowUpRight: () => null, Search: () => null, ShoppingBag: () => null },
+    '@/lib/env': { configured: true },
+    '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
+    './header-search-input': { HeaderSearchInput: () => null },
+  }, {
+    window: browser, document: { getElementById: () => form },
+    AbortController: class extends AbortController { constructor() { super(); controller = this; } },
+    setTimeout: callback => { pending = callback; return 1; },
+    clearTimeout: () => { pending = undefined; },
+  });
+  SearchSuggestions();
+  const cleanup = setup();
+  assert.equal(typeof pending, 'function');
+  navigation.dispatchEvent(Object.assign(new Event('navigate'), { navigationType: 'replace' }));
+  assert.equal(typeof pending, 'function');
+  navigation.dispatchEvent(Object.assign(new Event('navigate'), { navigationType: 'traverse' }));
+  assert.equal(pending, undefined);
+  assert.equal(controller.signal.aborted, true);
+  assert.deepEqual(changes, [false]);
+  cleanup();
+  navigation.dispatchEvent(Object.assign(new Event('navigate'), { navigationType: 'traverse' }));
+  assert.deepEqual(changes, [false]);
+});
 test('search shortcuts are available without entering text', () => {
   assert.deepEqual(Array.from(suggestionItems('   ', []), item => item.href),
     ['/buscar?sort=newest', '/buscar?availability=available', '/favoritos']);

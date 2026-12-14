@@ -39,10 +39,22 @@ export function SearchSuggestions() {
     }, 280);
     // A native GET can unload WebKit before React runs effect cleanup.
     const form = document.getElementById('header-search');
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
     const cancel = () => { clearTimeout(timer); controller.abort(); };
+    const onNavigate = (event: Event) => {
+      if ('navigationType' in event && event.navigationType === 'traverse') {
+        cancel();
+        setOpen(false);
+        select(-1);
+      }
+    };
     form?.addEventListener('submit', cancel);
+    navigation?.addEventListener('navigate', onNavigate);
+    window.addEventListener('pagehide', cancel);
     return () => {
       form?.removeEventListener('submit', cancel);
+      navigation?.removeEventListener('navigate', onNavigate);
+      window.removeEventListener('pagehide', cancel);
       cancel();
     };
   }, [lookup, term]);
