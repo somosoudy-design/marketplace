@@ -318,21 +318,32 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
           <header className="product-identity">
             <span className="eyebrow" data-category-only={!p.brand_name || undefined}>{p.brand_name || p.category_name}</span>
             <h1>{catalogText(p.title, p.is_demo, p.id)}</h1>
-            <SellerLink id={p.store.id} name={p.store.name} slug={p.store.slug} kind={p.store.kind} status={p.store_status} />
-          </header>
-          <div className="product-offer-panel">
-            <div className="product-summary">
+            <div className="product-meta">
+              <SellerLink id={p.store.id} name={p.store.name} slug={p.store.slug} kind={p.store.kind} status={p.store_status} />
               <nav className="product-community-links" aria-label="Opiniones y consultas">
                 <a href="#opiniones"><Star size={15} aria-hidden="true" />Calificaciones</a>
                 <a href="#preguntas"><MessageCircle size={15} aria-hidden="true" />Preguntas</a>
               </nav>
+            </div>
+          </header>
+          <div className="product-offer-panel">
+            <div className="product-summary">
               {p.subtitle && <p className="product-subtitle">{p.subtitle}</p>}
             </div>
 
             <div className="detail-purchase">
               <div className="detail-pricing">
-                <div className="detail-price">
-                  <CatalogPrice usd={resolved.price_usd} />
+                <div className="price-availability">
+                  <div className="detail-price">
+                    <CatalogPrice usd={resolved.price_usd} />
+                  </div>
+                  <div className="stock-status" role="status">
+                    <OfferStatus
+                      availability={p.availability}
+                      stock={variant?.stock}
+                      issue={variant?.active ? undefined : 'unavailable'}
+                    />
+                  </div>
                 </div>
                 {resolved.conditionLabel && (
                   <p className="detail-condition" data-testid="product-condition">
@@ -364,28 +375,29 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   Esta opción ya no está disponible. Elige otra opción.
                 </p>
               )}
-              <div className="detail-delivery" data-estimate={stage ? '' : undefined}>
-                <div className="stock-status" role="status">
-                  <OfferStatus
-                    availability={p.availability}
-                    stock={variant?.stock}
-                    issue={variant?.active ? undefined : 'unavailable'}
-                  />
+              {(stage || p.store.shipping_info) && (
+                <div className="detail-delivery">
                   {stage && (
-                    <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
+                    <>
+                      <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
+                      <p className="dispatch-explanation">
+                        {p.availability === 'reservable'
+                          ? 'El plazo corresponde al próximo lote.'
+                          : p.availability === 'in_transit'
+                            ? 'El plazo indica cuándo estará disponible.'
+                            : 'Este plazo no incluye el transporte.'}{' '}
+                        Al elegir tu dirección verás el envío y la llegada estimada.
+                      </p>
+                    </>
+                  )}
+                  {p.store.shipping_info && (
+                    <details className="shipping-details">
+                      <summary>Información de entrega</summary>
+                      <p>{p.store.shipping_info}</p>
+                    </details>
                   )}
                 </div>
-                {stage && (
-                  <p className="dispatch-explanation">
-                    {p.availability === 'reservable'
-                      ? 'Plazo del próximo lote.'
-                      : p.availability === 'in_transit'
-                        ? 'Plazo de disponibilidad.'
-                        : 'Preparación previa al transporte.'}{' '}
-                    El envío y la estimación de llegada se confirman al elegir tu dirección.
-                  </p>
-                )}
-              </div>
+              )}
               {catalogSample(p.id, p.is_demo) && !localExhibition && (
                 <p className="notice">Producto de muestra. No es una oferta comercial pública.</p>
               )}
@@ -427,11 +439,6 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   Referencia <span>{selectedMetadata.sku}</span>
                 </p>
               )}
-              {resolved.canBuy && (
-                <p className="quantity-limit">
-                  Hasta {max} {max === 1 ? 'unidad' : 'unidades'} en esta selección.
-                </p>
-              )}
               {installmentPreview && displayedPayments && (
                 <div className="detail-installment-action">
                   <button
@@ -456,7 +463,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </div>
                 <div className="purchase-controls">
                   <div className="purchase-quantity">
-                    <span>Cantidad</span>
+                    <span>Cantidad {resolved.canBuy && <span className="quantity-limit">· Máx. {max}</span>}</span>
                     <QuantityControl
                       quantity={quantity}
                       maximum={max}
@@ -497,12 +504,6 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </div>
               </div>
             </div>
-            {p.store.shipping_info && (
-              <details className="shipping-details">
-                <summary>Información de entrega</summary>
-                <p>{p.store.shipping_info}</p>
-              </details>
-            )}
             <PurchaseHelp />
           </div>
         </section>

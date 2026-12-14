@@ -168,7 +168,7 @@ for (const title of ['Única', ' Unica ', 'ÚNICA']) test(`generic single option
   const html = render(3, 'available', false, undefined, { title, options: {} });
   assert.doesNotMatch(html, /variant-picker|Elige una opción/);
   assert.match(html, /Agregar al carrito/);
-  assert.match(html, /Hasta 3 unidades en esta selección/);
+  assert.match(html, /Cantidad .*Máx\. 3/);
 });
 test('hidden generic option still exposes stock zero and blocks purchase', () => {
   const html = render(0, 'available', false, undefined, { title: 'Única', options: {} });

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Ficha de producto
+
+Agrupa tienda y consultas, precio y disponibilidad, despacho y entrega desplegable, límite y cantidad. Controles de Windows correctos. Integrar sobre la fuente publicada con ofertas en Mac antes del despliegue.
+
 ## 13 diciembre 2026 · Producción verificada
 
 Worker 7fcf91b4-743b-4383-bfab-f6f63c8a0363, 100 %, BUILD_ID 5ioMfi1agJb1wvbYc9S-v. Reversión 001d3798-7745-4afa-9d57-b1f854971673. Fuente d518c90 más parche de historial sincronizado en este commit y parche de ofertas separado en Mac (17 archivos). Evidencia en ~/Downloads/MAYAMI-release-hydration-20261213/MANIFIESTO.md en Mac. 445 pruebas, Chrome y WebKit, escritura temprana, historial, Google visible, acceso móvil emulado, carrito invitado y precios UGREEN. Sin OAuth ni compra real. Pendiente aviso rate_status en WebKit al forzar Adelante, también en versión anterior.
