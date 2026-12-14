@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 13 diciembre 2026 · Carrito y tasa en producción
+
+Worker 127e140a-8966-44a4-b8c9-13e0454c1a66 al 100 %, BUILD_ID 9C-vtLL5cGI0zrpROcYlt. Reversión 54460517. 447 pruebas. WebKit y Chrome sin aviso al avanzar, importes USD y Bs., carrito de invitado y retorno comprobados. Sin OAuth ni pago real. Sincronizado el parche de navegación. Ofertas separadas en Mac ~/Downloads/MAYAMI-release-carrito-tasa/ofertas-actualizadas-sobre-c869fc7.patch.
+
 ## 13 diciembre 2026 · Acceso desde carrito
 
 El enlace de salida indica Volver al carrito cuando el destino es el carrito. Ayuda móvil conserva el control nativo con indicador de apertura. Pasan pruebas y compilación Windows.

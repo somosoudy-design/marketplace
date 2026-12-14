@@ -378,3 +378,59 @@ test('reference rate exposes only a valid live quote and never caches it', async
     assert.deepEqual(await response.json(), { rate: expected });
   }
 });
+
+test('reference-rate queries pause during document navigation and resume after activation', async () => {
+  const navigation = new EventTarget();
+  const browser = Object.assign(new EventTarget(), { navigation });
+  const cancelled = [];
+  const requested = [];
+  const changes = [];
+  let options;
+  let setup;
+  const client = { cancelQueries: filters => { cancelled.push(filters); } };
+  const { CatalogRateProvider } = load('components/catalog-price.tsx', {
+    react: {
+      createContext: () => ({ Provider: () => null }),
+      useContext: () => null,
+      useEffect: effect => { setup = effect; },
+      useRef: current => ({ current }),
+      useState: initial => [initial, value => changes.push(value)],
+    },
+    '@tanstack/react-query': {
+      useQuery: value => { options = value; return { isSuccess: false }; },
+      useQueryClient: () => client,
+    },
+    '@kora/core': {}, '@/lib/env': { configured: true }, '@/lib/format': {},
+  }, {
+    window: browser, document: { readyState: 'interactive' }, AbortController,
+    fetch: async (url, options) => {
+      requested.push({ url, cache: options.cache });
+      return { ok: true, json: async () => ({ rate: 15 }) };
+    },
+  });
+  CatalogRateProvider({ ready: true, pathname: '/buscar' });
+  const cleanup = setup();
+  const fetchRate = options.queryFn;
+  const context = { signal: new AbortController().signal };
+  assert.equal(options.enabled, false);
+  browser.dispatchEvent(new Event('pageshow'));
+  assert.equal(await fetchRate(context), 15);
+  navigation.dispatchEvent(Object.assign(new Event('navigate'), { destination: { sameDocument: true } }));
+  assert.equal(await fetchRate(context), 15);
+  const departing = new AbortController();
+  navigation.dispatchEvent(Object.assign(new Event('navigate'), {
+    destination: { sameDocument: false }, signal: departing.signal,
+  }));
+  assert.equal(await fetchRate(context), null);
+  assert.equal(requested.length, 2);
+  assert.equal(cancelled.length, 2);
+  departing.abort();
+  assert.equal(await fetchRate(context), 15);
+  browser.dispatchEvent(new Event('pagehide'));
+  assert.equal(await fetchRate(context), null);
+  browser.dispatchEvent(new Event('pageshow'));
+  assert.equal(await fetchRate(context), 15);
+  assert.deepEqual(changes, [true, false, true, false, true]);
+  assert.ok(requested.every(entry => entry.url === '/api/reference-rate' && entry.cache === 'no-store'));
+  cleanup();
+});

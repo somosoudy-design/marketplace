@@ -1,20 +1,73 @@
 'use client';
 
-import { createContext, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { convertFromUSD, formatVES } from '@kora/core';
 import { configured } from '@/lib/env';
 import { money } from '@/lib/format';
 
 const ReferenceRate = createContext<number | null>(null);
+const referenceRateKey = ['public-usd-ves'] as const;
+
+type DocumentNavigation = Event & {
+  destination?: { sameDocument: boolean };
+  downloadRequest?: string | null;
+  signal?: AbortSignal;
+};
 
 /** One current reference for all merchandise prices on the page. The server still quotes payments. */
 export function CatalogRateProvider({ children, ready, pathname }: { children: ReactNode; ready: boolean; pathname: string }) {
   const catalog = pathname === '/' || pathname === '/buscar' || pathname.startsWith('/tienda/') || pathname === '/favoritos' || pathname.startsWith('/p/');
+  const queryClient = useQueryClient();
+  const active = useRef(false);
+  const [canLoad, setCanLoad] = useState(false);
+
+  useEffect(() => {
+    if (!configured) return;
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    const listeners = new AbortController();
+    let pending: AbortSignal | undefined;
+    const activate = () => {
+      pending = undefined;
+      active.current = true;
+      setCanLoad(true);
+    };
+    const suspend = () => {
+      active.current = false;
+      setCanLoad(false);
+      void queryClient.cancelQueries({ queryKey: referenceRateKey, exact: true });
+    };
+    const onPageHide = () => {
+      pending = undefined;
+      suspend();
+    };
+    const onNavigate = (event: Event) => {
+      const { destination, downloadRequest, signal } = event as DocumentNavigation;
+      if (destination?.sameDocument !== false || downloadRequest != null) return;
+      pending = signal;
+      suspend();
+      signal?.addEventListener('abort', () => {
+        if (pending === signal) activate();
+      }, { once: true, signal: listeners.signal });
+    };
+
+    const options = { signal: listeners.signal };
+    window.addEventListener('pageshow', activate, options);
+    window.addEventListener('pagehide', onPageHide, options);
+    navigation?.addEventListener('navigate', onNavigate, options);
+    if (document.readyState === 'complete') activate();
+    return () => listeners.abort();
+  }, [queryClient]);
+
   const status = useQuery({
-    queryKey: ['public-usd-ves'],
-    enabled: configured && ready && catalog,
+    queryKey: referenceRateKey,
+    enabled: configured && ready && catalog && canLoad,
     queryFn: async ({ signal }): Promise<number | null> => {
+      // An observer may still schedule a fetch before the disabled state renders.
+      if (!active.current) {
+        void queryClient.cancelQueries({ queryKey: referenceRateKey, exact: true });
+        return null;
+      }
       const response = await fetch('/api/reference-rate', { signal, credentials: 'omit', cache: 'no-store' });
       if (!response.ok) throw new Error('Referencia no disponible');
       const { rate } = await response.json();
@@ -23,7 +76,7 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
     staleTime: 90_000,
     refetchInterval: 60_000,
   });
-  const rate = catalog && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused'
+  const rate = catalog && canLoad && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused'
     ? status.data : null;
   return <ReferenceRate.Provider value={rate}>{children}</ReferenceRate.Provider>;
 }
