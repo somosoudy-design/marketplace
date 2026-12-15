@@ -6,6 +6,7 @@ import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
 import { publicApi, publicCategories } from '@/lib/server';
+import { departmentName } from '@/lib/catalog-taxonomy';
 import { populatedCategories } from '@/lib/site-index';
 import { productSharePath } from '@/lib/product-link';
 import { HomeCampaigns } from '@/components/home-campaigns';
@@ -116,7 +117,7 @@ export default async function Home() {
                       <CategoryIcon className="market-category-icon" size={36} aria-hidden="true" />
                     )}
                   </div>
-                  <h2>{c.name}</h2><LinkProgress />
+                  <h2>{departmentName(c)}</h2><LinkProgress />
                 </Link>
               );
             })}

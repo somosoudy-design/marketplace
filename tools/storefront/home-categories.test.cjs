@@ -24,6 +24,7 @@ const ports = {
   'react/jsx-runtime': req('react/jsx-runtime'),
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': req('lucide-react'),
+  '@/lib/catalog-taxonomy': loadSource('apps/storefront/src/lib/catalog-taxonomy.ts', {}),
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   '@/lib/site-index': loadSource('apps/storefront/src/lib/site-index.ts', {
     '@kora/core/store-link': require('../../packages/core/src/store-link.ts'),
@@ -75,7 +76,7 @@ test('every category appears once in the same navigation, including categories b
   assert.equal((html.match(/class="market-category-tile"/g) || []).length, 7);
   for (const { name, slug } of categories) {
     assert.equal((html.match(new RegExp(`href="/buscar\\?category=${slug}"`, 'g')) || []).length, 1);
-    assert.ok(html.includes(`<h2>${name}</h2>`));
+    assert.ok(html.includes(`<h2>${slug === 'accesorios' ? 'Moda y accesorios' : name}</h2>`));
   }
   assert.match(html, /lucide-paw-print/);
   assert.match(html, /lucide-headphones/);

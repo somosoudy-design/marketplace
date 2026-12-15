@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, LayoutGrid, Search, ShoppingBag } from 'lucide-react';
+import { presentAvailability } from '@kora/core';
 import { configured } from '@/lib/env';
 import { canSuggest, suggestionItems, type Match } from '@/lib/search-suggestions';
 import { HeaderSearchInput } from './header-search-input';
@@ -109,9 +110,14 @@ export function SearchSuggestions() {
       <ul ref={list} id="search-options" role="listbox" aria-label="Sugerencias">
         {items.map((item, i) => {
           const Icon = item.category ? LayoutGrid : item.product ? ShoppingBag : term ? Search : ArrowUpRight;
+          const hint = [item.mode && presentAvailability(item.mode)?.label, item.seller].filter(Boolean).join(' · ');
           return <li key={item.href} id={'suggestion-' + i} role="option" aria-selected={i === selection}
             onMouseDown={e => e.preventDefault()} onClick={() => choose(i)}>
-            <Icon size={17} aria-hidden="true" /><span>{item.title}</span>
+            <Icon size={17} aria-hidden="true" />
+            <div className="suggestion-copy">
+              <span>{item.title}</span>
+              {hint && <small>{hint}</small>}
+            </div>
           </li>;
         })}
       </ul>

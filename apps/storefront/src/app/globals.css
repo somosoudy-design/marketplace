@@ -2345,8 +2345,11 @@ button[aria-busy='true'] { cursor: progress; }
 
 .catalog-price { display: inline-grid; justify-items: start; gap: 3px; min-width: 0; line-height: 1.25; }
 .catalog-price-ves { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.catalog-price-usd { color: var(--text-secondary); font-size: 12px; font-weight: 550; }
-.catalog-price del { margin-inline-start: 6px; font-size: 11px; font-weight: 500; }
+.catalog-price-usd {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
+  min-width: 0; color: var(--text-secondary); font-size: 12px; font-weight: 550;
+}
+.catalog-price del { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 500; }
 .detail-price .catalog-price { font-size: inherit; }
 
 /* A pinned opaque masthead keeps mobile browser chrome from sampling scrolling content. */
@@ -2465,6 +2468,11 @@ button[aria-busy='true'] { cursor: progress; }
 }
 .search-preview li span { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .search-preview li svg { color: var(--brand); flex: none; }
+.search-preview .suggestion-copy { min-width: 0; }
+.search-preview .suggestion-copy small {
+  display: block; color: var(--text-secondary); font-size: 12px; font-weight: 500; margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .search-preview li[aria-selected="true"], .search-preview li:hover { color: var(--brand); background: var(--brand-soft); }
 @media (max-width: 700px) {
   .app-shell-mobile .header-inner { position: relative; }

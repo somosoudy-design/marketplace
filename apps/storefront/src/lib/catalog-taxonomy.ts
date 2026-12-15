@@ -1,5 +1,10 @@
 import type { Category } from '@kora/api';
 
+/** The public department includes clothing, bags and accessories. Keep the catalog slug intact. */
+export function departmentName(category: { slug: string; name: string }) {
+  return category.slug === 'accesorios' && category.name === 'Accesorios' ? 'Moda y accesorios' : category.name;
+}
+
 /** Stable hierarchy, retaining orphaned or cyclic records as accessible fallbacks. */
 export function catalogCategories(categories: readonly Category[]) {
   const ordered = [...categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'es') || a.id.localeCompare(b.id));

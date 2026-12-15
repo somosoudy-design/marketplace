@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import type { SearchSort, Store } from '@kora/api';
 import { publicStorePath } from '@kora/core';
-import { catalogCategoryGroups, filterCategories } from '@/lib/catalog-taxonomy';
+import { catalogTerms } from '@/lib/search-suggestions';
+import { categoryPath, siteOrigin } from '@/lib/site-index';
+import { jsonLd } from '@/lib/structured-data';
+import { catalogCategoryGroups, departmentName, filterCategories } from '@/lib/catalog-taxonomy';
 import { StoreProfile } from '@/components/store-profile';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { publicApi, publicCatalogMetadata, publicCategories, publicListing } from '@/lib/server';
@@ -69,7 +72,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       invalidRange || showStoreAbout ? Promise.resolve([]) :
         !q && !collection && !availability && minimum == null && maximum == null && sort === 'relevance'
         ? publicListing(category, store, page) : api.catalog.search({
-        query: q,
+        query: catalogTerms(q),
         category: category || null,
         store: store || null,
         collection: collection || null,
@@ -116,6 +119,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   products = products.slice(0, 24);
   let metadata;
   try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href={routePath} message="No pudimos cargar las opciones del catálogo." />; }
+  categories = categories.map(category => ({ ...category, name: departmentName(category) }));
   const visibleProducts = products.filter(product => metadata[product.id]);
   const count = visibleProducts.length;
   const selectedCategory = categories.find(c => c.slug === category);
@@ -140,7 +144,8 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   availableParams.delete('page');
   availableParams.set('availability', 'available');
   const showAvailable = !availability && !invalidRange && count > 0 &&
-    (hasMore || page > 1 || visibleProducts.some(item => item.availability === 'available'));
+    (hasMore || page > 1 || (visibleProducts.some(item => item.availability === 'available') &&
+      visibleProducts.some(item => item.availability !== 'available')));
   const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
   const priceFilter = minimum != null || maximum != null;
   const canClear = !!availability || priceFilter;
@@ -157,9 +162,22 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const storeIndex = !!storeDetails && !q && !category && !collection && !canClear && page === 1;
   const storeEmpty = storeIndex && !products.length;
   const compactStore = storeIndex && products.length <= 3 && sort === 'relevance';
-  const showTools = !storeEmpty && !compactStore;
+  const onlyMatch = products.length === 1 && page === 1 && !store && !category && !!q && !collection &&
+    !canClear && sort === 'relevance' ? visibleProducts[0] : undefined;
+  const matchCategory = onlyMatch && categories.find(c => c.slug === onlyMatch.category_slug);
+  const showTools = !storeEmpty && !compactStore && !onlyMatch;
   const categoryHeading = !!selectedCategory && !q && !storeDetails;
   const onlyAvailable = availability === 'available';
+  const browsing = !store && !q && !collection && !canClear && sort === 'relevance' && page === 1 && count > 0;
+  const parent = browsing && selectedCategory && categories.find(c => c.id === selectedCategory.parent_id && c.id !== selectedCategory.id);
+  const shortcuts = !browsing || !covered?.length ? [] : category
+    ? groups.find(group => group.parent.id === selectedCategory?.id)?.children.map(entry => entry.category) ?? []
+    : groups.map(group => group.parent);
+  const trail = browsing && selectedCategory ? [
+    { title: 'Inicio', href: '/' }, { title: 'Catálogo', href: '/buscar' },
+    ...(parent ? [{ title: parent.name, href: categoryPath(parent.slug) }] : []),
+    { title: selectedCategory.name, href: categoryPath(selectedCategory.slug) },
+  ] : null;
   const orderHeading = availability === 'on_order' && !q && !category && !collection && !storeDetails;
   const activeFilters = [
     ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
@@ -171,24 +189,41 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   ];
   return (
     <div className={storeDetails ? 'search-page' : 'wrap search-page'} data-store-page={!!storeDetails || undefined}>
+      {trail && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+        itemListElement: trail.map(({ title, href }, index) => ({
+          '@type': 'ListItem', position: index + 1, name: title, item: siteOrigin + href,
+        })),
+      }) }} />}
       {storeDetails ? <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout={false} /> : <nav className="breadcrumbs" aria-label="Ruta de navegación">
         <Link prefetch={false} href="/">
           Inicio
         </Link>
-        <span>/</span>
+        {trail?.slice(1, -1).map(step => <span key={step.href} className="breadcrumb-step">
+          <span aria-hidden="true">/</span><Link prefetch={false} href={step.href}>{step.title}</Link>
+        </span>)}
+        <span aria-hidden="true">/</span>
         <span aria-current="page">{q ? 'Búsqueda' : contextTitle}</span>
       </nav>}
-      <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-compact-store={!showTools || undefined}>
+      {shortcuts.length > 0 && <nav className="category-rail" aria-label={selectedCategory ? 'Subcategorías de ' + selectedCategory.name : 'Explorar categorías'}>
+        {shortcuts.map(c => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}>{c.name}</Link>)}
+        <Link className="rail-more" prefetch={false} href="/favoritos">Favoritos</Link>
+        <Link className="rail-more" prefetch={false} href="/buscar?sort=newest">Novedades</Link>
+        <Link className="rail-more" prefetch={false} href="/buscar?availability=on_order">Por encargo</Link>
+      </nav>}
+      <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-compact-layout={!showTools || undefined} data-only-match={!!onlyMatch || undefined}>
         <header className="search-heading">
           <div>
-            {categoryHeading && <Link className="category-back" prefetch={false} href={filteredUrl(['category'])}
-              aria-label="Ver todas las categorías"><ArrowRight size={19} aria-hidden="true" /></Link>}
-            <ResultsTitle>{storeIndex && !hasMore && count ? count === 1 ? '1 producto' : `${count} productos` : title}</ResultsTitle>
-            {!storeDetails && !invalidRange && <p className="results-count" data-paginated={hasMore && page === 1 || undefined} role="status">
+            {categoryHeading && <Link className="category-back" prefetch={false} href={parent ? categoryPath(parent.slug) : filteredUrl(['category'])}
+              aria-label={parent ? 'Volver a ' + parent.name : 'Ver todas las categorías'}><ArrowRight size={19} aria-hidden="true" /></Link>}
+            <ResultsTitle>{onlyMatch ? <>1 resultado<span className="sr-only"> para “{q}”</span></>
+              : storeIndex && !hasMore && count ? count === 1 ? '1 producto' : `${count} productos` : title}</ResultsTitle>
+            {!onlyMatch && !storeDetails && !invalidRange && <p className="results-count" data-paginated={hasMore && page === 1 || undefined} role="status">
               {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
               {q && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
           </div>
+            {onlyMatch && <EditHeaderQuery inline />}
             {onlyAvailable && <Link className="available-shortcut selected-availability" prefetch={false}
               href={filteredUrl(['availability'])} aria-label="Quitar filtro Disponible">
               <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
@@ -269,6 +304,9 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               {count ? <ProductGrid products={visibleProducts} metadata={metadata} /> : (
                 <Empty title="No hay productos en esta página" text="Vuelve al catálogo para seguir buscando." />
               )}
+              {matchCategory && <Link prefetch={false} className="more-in-category text-link" href={categoryPath(matchCategory.slug)}>
+                Explorar {matchCategory.name} <ArrowRight size={16} aria-hidden="true" />
+              </Link>}
               {(page > 1 || hasMore) && <nav className="pagination" aria-label="Páginas de resultados">
                 {page > 1 && (
                   <Link prefetch={false} className="button secondary" href={pagination(page - 1)}>

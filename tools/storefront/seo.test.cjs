@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '../..');
 const req = createRequire(root + '/apps/storefront/package.json');
 const ts = req('typescript');
 const src = root + '/apps/storefront/src/';
-const bindings = {};
+const bindings = { './env': { env: { url: 'https://catalog.invalid' } } };
 function load(file) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -79,6 +79,28 @@ test('partial upstream failure never returns a truncated successful sitemap', as
   assert.equal(result.status, 503);
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.doesNotMatch(await result.text(), /private|<urlset/);
+});
+test('category snippets use actual product families, steer clear of demos and pick a public cover', async () => {
+  const catalog = [
+    { ...item, is_demo: true, image_path:'demo/old.jpg', title:'Micrófono' },
+    { ...item, image_path:'card/01.webp', title:'Corneta JBL' },
+    { ...item, image_path:'card/02.webp', title:'Audífonos de estudio' },
+  ];
+  bindings['./server'] = {
+    publicListing: async () => catalog,
+    publicCategories: async () => [{ slug:'audio', name:'Audio' }],
+  };
+  const { listingMetadata, departmentCopy } = load(src + 'lib/catalog-seo.ts');
+  const initial = await listingMetadata({ category:'audio' });
+  assert.equal(initial.title, 'Audio en Venezuela');
+  assert.equal(initial.openGraph.images[0].alt, 'Corneta JBL');
+  assert.equal(initial.twitter.images[0].url, 'https://catalog.invalid/catalog/card/01.webp');
+  catalog.push({ ...item, title:'Micrófono portátil' });
+  const populated = await listingMetadata({ category:'audio' });
+  assert.match(populated.title, /Audífonos, cornetas y micrófonos/);
+  assert.ok(populated.description.length <= 155);
+  assert.equal(populated.alternates.canonical, '/buscar?category=audio');
+  assert.match(departmentCopy({ slug:'accesorios', name:'Accesorios' }, ['Blusa']).heading, /Moda y accesorios/);
 });
 test('categories, stores and pagination use one origin and distinct titles without indexing arbitrary searches', async () => {
   bindings['./server'] = {

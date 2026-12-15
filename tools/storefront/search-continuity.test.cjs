@@ -112,6 +112,9 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@/components/search-sort': actualSort,
   '@/components/search-retry': load('components/search-retry.tsx', { '@/lib/catalog-navigation': nav }),
   '@/lib/catalog-taxonomy': taxonomy,
+  '@/lib/site-index': { siteOrigin: 'https://mayami.app', categoryPath: slug => '/buscar?category=' + encodeURIComponent(slug) },
+  '@/lib/structured-data': { jsonLd: v => JSON.stringify(v).replaceAll('<', '\\u003c') },
+  '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
   '@/components/store-profile': { StoreProfile: ({ store }) => React.createElement('h1', null, store.name) },
 }).default;
@@ -138,6 +141,32 @@ test('filter choices respect public store coverage, keep ancestors and never str
     coveredRows = () => { throw Error('Incomplete coverage'); };
     assert.match(await markup({}), /value="mascotas"/);
   } finally { categoryRows = []; coveredRows = null; }
+});
+test('published departments and children are ordinary links and share the visible breadcrumb path', async () => {
+  categoryRows = [
+    { id: 't', slug: 'tecnologia', name: 'Tecnología', parent_id: null, sort: 0 },
+    { id: 'c', slug: 'hubs-y-cables', name: 'Hubs y cables', parent_id: 't', sort: 1 },
+    { id: 'e', slug: 'vacia', name: 'Sin resultados', parent_id: 't', sort: 2 },
+  ];
+  coveredRows = ['c'];
+  searchRows = [{ id: 'one' }];
+  try {
+    const root = await markup({});
+    assert.match(root, /Explorar categorías[\s\S]+href="\/buscar\?category=tecnologia"/);
+    const parent = await markup({ category: 'tecnologia' });
+    assert.match(parent, /Subcategorías de Tecnología[\s\S]+href="\/buscar\?category=hubs-y-cables"/);
+    assert.doesNotMatch(parent, /category=vacia/);
+    const child = await markup({ category: 'hubs-y-cables' });
+    const trail = JSON.parse(child.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    assert.equal(trail['@type'], 'BreadcrumbList');
+    assert.deepEqual(trail.itemListElement.map(x => x.name), ['Inicio', 'Catálogo', 'Tecnología', 'Hubs y cables']);
+    assert.equal(trail.itemListElement[3].item, 'https://mayami.app/buscar?category=hubs-y-cables');
+    assert.match(child, /href="\/buscar\?category=tecnologia"[^>]*aria-label="Volver a Tecnología"/);
+    assert.doesNotMatch(child, /category-rail/);
+    for (const scoped of [{ q: 'cable' }, { store:'mayami' }, { min:'1' }, { page:'2' }, { sort:'newest' }]) {
+      assert.doesNotMatch(await markup({ category:'tecnologia', ...scoped }), /category-rail|BreadcrumbList/);
+    }
+  } finally { searchRows = []; categoryRows = []; coveredRows = null; }
 });
 test('a direct link to an empty category offers a fresh search beyond that category', async () => {
   categoryRows = [{ id: 'pets', slug: 'mascotas', name: 'Mascotas', sort: 1, parent_id: null }];
@@ -367,6 +396,23 @@ test('departments keep their subcategories together and expand the selected fami
   } finally { categoryRows = []; }
 });
 
+test('one direct product offers an edit and its department, while a scoped result retains controls', async () => {
+  searchRows = [{ id: 'tablet', availability: 'available', category_slug:'tecnologia' }];
+  categoryRows = [{ id:'tech', slug:'tecnologia', name:'Tecnología', sort:1, parent_id:null }];
+  try {
+    const one = await markup({ q:'yq10s' });
+    assert.match(one, /1 resultado[\s\S]*Editar búsqueda/);
+    assert.match(one, /href="\/buscar\?category=tecnologia"[^>]*>Explorar Tecnología/);
+    assert.doesNotMatch(one, /catalog-sort|filter-toggle|Solo disponibles/);
+    const scoped = await markup({ q:'yq10s', min:'0' });
+    assert.match(scoped, /catalog-sort/);
+    assert.match(scoped, /Quitar filtro Desde USD 0/);
+    searchRows.push({id:'tablet-compatible', availability:'available'});
+    assert.doesNotMatch(await markup({ q:'tablet' }), /Solo disponibles/);
+    searchRows.push({id:'tablet-new', availability:'on_order'});
+    assert.match(await markup({ q:'tablet' }), /Solo disponibles/);
+  } finally { searchRows = []; categoryRows = []; }
+});
 test('availability shortcut preserves the search and starts on page one', async () => {
   searchRows = [{ id: '1' }];
   try {
@@ -434,6 +480,7 @@ test('browser history cancels a pending suggestion before leaving the document',
     'next/navigation': { useRouter: () => ({}) },
     'lucide-react': { ArrowUpRight: () => null, Search: () => null, ShoppingBag: () => null },
     '@/lib/env': { configured: true },
+    '@kora/core': { presentAvailability: () => ({ label: 'Por encargo' }) },
     '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
     './header-search-input': { HeaderSearchInput: () => null },
   }, {
@@ -475,6 +522,7 @@ test('search preview never treats a slug as an external destination', () => {
 });
 
 const endpoints = load('lib/public-endpoints.ts', {
+  './store-presentation': load('lib/store-presentation.ts', {}),
   './product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   './search-suggestions': load('lib/search-suggestions.ts', {}),
 }, { Response });
@@ -486,6 +534,40 @@ function previewRoute(search) {
 }
 const previewRequest = term => new Request('http://localhost/api/suggestions', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ term }),
+});
+test('model codes use the same tokens in full results and suggestions, without changing URLs or scoped filters', async () => {
+  const { catalogTerms } = load('lib/search-suggestions.ts', {});
+  for (const [original, expected] of [
+    ['USB-C', 'USB C'], ['WH‑CH720N', 'WH CH720N'], ['wi–fi', 'wi fi'], ['téc_nico', 'téc nico'],
+    ['  USB / C   PD', 'USB C PD'], ['café & té', 'café & té'], ['---', '---'], ['mi-correo@prueba.org', 'mi-correo@prueba.org'],
+  ]) assert.equal(catalogTerms(original), expected);
+  const html = await markup({ q: 'WH-CH720N', category: 'audio', min: '0', sort: 'price_desc' });
+  assert.equal(searchCalls.at(-1).query, 'WH CH720N');
+  assert.equal(searchCalls.at(-1).category, 'audio');
+  assert.equal(searchCalls.at(-1).minPrice, 0);
+  assert.match(html, /value="WH-CH720N"/);
+  const response = await previewRoute(async ({ query }) => {
+    assert.equal(query, 'WH CH720N');
+    return [{ title: 'Sony WH-CH720N', slug: 'sony' }];
+  })(previewRequest('WH-CH720N'));
+  assert.equal((await response.json()).length, 1);
+  assert.equal(suggestionItems('WH-CH720N', [])[0].href, '/buscar?q=WH-CH720N');
+});
+test('similar product names show their public seller and mode, with disabled listings last', async () => {
+  const common = { title: 'DJI Osmo', store_name: 'Tienda', price_usd: 5, stock_total: 45, store_id: 'opaque-store-id' };
+  const result = await previewRoute(async () => [
+    { ...common, slug: 'osmo-1', availability: 'unavailable' },
+    { ...common, slug: 'osmo-2', availability: 'on_order' },
+    { ...common, slug: 'osmo-3', availability: 'available' },
+  ])(previewRequest('Osmo'));
+  const rows = await result.json();
+  assert.doesNotMatch(JSON.stringify(rows), /stock_total|price_usd|opaque-store-id|store_id/);
+  const items = suggestionItems('Osmo', rows);
+  assert.equal(items[1].mode, 'on_order');
+  assert.equal(items[1].seller, 'Tienda');
+  assert.equal(items[2].mode, undefined);
+  assert.equal(items[3].mode, 'unavailable');
+  assert.equal(items[3].href, '/p/osmo-1');
 });
 test('anonymous suggestions expose only public titles and links without caching', async () => {
   const post = previewRoute(async ({query, limit}) => {

@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Encontrar USB-C, abrir categorías y distinguir ofertas desde la búsqueda
+
+Las búsquedas y sugerencias aceptan códigos con guiones, barras y guiones bajos sin alterar el texto original, la URL ni los filtros. Se comprobó la pérdida de resultados para USB-C y WH-CH720N en producción. El menú permite diferenciar tienda y modalidad. Una coincidencia única ofrece editar y abrir su categoría. El precio anterior conserva moneda y monto juntos.
+
+El catálogo tiene enlaces HTML a las familias con productos, retorno de la subcategoría, rutas de navegación visibles y en JSON-LD, títulos y descripciones por categoría y fotos al compartir. Moda y accesorios es un nombre de navegación de la categoría accesorios, sin cambios en los datos ni URL. En Windows pasaron 283 pruebas, tipos, lint, compilación, integridad del catálogo y las 14 páginas estáticas. La auditoría pública anterior completó 173 de 173 URL sin errores ni advertencias, 152 fichas con 318 ofertas. Falta comprobar estos cambios junto con 43ec8df y las ofertas privadas antes de publicar.
+
 ## 15 diciembre 2026 · Abrir soporte desde el producto y aclarar el plazo de preparación
 
 Las dos páginas de ayuda muestran al principio las acciones de correo, copiar dirección y consultar pedidos, con enlaces presentes en el HTML estático. La ficha puede incluir en el borrador de correo el enlace público a su variante. Se aceptan solo rutas compactas de producto, carrito y lista de pedidos, sin datos de cuenta ni envío automático. Se preservan los textos y las fechas de políticas. La prueba de privacidad ya comprueba la revisión de Google publicada en 51eb70c. Las estimaciones de preparación en la web se distinguen del traslado. Sin modificar aplicaciones nativas ni plazos comerciales.

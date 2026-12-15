@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 import { useCatalogSubmit } from '@/lib/catalog-navigation';
 
-export function EditHeaderQuery() {
-  return <a className="button" href="#header-product-query" onClick={event => {
+export function EditHeaderQuery({ inline = false }: { inline?: boolean } = {}) {
+  return <a className={inline ? 'edit-query-link text-link' : 'button'} href="#header-product-query" onClick={event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const field = document.getElementById('header-product-query') as HTMLInputElement | null;
     if (!field || field.disabled) return;

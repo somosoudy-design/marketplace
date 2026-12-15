@@ -1,9 +1,10 @@
 import type { ProductCard } from '@kora/api';
-import { canSuggest, suggestedCategory } from './search-suggestions';
+import { storeDisplayName } from './store-presentation';
+import { canSuggest, catalogTerms, suggestedCategory } from './search-suggestions';
 import { encodeProductId } from './product-link';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
-type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo' | 'category_name' | 'category_slug'>;
+type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo' | 'category_name' | 'category_slug' | 'store_id' | 'store_name' | 'availability'>;
 type ReadSuggestions = (args: { query: string; limit: number }) => Promise<Match[]>;
 type ReadRate = (pair: string) => Promise<{ available: boolean; source?: string | null; rate?: unknown }>;
 
@@ -16,11 +17,15 @@ export async function suggestionsResponse(request: Request, read: ReadSuggestion
   const query = typeof body?.term === 'string' ? body.term.trim() : '';
   if (!canSuggest(query)) return Response.json([], { status: 400, headers });
   try {
-    const rows = await read({ query, limit: 6 });
+    const rows = await read({ query: catalogTerms(query), limit: 6 });
     const visible = rows.filter(p => !p.is_demo);
     const category = visible.map(p => suggestedCategory(query, p.category_name, p.category_slug)).find(Boolean);
-    return Response.json(visible.map(({ title, slug, id }, i) =>
-      ({ title, slug, code: encodeProductId(id) ?? undefined, category: i === 0 ? category : undefined })), { headers });
+    return Response.json(visible.map(({ title, slug, id, store_id, store_name, availability }, i) => ({
+      title, slug, code: encodeProductId(id) ?? undefined, category: i === 0 ? category : undefined,
+      seller: store_name?.trim() ? storeDisplayName({ id: store_id, name: store_name.trim() }) : undefined,
+      // Available stock depends on the variant. Do not promise it from a search preview.
+      mode: availability === 'available' ? undefined : availability,
+    })), { headers });
   } catch {
     return Response.json([], { status: 503, headers });
   }
