@@ -142,7 +142,7 @@ base['./quantity-control'] = base['@/components/quantity-control'] = load(
 const productPorts = {
   ...base,
   './photo': { ProductPhoto: () => null },
-  './color-dot': { ColorDot: () => null },
+  './color-dot': { ColorDot: () => null, optionColorLabel: core.variantSwatchLabel },
   './favorite': { Favorite: () => null },
   './product-share': { ProductShare: () => null },
   './gallery-viewer': { EnlargePhoto: () => null, GalleryViewer: () => null },
@@ -150,6 +150,7 @@ const productPorts = {
   './product-card': { ProductGrid: () => null },
   '@/lib/photos': { catalogText: (x) => x, catalogSample: () => false, photo: () => null },
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
+  '@/lib/catalog-copy': require('../../apps/storefront/src/lib/catalog-copy.ts'),
   './catalog-price': { CatalogPrice: ({ usd }) => React.createElement('strong', null, usd == null ? 'Precio no disponible' : core.formatOfferPrice(usd)) },
   '@/lib/catalog-selection': selection,
   '@/lib/cart-intents': {},

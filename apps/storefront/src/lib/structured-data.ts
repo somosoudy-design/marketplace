@@ -4,6 +4,7 @@ import { reviewedSelectionInput } from './catalog-selection';
 import { productSharePath } from './product-link';
 import { categoryPath, indexableProduct, siteOrigin } from './site-index';
 import { storeDisplayName } from './store-presentation';
+import { productIntro, publicRating } from './catalog-copy';
 
 // JSON-LD is embedded in HTML. Seller copy must never close the script element.
 export function jsonLd(value: unknown) {
@@ -17,11 +18,13 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
   const input = reviewedSelectionInput(p, data);
   const common = {
     name: p.title,
-    description: (p.subtitle || p.description)?.trim() || undefined,
+    description: productIntro(p) || p.title,
     brand: p.brand_name?.trim() ? { '@type': 'Brand', name: p.brand_name.trim() } : undefined,
     category: p.category_name || undefined,
   };
   const variants = data.variants.filter(v => v.active);
+  const rating = publicRating(p);
+  const aggregateRating = rating ? { '@type': 'AggregateRating', ...rating } : undefined;
   const options = variants.flatMap(v => {
     const selected = resolveProductSelection(input, v.variant_id);
     const price = selected.price_usd;
@@ -41,6 +44,7 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
       '@type': 'Product',
       ...common,
       name: label ? p.title + ' · ' + label : p.title,
+      aggregateRating: variants.length === 1 ? aggregateRating : undefined,
       image,
       url,
       sku: v.sku?.trim() || v.variant_id,
@@ -64,7 +68,7 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
     .filter(key => new Set(options.map(v => v[key]).filter(Boolean)).size > 1)
     .map(key => 'https://schema.org/' + key);
   const products = options.length > 1 && variesBy.length ? [{
-    '@type': 'ProductGroup', ...common, url: canonical, productGroupID: p.id, variesBy, hasVariant: options,
+    '@type': 'ProductGroup', ...common, url: canonical, productGroupID: p.id, variesBy, hasVariant: options, aggregateRating,
   }] : options;
   const trail = [{ name: 'Inicio', item: siteOrigin + '/' }];
   if (p.category_slug && p.category_name) {

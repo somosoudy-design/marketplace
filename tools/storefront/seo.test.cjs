@@ -228,3 +228,53 @@ test('lightweight reads ignore other projects, elevated credentials and unrelate
   assert.equal(moved.status, 503);
   assert.equal(calls, 1);
 });
+
+test('uses a real detail instead of repeating a brand, title or half a sentence', () => {
+  const { productIntro, productSnippet, storeSnippet, availabilityNote } = load(src + 'lib/catalog-copy.ts');
+  const powder = { ...product, title: 'Polvo Natural Salomé', subtitle: 'Salomé',
+    description: 'Polvo Natural – Salomé\n\nAcabado mate de textura fina. Disponible en varios tonos.' };
+  assert.equal(productIntro(powder), 'Acabado mate de textura fina. Disponible en varios tonos.');
+  assert.match(productSnippet(powder, 'MAYAMI'), /^Polvo Natural Salomé\. Acabado mate/);
+  const line = 'Estabilización y seguimiento durante la grabación con el celular.';
+  const long = { ...product, title: 'Soporte', subtitle: line + ' Detalle'.repeat(12) + ' integrad' };
+  assert.equal(productIntro(long), line);
+  assert.ok(productSnippet(long, 'Tienda').length <= 155);
+  const active = { ...long, availability: 'on_order' };
+  const inactive = { ...long, availability: 'unavailable' };
+  assert.match(productSnippet(active, 'Tienda'), /^Por encargo\./);
+  assert.match(productSnippet(inactive, 'Tienda'), /^No disponible\./);
+  assert.equal(availabilityNote('sold_out'), 'Agotado');
+  assert.notEqual(storeSnippet('Tienda A', 'Gestionado por MAYAMI'), storeSnippet('Tienda B', 'Gestionado por MAYAMI'));
+  assert.equal(productIntro({ ...product, description: null, subtitle: null }), null);
+});
+
+test('only genuine product-level totals in range may be marked up as ratings', () => {
+  const rated = graph({ ...product, rating_avg: 4.51, rating_count: 7 })['@graph'][0].aggregateRating;
+  assert.deepEqual({ ...rated }, { '@type': 'AggregateRating', ratingValue: 4.5, ratingCount: 7 });
+  for (const [rating_avg, rating_count] of [[0, 7], [5, 0], [null, 1], [4, 1.5], [7, 2], [3, -1]]) {
+    assert.equal(graph({ ...product, rating_avg, rating_count })['@graph'][0].aggregateRating, undefined);
+  }
+});
+
+test('an alternative is explicit, from the same seller and reviewed. Never replace a current selection', () => {
+  const { alternativeLink, needsAlternative } = load(src + 'lib/product-alternative.ts');
+  const other = { ...product, id: 'cb14ec8d-fb58-4abb-99a3-e91956b693e6', availability: 'on_order' };
+  const sold = { ...product, availability: 'unavailable' };
+  const reviewed = { ...metadata, product_id: other.id };
+  const offer = (row = other, info = reviewed, base = sold) => alternativeLink(base, [row], { [other.id]: info });
+  assert.equal(offer().label, 'Ver opción por encargo');
+  assert.equal(offer().href, '/p/i/yxTsjftYSruZo-kZVraT5g');
+  assert.equal(offer({ ...other, availability: 'available' }).label, 'Ver opción disponible');
+  assert.equal(offer(other, reviewed, product), undefined);
+  for (const change of [{ id: product.id }, { title: 'Planta XL' }, { store_id: 'another' }, { category_id: 'another' },
+    { moderation_status: 'draft' }, { is_demo: true }, { availability: 'unavailable' }]) {
+    assert.equal(offer({ ...other, ...change }).href, '/buscar?category=hogar');
+  }
+  for (const info of [null, { ...reviewed, condition: 'refurbished' }, { ...reviewed, product_id: 'another' },
+    { ...reviewed, variants: [{ ...variant, stock: 0 }] }]) {
+    assert.equal(offer(other, info).href, '/buscar?category=hogar');
+  }
+  assert.equal(needsAlternative({ ...product, catalog_metadata: { ...metadata, variants: [
+    { ...variant, stock: 0 }, { ...variant, stock: 2 },
+  ] } }), false);
+});

@@ -51,6 +51,7 @@ const ports = {
   '@/lib/format': { money: (x) => '$' + x },
   '@/lib/photos': { catalogText: (x) => x, catalogSample: () => false, photo: () => null },
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
+  '@/lib/catalog-copy': require('../../apps/storefront/src/lib/catalog-copy.ts'),
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
   './catalog-price': { CatalogPrice: ({ usd }) => React.createElement('strong', null, usd == null ? 'Precio no disponible' : '$' + usd) },
   './store-badge': { StoreIdentity: () => null },
@@ -248,4 +249,12 @@ test('gallery shows page controls only when the selected variant has multiple ph
       assert.equal((pager.match(/aria-label="Ver imagen /g) ?? []).length, count);
     }
   }
+});
+
+test('historical exact color labels get a swatch without treating kits or conflicting attributes as colors', () => {
+  const { optionColorLabel } = ports['./color-dot'];
+  assert.equal(optionColorLabel({ title: 'Borgoña' }), 'Borgoña');
+  assert.equal(optionColorLabel({ title: 'Kit Borgoña' }), null);
+  assert.equal(optionColorLabel({ title: 'Borgoña', options: { Color: 'Negro', color: 'Blanco' } }), null);
+  assert.equal(optionColorLabel({ title: 'Negro', options: { Color: 'Borgoña' } }), 'Borgoña');
 });

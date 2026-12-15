@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Descripciones de producto y rutas de compra cuando falta disponibilidad
+
+Las fichas y tiendas usan información propia del catálogo en los resultados de búsqueda, sin subtítulos que repiten la marca o terminan en palabras incompletas. Se distingue una publicación no disponible, se muestran valoraciones agregadas solo si son reales y la ficha ofrece abrir otra publicación confirmada del mismo producto, tienda y condición sin alterar la selección. Si fallan recomendaciones opcionales se conserva la ficha. Se reconocen títulos antiguos de color y series de tonos. Pruebas en Windows con 272 casos, tipos, lint, build, catálogo comercial y 14 vistas. La Mac confirmó en local las pruebas de c1b9df9 en navegadores y simulador. El bloque consolidado sigue a la espera de validación integrada y publicación.
+
 ## 14 diciembre 2026 · Inicio, filtros, compra y regreso desde el registro
 
 La portada identifica el modelo y el kit reales y distribuye seis accesos en dos filas de tres. Se ocultan categorías sin publicaciones con una consulta pública acotada, sin ocultar una selección anterior o perder opciones si la lectura es parcial. Se conserva el acceso al listado en móvil y la barra de compra concentra el precio. Una opción o una unidad fijas dejan de simular controles. El carrito usa enlaces compactos y ofrece una equivalencia en bolívares solo como referencia si la tasa está vigente. Registro e ingreso comparten la vuelta al carrito o a la ficha. Pasaron 268 pruebas, tipos, lint, compilación, catálogo y 14 vistas. Pendientes revisión final de navegadores y publicación. En producción 307505b Google ya procesó las 173 URL. La comprobación pública registró 173 respuestas correctas y 152 fichas con 318 ofertas, con un título repetido entre las dos publicaciones de DJI.

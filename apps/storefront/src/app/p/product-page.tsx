@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { publicImageUrl, type ProductDetail as PublicProduct } from '@kora/api';
+import { publicImageUrl, type ProductCard, type ProductDetail as PublicProduct } from '@kora/api';
 import { resolveProductSelection, variantDisplayTitle } from '@kora/core';
-import { publicCatalogMetadata } from '@/lib/server';
+import { publicApi, publicCatalogMetadata } from '@/lib/server';
+import { alternativeLink, matchingOffers, needsAlternative } from '@/lib/product-alternative';
 import { ProductDetail } from '@/components/product-detail';
 import { Failure } from '@/components/states';
 import { catalogText } from '@/lib/photos';
@@ -12,6 +13,7 @@ import { reviewedSelectionInput } from '@/lib/catalog-selection';
 import { productSharePath, requestedProductVariant } from '@/lib/product-link';
 import { indexableProduct } from '@/lib/site-index';
 import { jsonLd, productGraph } from '@/lib/structured-data';
+import { availabilityNote, productIntro, productSnippet } from '@/lib/catalog-copy';
 
 export type ProductQuery = { variant?: string | string[]; v?: string | string[] };
 type LoadProduct = () => Promise<PublicProduct | null>;
@@ -27,11 +29,8 @@ export async function productMetadata(load: LoadProduct, query: ProductQuery): P
     const variant = requested && metadata?.variants.find(option => option.active && option.variant_id === requested);
     const option = variant && variantDisplayTitle(variant.title, variant.options);
     const shareTitle = option ? `${title} · ${option}` : title;
-    const details = catalogText(p.subtitle || p.description, p.is_demo, p.id)
-      ?.replace(/\s+/g, ' ').trim();
-    const description = details && details.length > 155
-      ? details.slice(0, 152).replace(/\s+\S*$/, '') + '…'
-      : details || `${p.category_name} · Vendido por ${storeDisplayName(p.store)} en MAYAMI.`;
+    const status = availabilityNote(p.availability);
+    const description = catalogText(productSnippet(p, storeDisplayName(p.store)), p.is_demo, p.id) || title;
     const image = selection?.variant?.active
       ? selection.mediaState === 'unclassified' ? metadata?.general_images?.[0] : selection.cover
       : undefined;
@@ -39,7 +38,7 @@ export async function productMetadata(load: LoadProduct, query: ProductQuery): P
     const images = imageUrl?.startsWith('https://') ? [{ url: imageUrl, alt: shareTitle }] : undefined;
     const canonical = productSharePath(p.slug, undefined, p.id);
     return {
-      title,
+      title: status ? status + ' · ' + title : title,
       description,
       robots: !indexableProduct(p) || !metadata || (requested !== undefined && !variant)
         ? { index: false, follow: true }
@@ -69,15 +68,28 @@ export async function renderProduct(load: LoadProduct, href: string, query: Prod
     return <Failure href={href} message="No pudimos cargar el producto." />;
   }
   if (!product) notFound();
-  let metadata: Awaited<ReturnType<typeof publicCatalogMetadata>>;
-  try { metadata = await publicCatalogMetadata(product.related.slice(0, 6).map(p => p.id)); }
-  catch { return <Failure href={href} message="No pudimos cargar las opciones del producto." />; }
   if (!product.catalog_metadata) return <Failure href={href} message="No pudimos cargar las opciones del producto." />;
+  const relatedIds = product.related.slice(0, 6).map(p => p.id);
+  const related = publicCatalogMetadata(relatedIds).catch(() => ({}));
+  let matches: ProductCard[] = [];
+  let recoveryMetadata: Awaited<ReturnType<typeof publicCatalogMetadata>> = {};
+  if (needsAlternative(product)) {
+    try {
+      const rows = await publicApi().catalog.search({ query: product.title, store: product.store_slug, limit: 6 });
+      matches = matchingOffers(product, rows);
+      if (matches.length) recoveryMetadata = await publicCatalogMetadata(matches.map(row => row.id));
+    } catch {
+      // An optional recommendation cannot block a product page.
+    }
+  }
+  const metadata = await related;
+  const alternative = alternativeLink(product, matches, recoveryMetadata);
   const requested = requestedProductVariant(query.variant, query.v);
   const graph = requested === undefined || product.catalog_metadata.variants.some(v => v.active && v.variant_id === requested)
     ? productGraph(product, env.url) : null;
   return <>
     {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />}
-    <ProductDetail routePath={href} product={product} metadata={product.catalog_metadata} relatedMetadata={metadata} initialVariantId={requested} />
+    <ProductDetail routePath={href} product={{ ...product, subtitle: productIntro(product) }} metadata={product.catalog_metadata}
+      relatedMetadata={metadata} initialVariantId={requested} alternative={alternative} />
   </>;
 }

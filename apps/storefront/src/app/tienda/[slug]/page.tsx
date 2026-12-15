@@ -4,6 +4,7 @@ import { publicImageUrl } from '@kora/api';
 import { MAYAMI_STORE_ID, publicStorePath, publicStoreSlug } from '@kora/core';
 import { publicStore } from '@/lib/server';
 import { listingMetadata } from '@/lib/catalog-seo';
+import { storeSnippet } from '@/lib/catalog-copy';
 import { env } from '@/lib/env';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { Failure } from '@/components/states';
@@ -21,7 +22,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     const query = await searchParams;
     const listing = await listingMetadata(query, store);
     const title = `Tienda ${name}` + (listing.alternates && Number(query.page) > 1 ? ' · Página ' + query.page : '');
-    const description = store.tagline || store.description || `Explora los productos de ${name}.`;
+    const description = storeSnippet(name, store.tagline, store.description);
     const canonical = listing.alternates?.canonical?.toString();
     const logo = store.id === MAYAMI_STORE_ID && (!store.logo_path || store.logo_path === 'demo/kora-logo.webp')
       ? '/brand/pwa/icon-512.png' : publicImageUrl(env.url, 'stores', store.logo_path);

@@ -10,7 +10,6 @@ import {
   presentAvailability,
   photoChoiceNotice,
   resolveProductSelection,
-  variantSwatchLabel,
   variantAttributeLabel,
   variantDisplayTitle,
   offeredAtQuantity,
@@ -22,7 +21,7 @@ import { ProductPhoto } from './photo';
 import { EnlargePhoto, GalleryViewer } from './gallery-viewer';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { CatalogPrice } from './catalog-price';
-import { ColorDot } from './color-dot';
+import { ColorDot, optionColorLabel } from './color-dot';
 import { Favorite } from './favorite';
 import { ProductShare } from './product-share';
 import { ProductReviews } from './product-reviews';
@@ -39,6 +38,7 @@ import { addReviewedCart } from '@/lib/cart-intents';
 import { guestCart } from '@/lib/guest-storage';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { requestedProductVariant } from '@/lib/product-link';
+import { publicRating } from '@/lib/catalog-copy';
 import { guestError } from '@/lib/guest-errors';
 type DetailProps = {
   product: Product;
@@ -46,8 +46,9 @@ type DetailProps = {
   relatedMetadata: Record<string, CatalogMetadata>;
   initialVariantId?: string;
   routePath?: string;
+  alternative?: { href: string; label: string };
 };
-export function ProductDetail({ product, metadata, relatedMetadata, initialVariantId, routePath }: DetailProps) {
+export function ProductDetail({ product, metadata, relatedMetadata, initialVariantId, routePath, alternative }: DetailProps) {
   const { session } = useAccount();
   return (
     <DetailSession
@@ -57,10 +58,11 @@ export function ProductDetail({ product, metadata, relatedMetadata, initialVaria
       relatedMetadata={relatedMetadata}
       initialVariantId={initialVariantId}
       routePath={routePath}
+      alternative={alternative}
     />
   );
 }
-function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId, routePath }: DetailProps) {
+function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId, routePath, alternative }: DetailProps) {
   const { session, ready, retryCartSync } = useAccount();
   const guest = useGuestCartState();
   const qc = useQueryClient();
@@ -135,12 +137,15 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   const reference = general ? photo(p.id, image, p.is_demo) : undefined;
   const selectedMetadata = metadata.variants.find((v) => v.variant_id === selected);
   const optionName = selectedMetadata?.active && variantDisplayTitle(selectedMetadata.title, selectedMetadata.options);
+  const rating = publicRating(p);
   const declaredAttribute = variantAttributeLabel(p.option_names, variants);
-  const attribute = declaredAttribute === 'Opciones' && variants.length && variants.every(v => variantSwatchLabel(v))
-    ? 'Color' : declaredAttribute;
+  const attribute = declaredAttribute !== 'Opciones' || !variants.length ? declaredAttribute
+    : variants.every(v => optionColorLabel(v)) ? 'Color'
+    : variants.every(v => /^tono\s+\S/i.test(v.title.trim())) ? 'Tono'
+    : declaredAttribute;
   const singleOption = variants.length === 1 && variants[0]?.id === selected && resolved.canBuy && availability.purchasable
     ? variants[0] : null;
-  const singleColor = singleOption ? variantSwatchLabel(singleOption) : null;
+  const singleColor = singleOption ? optionColorLabel(singleOption) : null;
   const picker = useRef<HTMLDivElement>(null);
   function focusVariant() {
     const group = picker.current;
@@ -371,7 +376,10 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
             <div className="product-meta">
               <SellerLink id={p.store.id} name={p.store.name} slug={p.store.slug} kind={p.store.kind} status={p.store_status} />
               <nav className="product-community-links" aria-label="Opiniones y consultas">
-                <a href="#opiniones"><Star size={15} aria-hidden="true" />Calificaciones</a>
+                <a href="#opiniones"><Star size={15} aria-hidden="true" />
+                  {rating ? <><span>{rating.ratingValue.toFixed(1).replace('.', ',')}</span>
+                    <span className="sr-only"> de 5 en </span>({rating.ratingCount})<span className="sr-only"> calificaciones</span></> : 'Calificaciones'}
+                </a>
                 <a href="#preguntas"><MessageCircle size={15} aria-hidden="true" />Preguntas</a>
               </nav>
             </div>
@@ -437,17 +445,17 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                         key={v.id}
                         aria-pressed={v.id === selected}
                         aria-label={
-                          variantSwatchLabel(v)
+                          optionColorLabel(v)
                             ? `Color ${variantDisplayTitle(v.title, v.options) ?? 'Opción'}${v.stock != null && v.stock <= 0 ? ' · Agotado' : ''}`
                             : undefined
                         }
-                        data-color-choice={variantSwatchLabel(v) ? '' : undefined}
+                        data-color-choice={optionColorLabel(v) ? '' : undefined}
                         disabled={add.isPending}
                         onClick={() => {
                           selectVariant(v.id);
                         }}
                       >
-                        {variantSwatchLabel(v) ? <ColorDot label={variantSwatchLabel(v)!} /> : null}
+                        {optionColorLabel(v) ? <ColorDot label={optionColorLabel(v)!} /> : null}
                         {variantDisplayTitle(v.title, v.options) ?? 'Opción'}
                         {v.stock != null && v.stock <= 0 && <span className="variant-stock-label">Agotado</span>}
                       </button>
@@ -518,7 +526,13 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     ) : status}
                   </div>
                 </div>
-                <div className="purchase-controls">
+                {alternative && !canBuy ? (
+                  <div className="purchase-controls">
+                    <Link className="button" prefetch={false} href={alternative.href}>
+                      {alternative.label} <ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                  </div>
+                ) : <div className="purchase-controls">
                   <div className="purchase-quantity">
                     <span>Cantidad {resolved.canBuy && <span className="quantity-limit">· Máx. {max}</span>}</span>
                     <QuantityControl
@@ -543,7 +557,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     {added ? <Check size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" />}
                     {added ? 'Ver carrito' : add.isPending ? 'Agregando…' : canBuy ? 'Agregar al carrito' : 'No disponible'}
                   </button>
-                </div>
+                </div>}
                 <div className="purchase-feedback">
                   {add.isError && (
                     <p role="alert" className="error">
@@ -565,7 +579,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
       />
       <ProductReviews productId={p.id} slug={p.slug} routePath={routePath} store={{ ...p.store, status: p.store_status }} />
       <ProductQuestions productId={p.id} slug={p.slug} routePath={routePath} seller={storeDisplayName(p.store)} store={{ ...p.store, status: p.store_status }} />
-      {p.related.length > 0 && (
+      {p.related.slice(0, 6).some(item => relatedMetadata[item.id]) && (
         <section className="catalog-section">
           <div className="section-heading">
             <h2>También te puede interesar</h2>
