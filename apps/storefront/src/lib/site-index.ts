@@ -1,12 +1,31 @@
 import type { ProductCard, Category } from '@kora/api';
 import { publicStorePath } from '@kora/core';
-import { productSharePath } from './product-link';
+import { productSharePath, requestedProductVariant } from './product-link';
 
 export const siteOrigin = 'https://mayami.app';
 export const categoryPath = (slug: string) => '/buscar?category=' + encodeURIComponent(slug);
 
 export function indexableProduct(p: Pick<ProductCard, 'is_demo' | 'moderation_status' | 'store_status'>) {
   return !p.is_demo && p.moderation_status === 'published' && p.store_status === 'active';
+}
+
+// Do not permanently cache an ambiguous store slug or discard a malformed selection.
+export function canonicalLegacyPath(p: ProductCard, matches: { id: string }[], query: Record<string, string | string[] | undefined>) {
+  if (!indexableProduct(p) || matches.length !== 1 || matches[0]?.id !== p.id) return null;
+  if (Object.keys(query).some(key => key !== 'variant' && key !== 'v')) return null;
+  if (Array.isArray(query.variant) || Array.isArray(query.v) || (query.variant != null && query.v != null)) return null;
+  const variant = requestedProductVariant(query.variant, query.v);
+  const href = productSharePath(p.slug, variant, p.id);
+  if (!href.startsWith('/p/i/') || (variant !== undefined && !href.includes('?v='))) return null;
+  return href;
+}
+
+// search_products includes the direct children of the requested category.
+export function populatedCategories(ids: Iterable<string>, categories: Pick<Category, 'id' | 'parent_id'>[]) {
+  const direct = new Set(ids);
+  const result = new Set(direct);
+  for (const c of categories) if (direct.has(c.id) && c.parent_id) result.add(c.parent_id);
+  return result;
 }
 
 type PageReader = (args: { limit: number; offset: number; sort: 'newest' }) => Promise<ProductCard[]>;
@@ -29,9 +48,9 @@ export async function sitemapPaths(read: PageReader, categories: Pick<Category, 
       populated.add(p.category_id);
     }
     if (rows.length === limit) continue;
-    const parents = new Set(categories.filter(c => populated.has(c.id)).map(c => c.parent_id));
+    const visible = populatedCategories(populated, categories);
     for (const c of categories) {
-      if (c.slug && (populated.has(c.id) || parents.has(c.id))) paths.add(categoryPath(c.slug));
+      if (c.slug && visible.has(c.id)) paths.add(categoryPath(c.slug));
     }
     return [...paths, ...Array.from(stores).sort(), ...Array.from(productPaths).sort()];
   }

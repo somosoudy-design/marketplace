@@ -169,9 +169,10 @@
   font-size: 14px; color: var(--brand); font-weight: 650;
 }
 .market-home .market-category-feature {
-  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-top: 6px;
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;
 }
 .market-category-feature > a {
+  flex: 1 0 calc(12.5% - 9px);
   display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 5px;
   padding: 8px 2px; text-align: center; background: var(--surface); color: var(--text);
   border-radius: 14px; border: 1px solid var(--border); text-decoration: none;
@@ -192,7 +193,8 @@
 .home-recovery { text-align: center; padding-block: 24px; }
 .home-recovery p { margin-bottom: 14px; }
 @media (max-width: 860px) {
-  .market-home .market-category-feature { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .market-home .market-category-feature { gap: 8px; }
+  .market-category-feature > a { flex-basis: calc(25% - 6px); }
   .market-category-feature .market-category-art, .market-category-feature .home-all span { width: 44px; height: 44px; }
   .market-category-feature > a { padding: 5px 0; border-radius: 11px; }
   .market-category-feature h2, .market-category-feature .home-all { font-size: 12px; }
@@ -205,7 +207,7 @@
   .market-category-feature h2, .market-category-feature .home-all { font-size: 11px; }
 }
 @media (max-width: 359px) {
-  .market-home .market-category-feature { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .market-category-feature > a { flex-basis: calc(33.333% - 4px); }
   .home-section-title h2 { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {

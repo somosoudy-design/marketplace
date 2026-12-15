@@ -39,6 +39,18 @@ const metadata = { product_id: item.id, variants: [variant], general_images: [{ 
 const product = { ...item, catalog_metadata: metadata };
 const graph = p => productGraph(p, 'https://media.example');
 const canonical = '/p/i/DxHmVhBDSDmB62i1faFWZg';
+test('legacy URLs move only to a single public match and retain exact variant selection', () => {
+  const resolve = (query, matches = [item], p = item) => index.canonicalLegacyPath(p, matches, query);
+  assert.equal(resolve({}), canonical);
+  assert.equal(resolve({ variant: variant.variant_id }), canonical + '?v=yxTsjftYSruZo-kZVraT5g');
+  assert.equal(resolve({ v: 'yxTsjftYSruZo-kZVraT5g' }), canonical + '?v=yxTsjftYSruZo-kZVraT5g');
+  for (const q of [{ variant: '' }, { v: 'broken' }, { variant: [variant.variant_id, 'b'] },
+    { section: 'preguntas' }, { utm_source: 'social' }, { variant: variant.variant_id, v: 'bad' }]) {
+    assert.equal(resolve(q), null);
+  }
+  assert.equal(resolve({}, [item, { id: 'another' }]), null);
+  assert.equal(resolve({}, [item], { ...item, is_demo: true }), null);
+});
 test('sitemap pages through the anonymous catalogue and lists each canonical public destination once', async () => {
   const offsets = [];
   const paths = await index.sitemapPaths(async ({ limit, offset }) => {

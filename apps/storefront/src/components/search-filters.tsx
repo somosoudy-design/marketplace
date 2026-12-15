@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { useCatalogSubmit } from '@/lib/catalog-navigation';
 
 const fields = ['category', 'availability', 'min', 'max'] as const;
 export function SearchFilters({ children, active, clearHref, applied, action = '/buscar' }: {
@@ -13,7 +14,7 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
 }) {
   const [open, setOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [pending, setPending] = useState(false);
+  const { pending, submit } = useCatalogSubmit();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -22,7 +23,6 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
     form.current?.reset();
     (form.current?.elements.namedItem('max') as HTMLInputElement | null)?.setCustomValidity('');
     setDirty(false);
-    setPending(false);
   }, []);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 900px)');
@@ -78,12 +78,13 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
       maximum.reportValidity();
       return;
     }
-    setPending(true);
+    submit(event);
+    if (open) close();
   }
   return (
     <aside className="search-sidebar" data-open={open}>
-      <button ref={trigger} type="button" className="filter-toggle" aria-expanded={open} aria-controls="catalog-filters" aria-haspopup="dialog" onClick={show}>
-        <SlidersHorizontal size={17} aria-hidden="true" /> Filtros
+      <button ref={trigger} type="button" className="filter-toggle" aria-expanded={open} aria-busy={pending} aria-controls="catalog-filters" aria-haspopup="dialog" onClick={show}>
+        <SlidersHorizontal size={17} aria-hidden="true" /> {pending ? 'Filtrando…' : 'Filtros'}
         {active > 0 && <span className="filter-count" aria-label={active === 1 ? '1 filtro activo' : `${active} filtros activos`}>{active}</span>}
       </button>
       <dialog ref={panel} open id="catalog-filters" className="filter-dialog" aria-labelledby="catalog-filter-title"
@@ -112,7 +113,7 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
           <div className="filter-body">{children}</div>
           <footer className="filter-actions">
             <button type="button" className="button secondary filter-cancel" onClick={close}>Cancelar</button>
-            <button className="button" type="submit">Aplicar filtros</button>
+            <button className="button" type="submit" disabled={pending}>{pending ? 'Aplicando…' : 'Aplicar filtros'}</button>
           </footer>
         </form>
       </dialog>

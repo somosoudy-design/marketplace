@@ -30,7 +30,11 @@ const price = (value: string) =>
 export type CatalogQuery = Record<string, string | string[] | undefined>;
 
 export function catalogHref(path: string, params: URLSearchParams): string {
-  return params.size ? path + '?' + params.toString() : path;
+  const clean = new URLSearchParams(params);
+  for (const [key, value] of params) {
+    if (!value.trim() || (key === 'sort' && value === 'relevance') || (key === 'page' && value === '1')) clean.delete(key, value);
+  }
+  return clean.size ? path + '?' + clean.toString() : path;
 }
 
 export function storeQueryParams(query: CatalogQuery): URLSearchParams {
@@ -121,14 +125,17 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const availableParams = paramsFor();
   availableParams.delete('page');
   availableParams.set('availability', 'available');
-  const showAvailable = !availability && !invalidRange && count > 0;
+  const showAvailable = !availability && !invalidRange && count > 0 &&
+    (hasMore || page > 1 || visibleProducts.some(item => item.availability === 'available'));
   const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
   const priceFilter = minimum != null || maximum != null;
   const canClear = !!availability || priceFilter;
   const removeRestrictions = availability && priceFilter ? 'Quitar precio y disponibilidad'
     : availability ? 'Quitar filtro de disponibilidad' : 'Quitar rango de precios';
   const widenCategory = !!q && !!category && !canClear;
-  const emptyHint = canClear
+  const emptyCategory = !!category && !q && !canClear && !store && !collection && page === 1 && !products.length;
+  const emptyHint = emptyCategory ? 'Busca en todo el catálogo o elige otra categoría.'
+    : canClear
     ? availability && priceFilter ? 'Prueba sin el rango de precios ni el filtro de disponibilidad.'
       : availability ? 'Prueba con cualquier disponibilidad.' : 'Prueba sin el rango de precios.'
     : widenCategory ? 'Prueba en todas las categorías o cambia las palabras de tu búsqueda.'
@@ -252,15 +259,16 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
           ) : (
             <div className="search-empty">
               <Empty kind={storeEmpty ? 'store' : 'search'}
-                title={page > 1 ? 'No hay más productos en esta página' : storeEmpty ? `${storeName} aún no tiene productos publicados` : 'No encontramos productos'}
+                title={page > 1 ? 'No hay más productos en esta página' : storeEmpty ? `${storeName} aún no tiene productos publicados`
+                  : emptyCategory ? (selectedCategory ? `Aún no hay productos en ${selectedCategory.name}` : 'Esta categoría no está disponible') : 'No encontramos productos'}
                 text={page > 1 ? 'Vuelve a los resultados anteriores sin cambiar tu búsqueda.' : storeEmpty ? 'Puedes volver más adelante o explorar las otras tiendas de MAYAMI.' : emptyHint}
                 href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? filteredUrl(['availability', 'min', 'max']) : widenCategory ? filteredUrl(['category']) : filteredUrl(['q', 'category'])}
                 action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? removeRestrictions : widenCategory ? 'Buscar en todas las categorías' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
               >
                 {!storeEmpty && page === 1 && <form action={routePath} className="empty-search">
-                  {Object.entries({ store: profile ? undefined : store, category, collection, availability, min: single(s.min), max: single(s.max), sort })
+                  {Object.entries({ store: profile ? undefined : store, category: emptyCategory ? undefined : category, collection, availability, min: single(s.min), max: single(s.max), sort: sort === 'relevance' ? undefined : sort })
                     .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-                  <label htmlFor="empty-search-query">Editar búsqueda</label>
+                  <label htmlFor="empty-search-query">{emptyCategory ? 'Buscar en todo el catálogo' : 'Editar búsqueda'}</label>
                   <div><input id="empty-search-query" type="search" name="q" defaultValue={q} enterKeyHint="search" placeholder="Busca otro producto" /><button type="submit" className="button">Buscar</button></div>
                 </form>}
               </Empty>

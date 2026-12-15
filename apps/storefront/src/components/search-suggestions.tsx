@@ -3,10 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Search, ShoppingBag } from 'lucide-react';
 import { configured } from '@/lib/env';
-import { canSuggest, suggestionItems } from '@/lib/search-suggestions';
+import { canSuggest, suggestionItems, type Match } from '@/lib/search-suggestions';
 import { HeaderSearchInput } from './header-search-input';
 
-type Match = { slug: string; title: string };
 export function SearchSuggestions() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,6 +70,7 @@ export function SearchSuggestions() {
   function choose(index: number) {
     const item = items[index];
     if (!item) return;
+    document.querySelector<HTMLInputElement>('#header-search input[type="search"]')?.blur();
     dismiss();
     router.push(item.href);
   }

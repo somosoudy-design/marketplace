@@ -25,7 +25,12 @@ const ports = {
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': req('lucide-react'),
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
+  '@/lib/site-index': loadSource('apps/storefront/src/lib/site-index.ts', {
+    '@kora/core': require('../../packages/core/src/store-link.ts'),
+    './product-link': require('../../apps/storefront/src/lib/product-link.ts'),
+  }),
   '@/lib/server': {
+    publicCategories: async () => homeCategories,
     publicApi: () => ({ catalog: { home: async () => ({ categories: homeCategories, stores: [] }), cardsByIds: async () => [] } }),
   },
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
@@ -74,6 +79,22 @@ test('every category appears once in the same navigation, including categories b
   assert.match(html, /lucide-paw-print/);
   assert.match(html, /lucide-headphones/);
   assert.doesNotMatch(html, /Más categorías|market-category-nav|Ver productos/);
+});
+test('known empty departments disappear while parents with active children remain discoverable', async () => {
+  const read = ports['@/lib/discovery-server'].readDiscovery;
+  const list = ports['@/lib/server'].publicCategories;
+  try {
+    ports['@/lib/discovery-server'].readDiscovery = async () => ({ categoryIds: ['child', categories[1].id], products: [] });
+    ports['@/lib/server'].publicCategories = async () => [...categories, { id: 'child', parent_id: categories[0].id }];
+    const html = await render();
+    assert.match(html, /category=tecnologia/);
+    assert.match(html, /category=audio/);
+    assert.doesNotMatch(html, /category=mascotas/);
+    assert.match(html, /Ver todo/);
+  } finally {
+    ports['@/lib/discovery-server'].readDiscovery = read;
+    ports['@/lib/server'].publicCategories = list;
+  }
 });
 test('category destinations are encoded without changing slugs or category names', async () => {
   homeCategories = [{ id: 'special', slug: 'audio & video', name: 'Audio & vídeo', image_path: null }];
@@ -151,6 +172,7 @@ const discovery = loadSource('apps/storefront/src/lib/discovery.ts', {
 });
 
 function discoveryFixture(immediateIndexes) {
+  const reads = { cards: 0, metadata: 0 };
   const catalogue = Array.from({ length: 79 }, (_, index) => ({
     id: String(index),
     availability: immediateIndexes.includes(index) || index === 16 ? 'available' : 'on_order',
@@ -170,13 +192,26 @@ function discoveryFixture(immediateIndexes) {
     './server': {
       publicApi: () => ({ catalog: {
         search: async ({ limit, offset }) => catalogue.slice(offset, offset + limit),
-        cardsByIds: async ids => ids.map(id => catalogue[Number(id)]),
+        cardsByIds: async ids => { reads.cards++; return ids.map(id => catalogue[Number(id)]); },
       } }),
-      publicCatalogMetadata: readMetadata,
+      publicCatalogMetadata: ids => { reads.metadata++; return readMetadata(ids); },
     },
   });
-  return { catalogue, readDiscovery };
+  return { catalogue, readDiscovery, reads };
 }
+
+test('home reuses only current-request cards and sends just the visible batch of options', async () => {
+  const { catalogue, readDiscovery, reads } = discoveryFixture(Array.from({ length: 40 }, (_, i) => i));
+  const first = await readDiscovery('initial', 0);
+  assert.deepEqual(reads, { cards: 0, metadata: 1 });
+  assert.equal(Object.keys(first.metadata).length, 12);
+  const withdrawn = first.windowIds[12];
+  catalogue[Number(withdrawn)].store_status = 'suspended';
+  const next = await readDiscovery('initial', first.next, first.windowIds);
+  assert.deepEqual(reads, { cards: 1, metadata: 2 });
+  assert.equal(next.products.length, 11);
+  assert.equal(next.metadata[withdrawn], undefined);
+});
 
 test('Inicio prioritizes genuinely purchasable stock across windows and preserves each seeded order', async () => {
   const immediate = [1, 3, 5, 10, 12, 17, 21, 27, 61, 65, 67, 73, 78];

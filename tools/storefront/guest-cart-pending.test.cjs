@@ -72,6 +72,7 @@ const shellSource=fs.readFileSync(root+'/apps/storefront/src/components/shell.ts
 let shellSession=null,shellGroups=[];
 const shellPorts=Object.fromEntries([...shellSource.matchAll(/from ['"]([^'"]+)['"]/g)].map(m=>[m[1],{}]));
 Object.assign(shellPorts,{
+  '@/lib/catalog-navigation':{useCatalogSubmit:()=>({pending:false,submit:()=>{}})},
   'react/jsx-runtime':req('react/jsx-runtime'),react:{useState:value=>[value,()=>{}],useRef:value=>({current:value}),useEffect:()=>{}},
   'next/navigation':{usePathname:()=>'/carrito'},
   '@tanstack/react-query':{useQuery:()=>({data:{groups:shellGroups}})},

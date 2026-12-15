@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Agiliza la búsqueda móvil y unifica enlaces de producto y categorías públicas
+
+Inicio usa las categorías pobladas de la lectura pública y reutiliza tarjetas y opciones revisadas solo dentro de la misma solicitud. El buscador móvil recibe foco al tocar Buscar. Búsqueda, filtros y orden mantienen la página montada y omiten parámetros vacíos. Las categorías vacías permiten buscar en todo el catálogo. Banners y sugerencias usan el vínculo compacto y la ficha antigua solo se redirige si la tienda se identifica sin ambigüedad y se conserva la selección. La nueva lectura de dos coincidencias públicas en packages/api no altera la resolución del cliente móvil. Windows pasó 250 pruebas, tipos, lint, build y controles de release y catálogo comercial. Pendiente integrar en copia aislada de la versión con ofertas, comprobar recorridos reales y publicar tras los controles de Cloudflare Free.
+
 ## 14 diciembre 2026 · Publica el mapa del catálogo y unifica las señales de búsqueda
 
 Sitemap XML dinámico anunciado por robots.txt, destinos canónicos, categorías paginadas, datos estructurados de productos, variantes, tienda y navegación. Sin indexar texto de búsqueda ni filtros. 243 pruebas Windows, tipos, lint, build y verificaciones de release y catálogo. Próxima acción: integrar con ofertas sobre copia aislada en Mac y validar el HTML público y el sitemap tras desplegar.

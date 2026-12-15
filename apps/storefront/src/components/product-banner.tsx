@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import type { CatalogMetadata, ProductCard } from '@kora/api';
 import { bannerTitle, presentAvailability, resolveProductSelection, variantDisplayTitle } from '@kora/core';
 import { reviewedSelectionInput } from '@/lib/catalog-selection';
+import { productSharePath } from '@/lib/product-link';
 import { CatalogPrice } from './catalog-price';
 import { ProductPhoto } from './photo';
 import './product-spotlight.css';
@@ -33,7 +34,7 @@ export function ProductBanner({ chosen }: { chosen: Spotlight }) {
   return (
     <article className="feed-highlight" data-testid="storefront-product-banner">
       <Link prefetch={false} className="wrap feed-highlight-link"
-        href={`/p/${product.slug}?variant=${encodeURIComponent(variant)}`}>
+        href={productSharePath(product.slug, variant, product.id)}>
         <div className="feed-highlight-photo" aria-hidden="true">
           <ProductPhoto id={product.id} path={path} demo={product.is_demo} variant={variant} exact title="" />
         </div>

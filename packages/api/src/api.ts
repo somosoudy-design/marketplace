@@ -136,6 +136,9 @@ export function createApi(client: KoraClient) {
       const rows = await run<{ id: string }[]>(from('products').select('id').eq('slug', slug).limit(1));
       return rows[0]?.id ?? null;
     },
+    // Slugs are unique per store. Two public matches are enough to detect ambiguity.
+    productMatchesBySlug: (slug: string) =>
+      run<{ id: string }[]>(from('products').select('id').eq('slug', slug).limit(2)),
     categories: () => run<Category[]>(from('categories').select('*').eq('active', true).order('sort')),
     store: (slug: string) => run<Store | null>(from('stores').select('*').eq('slug', slug).maybeSingle()),
     recommended: (limit = 12, exclude: string[] = []) =>

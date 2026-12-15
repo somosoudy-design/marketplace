@@ -54,6 +54,7 @@ const base = { '@kora/core': core, 'react/jsx-runtime': req('react/jsx-runtime')
 const selection = load('apps/storefront/src/lib/catalog-selection.ts');
 const banner = load('apps/storefront/src/components/product-banner.tsx', {
   ...base,
+  '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': { ArrowRight: () => null },
   './photo': { ProductPhoto: () => null },

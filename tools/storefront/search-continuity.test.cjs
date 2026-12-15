@@ -12,7 +12,7 @@ const { renderToStaticMarkup } = req('react-dom/server');
 function load(file, ports, globals = {}) {
   const m = { exports: {} };
   const source = fs.readFileSync(root + '/apps/storefront/src/' + file, 'utf8');
-  new vm.Script(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, ...globals, require: n => {
+  new vm.Script(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, ...globals, require: n => {
     if (n === 'react/jsx-runtime') return req(n);
     if (n in ports) return ports[n];
     throw Error('Unexpected import ' + n);
@@ -45,8 +45,49 @@ const { Empty } = load('components/states.tsx', {
 });
 const searchCalls = [];
 let searchRows = [], categoryRows = [];
-const actualFilters = load('components/search-filters.tsx', { react: React, 'next/link': { default: Link }, 'lucide-react': { SlidersHorizontal: () => null, X: () => null } });
-const actualSort = load('components/search-sort.tsx', { react: React });
+const nav = load('lib/catalog-navigation.ts', { react: React, 'next/navigation': { useRouter: () => ({}) } });
+const actualFilters = load('components/search-filters.tsx', { react: React, '@/lib/catalog-navigation': nav, 'next/link': { default: Link }, 'lucide-react': { SlidersHorizontal: () => null, X: () => null } });
+const actualSort = load('components/search-sort.tsx', { react: React, '@/lib/catalog-navigation': nav });
+test('catalog forms omit empty fields and default sort without losing accents, zero or store scope', () => {
+  assert.equal(nav.catalogDestination('/buscar', new URLSearchParams('sort=relevance&category=audio&availability=&min=&max=')), '/buscar?category=audio');
+  assert.equal(nav.catalogDestination('/buscar', [['q', '  ']]), '/buscar');
+  assert.equal(nav.catalogDestination('/tienda/mayami', [['q', '  café & té '], ['min', '0'], ['sort', 'price_desc']]),
+    '/tienda/mayami?q=caf%C3%A9+%26+t%C3%A9&min=0&sort=price_desc');
+});
+test('catalog navigation keeps the document, closes the keyboard and leaves non-local submissions alone', () => {
+  const pushed = [];
+  const win = { location: new URL('https://mayami.app/') };
+  let blurred = false;
+  const field = { value: ' audio ', blur: () => { blurred = true; } };
+  const form = { action: 'https://mayami.app/buscar', querySelector: () => field };
+  const { useCatalogSubmit } = load('lib/catalog-navigation.ts', {
+    react: { useTransition: () => [false, fn => fn()] },
+    'next/navigation': { useRouter: () => ({ push: path => pushed.push(path) }) },
+  }, { window: win, FormData: class { constructor() { return [['q', field.value]]; } } });
+  const submit = useCatalogSubmit().submit;
+  let prevented = 0;
+  submit({ currentTarget: form, preventDefault: () => prevented++ });
+  assert.equal(blurred, true);
+  assert.equal(field.value, 'audio');
+  form.action = 'https://other.example/';
+  submit({ currentTarget: form, preventDefault: () => prevented++ });
+  assert.deepEqual(pushed, ['/buscar?q=audio']);
+  assert.equal(prevented, 1);
+});
+test('a tap on the mobile search tab focuses the visible input and does not discard the current page', () => {
+  let selected = false;
+  const input = { getClientRects: () => [1], focus: () => { doc.activeElement = input; }, select: () => { selected = true; } };
+  const doc = { querySelector: () => input };
+  const { MobileNavigation } = load('components/mobile-navigation.tsx', {
+    'next/link': { default: Link }, 'lucide-react': { House: 'svg', Search: 'svg', ShoppingBag: 'svg', UserRound: 'svg' },
+  }, { document: doc });
+  const search = MobileNavigation({ pathname: '/buscar', cartUnits: 0, cartKnown: true }).props.children.find(link => link.props.href === '/buscar');
+  let prevented = 0;
+  search.props.onClick({ button: 0, preventDefault: () => prevented++ });
+  assert.equal(selected, true);
+  search.props.onClick({ button: 0, ctrlKey: true, preventDefault: () => prevented++ });
+  assert.equal(prevented, 1);
+});
 const taxonomy = load('lib/catalog-taxonomy.ts', {});
 const Search = load('app/buscar/catalog-results.tsx', {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
@@ -64,6 +105,17 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@/components/store-profile': { StoreProfile: ({ store }) => React.createElement('h1', null, store.name) },
 }).default;
 async function markup(params) { return renderToStaticMarkup(await Search({ query: params })); }
+test('a direct link to an empty category offers a fresh search beyond that category', async () => {
+  categoryRows = [{ id: 'pets', slug: 'mascotas', name: 'Mascotas', sort: 1, parent_id: null }];
+  try {
+    const html = await markup({ category: 'mascotas' });
+    assert.match(html, /Aún no hay productos en Mascotas/);
+    assert.match(html, /href="\/buscar"[^>]*>Ver todo el catálogo/);
+    const form = html.split('class="empty-search"')[1].split('</form>')[0];
+    assert.match(form, /Buscar en todo el catálogo/);
+    assert.doesNotMatch(form, /name="category"|name="sort"/);
+  } finally { categoryRows = []; }
+});
 test('empty first page offers catalog reset', async () => {
   const html = await markup({ q: 'nada' });
   assert.match(html, /No encontramos productos/);
@@ -316,7 +368,7 @@ test('browser history cancels a pending suggestion before leaving the document',
 });
 test('search shortcuts are available without entering text', () => {
   assert.deepEqual(Array.from(suggestionItems('   ', []), item => item.href),
-    ['/buscar?sort=newest', '/buscar?availability=available', '/favoritos']);
+    ['/buscar', '/buscar?sort=newest', '/buscar?availability=available', '/favoritos']);
 });
 test('search preview retains a full query option, deduplicates products and caps the list', () => {
   const rows = ['uno', 'uno', 'dos', 'tres', 'cuatro', 'cinco'].map(slug => ({ slug, title: 'Artículo ' + slug }));
@@ -335,6 +387,7 @@ test('search preview never treats a slug as an external destination', () => {
 
 function previewRoute(search) {
   return load('app/api/suggestions/route.ts', {
+    '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
     'next/server': req('next/server'),
     '@/lib/server': { publicApi: () => ({ catalog: { search } }) },
     '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
@@ -343,15 +396,18 @@ function previewRoute(search) {
 const previewRequest = term => new Request('http://localhost/api/suggestions', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ term }),
 });
-test('anonymous suggestions expose only public titles and slugs without caching', async () => {
+test('anonymous suggestions expose only public titles and links without caching', async () => {
   const post = previewRoute(async ({query, limit}) => {
     assert.equal(query, 'audio');
     assert.equal(limit, 6);
-    return [{title: 'Audio', slug: 'audio', id: 1}, {title: 'Demo', slug: 'demo', is_demo: true}];
+    return [{title: 'Audio', slug: 'audio', id: '0f11e656-1043-4839-81eb-68b57da15666'}, {title: 'Demo', slug: 'demo', is_demo: true}];
   });
   const response = await post(previewRequest(' audio '));
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), [{title: 'Audio', slug: 'audio'}]);
+  const rows = await response.json();
+  assert.deepEqual(rows, [{title: 'Audio', slug: 'audio', code: 'DxHmVhBDSDmB62i1faFWZg'}]);
+  assert.equal(suggestionItems('audio', rows)[1].href, '/p/i/DxHmVhBDSDmB62i1faFWZg');
+  assert.equal(suggestionItems('audio', [{ ...rows[0], code: '/otra' }])[1].href, '/p/audio');
 });
 test('suggestions reject email addresses and invalid terms before searching', async () => {
   const post = previewRoute(() => assert.fail('unexpected search'));

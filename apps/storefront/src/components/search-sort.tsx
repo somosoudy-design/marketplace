@@ -1,13 +1,9 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useCatalogSubmit } from '@/lib/catalog-navigation';
 export function SearchSortControl({ value, children, action = '/buscar' }: { value: string; children: ReactNode; action?: string }) {
-  const [pending, setPending] = useState(false);
-  useEffect(() => {
-    const restore = () => setPending(false);
-    window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
-  }, []);
-  return <form action={action} className="search-sort" aria-busy={pending} onSubmit={() => setPending(true)}>
+  const { pending, submit } = useCatalogSubmit();
+  return <form action={action} className="search-sort" aria-busy={pending} onSubmit={submit}>
     {children}
     <label htmlFor="catalog-sort"><span id="catalog-sort-label">Ordenar por</span>
       <select id="catalog-sort" aria-labelledby="catalog-sort-label" name="sort" defaultValue={value} onChange={event => event.currentTarget.form?.requestSubmit()}>

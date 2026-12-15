@@ -1,7 +1,7 @@
 // Encode the complete ID, so links can resolve independently of variant order or stock.
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function encodeProductId(id: string) {
+export function encodeProductId(id: string) {
   if (!uuid.test(id)) return null;
   const bytes = id.replaceAll('-', '').match(/../g)!;
   return btoa(String.fromCharCode(...bytes.map(byte => Number.parseInt(byte, 16))))

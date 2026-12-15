@@ -5,7 +5,8 @@ import { ArrowUp, ArrowUpRight, LayoutGrid, Cable, Cross, Headphones, House, Lap
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
-import { publicApi } from '@/lib/server';
+import { publicApi, publicCategories } from '@/lib/server';
+import { populatedCategories } from '@/lib/site-index';
 import { productSharePath } from '@/lib/product-link';
 import { HomeCampaigns } from '@/components/home-campaigns';
 import { ProductPhoto } from '@/components/photo';
@@ -44,13 +45,15 @@ export default async function Home() {
   let catalog;
   try { catalog = publicApi().catalog; } catch { return <Failure />; }
   // Independent reads: the recommendations must not gate browsing categories.
-  const [home, tablet, discovery] = await Promise.all([
+  const [home, tablet, discovery, taxonomy] = await Promise.all([
     catalog.home().catch(() => null),
     catalog.cardsByIds([featuredTabletId]).then(([product]) => product).catch(() => undefined),
     readDiscovery(seed, 0).catch(() => null),
+    publicCategories().catch(() => null),
   ]);
   if (!home && !discovery) return <Failure />;
-  const categories = home?.categories ?? [];
+  const visible = discovery?.categoryIds && taxonomy ? populatedCategories(discovery.categoryIds, taxonomy) : null;
+  const categories = (home?.categories ?? []).filter(c => !visible || visible.has(c.id));
   const categoryProducts = discovery?.categoryProducts ?? [];
   const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active'
     ? productSharePath(tablet.slug, undefined, tablet.id)

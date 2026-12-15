@@ -14,6 +14,7 @@ import { MobileNavigation } from './mobile-navigation';
 import { BrandMark } from './brand-mark';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { CatalogRateProvider } from './catalog-price';
+import { useCatalogSubmit } from '@/lib/catalog-navigation';
 /** Keep the last listing in this mounted shell only. Shared product links stay clean. */
 function ListingReturn({ pathname }: { pathname: string }) {
   const params = useSearchParams();
@@ -42,6 +43,7 @@ function ListingReturn({ pathname }: { pathname: string }) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const search = useCatalogSubmit();
   const header = useRef<HTMLElement>(null);
   const [searchRoute, setSearchRoute] = useState<string | null>(null);
   const searchOpen = searchRoute === pathname;
@@ -90,7 +92,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             onClick={() => setSearchRoute(searchOpen ? null : pathname)}>
             {searchOpen ? <X size={22} /> : <Search size={21} />}
           </button>}
-          <form id="header-search" onKeyDown={event => {
+          <form id="header-search" onSubmit={search.submit} aria-busy={search.pending} onKeyDown={event => {
             if (searchOpen && event.key === 'Escape') {
               setSearchRoute(null);
               searchToggle.current?.focus();
@@ -98,7 +100,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           }} hidden={focused} action="/buscar" role="search" className="searchbox">
             <Search size={21} aria-hidden="true" />
             <Suspense fallback={<input type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><SearchSuggestions key={pathname} /></Suspense>
-            <button type="submit" aria-label="Buscar">
+            <button type="submit" aria-label={search.pending ? 'Buscando productos' : 'Buscar'} disabled={search.pending}>
               <ArrowUpRight size={20} aria-hidden="true" />
               <Search className="compact-search-icon" size={20} aria-hidden="true" />
             </button>
