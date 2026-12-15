@@ -59,6 +59,7 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
   });
   const fresh = questions.isSuccess && !questions.isFetching;
   const canAsk = fresh && questions.data.can_ask;
+  const empty = questions.isSuccess && !questions.data.count && !questions.data.items.length && page === 0;
   const returned = params?.get('section') === 'preguntas';
   useEffect(() => {
     if (returned && ready) {
@@ -96,13 +97,13 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
     },
   });
   return (
-    <section id="preguntas" className="product-questions" aria-labelledby="questions-title">
+    <section id="preguntas" className="product-questions" aria-labelledby="questions-title" data-quiet={!actor && empty || undefined}>
       <div className="questions-heading">
         <div>
           <h2 id="questions-title" ref={heading} tabIndex={-1}>
             Preguntas y respuestas
           </h2>
-          <p className="muted">Resuelve tus dudas con {seller} antes de comprar.</p>
+          <p className="muted">{empty ? <>Aún no hay respuestas de {seller}.</> : <>Resuelve tus dudas con {seller} antes de comprar.</>}</p>
         </div>
         {ready && !actor ? (
           <Link prefetch={false} className="button secondary" href={login}>
@@ -211,7 +212,7 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
             />
           ))}
         </ul>
-      ) : (
+      ) : empty ? null : (
         <div className="question-empty">
           <MessageCircle size={23} aria-hidden="true" />
           <div>

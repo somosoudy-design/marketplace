@@ -87,6 +87,7 @@ const Link = ({ children, prefetch, ...props }) => React.createElement('a', prop
 const icons = new Proxy({}, { get: () => () => null });
 const base = {
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
+  './store-avatar': { StoreAvatar: () => null },
   './store-badge': { StoreIdentity: () => null },
   '@/components/store-badge': { StoreIdentity: () => null },
 

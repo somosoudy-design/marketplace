@@ -54,6 +54,7 @@ const ports = {
   '@/lib/catalog-copy': require('../../apps/storefront/src/lib/catalog-copy.ts'),
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
   './catalog-price': { CatalogPrice: ({ usd }) => React.createElement('strong', null, usd == null ? 'Precio no disponible' : '$' + usd) },
+  './store-avatar': { StoreAvatar: () => null },
   './store-badge': { StoreIdentity: () => null },
   '@/lib/catalog-selection': selection,
   '@/lib/cart-intents': {},

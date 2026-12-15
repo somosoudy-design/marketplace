@@ -137,6 +137,7 @@ function ProductReviewsSession({
   const existing = own.data?.reviews.find((r) => r.order_item_id === selected?.id);
   const freshOwn = own.isSuccess && !own.isFetching && !own.isError;
   const summary = opinions.data?.pages[0]?.summary;
+  const empty = ready && opinions.isSuccess && summary?.count === 0;
   const items = [
     ...new Map((opinions.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [item.id, item])).values(),
   ];
@@ -152,13 +153,15 @@ function ProductReviewsSession({
       id="opiniones"
       aria-labelledby="product-reviews-heading"
       data-testid="product-reviews"
+      data-quiet={!buyerId && empty || undefined}
     >
       <div className="reviews-heading">
         <div>
           <h2 id="product-reviews-heading" ref={heading} tabIndex={-1}>
             Opiniones de compradores
           </h2>
-          <p>Calificaciones de quienes compraron y recibieron este producto.</p>
+          {empty ? <p className="review-empty" data-testid="product-reviews-empty">Aún no hay opiniones de este producto.</p>
+            : <p>Calificaciones de quienes compraron y recibieron este producto.</p>}
         </div>
         {ready && !buyerId ? (
           <Link
@@ -200,7 +203,7 @@ function ProductReviewsSession({
             {summary.count} {summary.count === 1 ? 'opinión' : 'opiniones'}
           </span>
         </div>
-      ) : (
+      ) : empty ? null : (
         <p className="review-empty" data-testid="product-reviews-empty">
           Aún no hay opiniones de este producto. Tu experiencia puede ayudar a otros compradores.
         </p>

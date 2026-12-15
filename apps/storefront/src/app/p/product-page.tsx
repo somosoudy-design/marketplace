@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { publicImageUrl, type ProductCard, type ProductDetail as PublicProduct } from '@kora/api';
 import { resolveProductSelection, variantDisplayTitle } from '@kora/core';
 import { publicApi, publicCatalogMetadata } from '@/lib/server';
-import { alternativeLink, matchingOffers, needsAlternative } from '@/lib/product-alternative';
+import { alternativeLink, matchingOffers, needsAlternative, recommendationCandidates, buyableRecommendations } from '@/lib/product-alternative';
 import { ProductDetail } from '@/components/product-detail';
 import { Failure } from '@/components/states';
 import { catalogText } from '@/lib/photos';
@@ -69,7 +69,8 @@ export async function renderProduct(load: LoadProduct, href: string, query: Prod
   }
   if (!product) notFound();
   if (!product.catalog_metadata) return <Failure href={href} message="No pudimos cargar las opciones del producto." />;
-  const relatedIds = product.related.slice(0, 6).map(p => p.id);
+  const candidates = recommendationCandidates(product);
+  const relatedIds = candidates.map(p => p.id);
   const related = publicCatalogMetadata(relatedIds).catch(() => ({}));
   let matches: ProductCard[] = [];
   let recoveryMetadata: Awaited<ReturnType<typeof publicCatalogMetadata>> = {};
@@ -82,14 +83,16 @@ export async function renderProduct(load: LoadProduct, href: string, query: Prod
       // An optional recommendation cannot block a product page.
     }
   }
-  const metadata = await related;
+  const metadata: Awaited<ReturnType<typeof publicCatalogMetadata>> = await related;
+  const suggestions = buyableRecommendations(candidates, metadata);
+  const relatedMetadata = Object.fromEntries(suggestions.map(row => [row.id, metadata[row.id]!]));
   const alternative = alternativeLink(product, matches, recoveryMetadata);
   const requested = requestedProductVariant(query.variant, query.v);
   const graph = requested === undefined || product.catalog_metadata.variants.some(v => v.active && v.variant_id === requested)
     ? productGraph(product, env.url) : null;
   return <>
     {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />}
-    <ProductDetail routePath={href} product={{ ...product, subtitle: productIntro(product) }} metadata={product.catalog_metadata}
-      relatedMetadata={metadata} initialVariantId={requested} alternative={alternative} />
+    <ProductDetail routePath={href} product={{ ...product, related: suggestions, subtitle: productIntro(product) }} metadata={product.catalog_metadata}
+      relatedMetadata={relatedMetadata} initialVariantId={requested} alternative={alternative} />
   </>;
 }

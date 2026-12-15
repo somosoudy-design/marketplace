@@ -257,6 +257,12 @@ test('uses a real detail instead of repeating a brand, title or half a sentence'
     description: 'Polvo Natural – Salomé\n\nAcabado mate de textura fina. Disponible en varios tonos.' };
   assert.equal(productIntro(powder), 'Acabado mate de textura fina. Disponible en varios tonos.');
   assert.match(productSnippet(powder, 'MAYAMI'), /^Polvo Natural Salomé\. Acabado mate/);
+  const full = 'Sella tu maquillaje y controla el brillo con un polvo suelto de partícula extra fina que deja un acabado mate natural, sin efecto flashback.';
+  const corrected = { ...powder, subtitle: 'Sella tu maquillaje y controla el brillo…', description: powder.title + '\n' + full };
+  assert.equal(productIntro(corrected), full);
+  assert.equal(productIntro({ ...corrected, subtitle:null, description:'Características principales\n• Acabado mate natural' }), 'Acabado mate natural');
+  assert.equal(productIntro({ ...corrected, description:'Palabra '.repeat(50), highlights:['Textura extra fina'] }), 'Textura extra fina');
+  assert.doesNotMatch(productSnippet(corrected, 'MAYAMI'), /\s(sin|en|o|un|con|de|y)…$/);
   const line = 'Estabilización y seguimiento durante la grabación con el celular.';
   const long = { ...product, title: 'Soporte', subtitle: line + ' Detalle'.repeat(12) + ' integrad' };
   assert.equal(productIntro(long), line);
@@ -299,4 +305,27 @@ test('an alternative is explicit, from the same seller and reviewed. Never repla
   assert.equal(needsAlternative({ ...product, catalog_metadata: { ...metadata, variants: [
     { ...variant, stock: 0 }, { ...variant, stock: 2 },
   ] } }), false);
+});
+
+test('recommendations prefer real category matches over popularity, using only reviewed offers', () => {
+  const { recommendationCandidates: suggest, buyableRecommendations: eligible } = load(src + 'lib/product-alternative.ts');
+  const current = { ...product, title: 'Monstera decorativa impresa en 3D con maceta' };
+  const rose = { ...item, id: 'rose', title: 'Rosa eterna decorativa impresa en 3D' };
+  const pot = { ...item, id: 'pot', title: 'Maceta cuadrada', store_id: 'b' };
+  const protein = { ...item, id: 'food', title: 'Proteína en polvo' };
+  const related = [protein, pot, current, { ...current, id: 'twin' }, rose, { ...rose, id:'hidden', is_demo: true },
+    { ...rose, id: 'other', category_id: 'other' }, { ...rose, id: 'sold', availability: 'sold_out' },
+    { ...rose, id: 'closed', store_status: 'suspended' }];
+  const selected = suggest({ ...current, related });
+  assert.deepEqual(Array.from(selected, p => p.id), ['rose', 'pot']);
+  assert.equal(related[0], protein);
+  assert.equal(suggest({ ...current, related, is_demo: true }).length, 0);
+  assert.equal(suggest({ ...current, title: 'Vela de vainilla', related: [pot, protein] })[0], protein);
+  const others = [rose, { ...rose, id:'duplicate' }, pot];
+  const published = id => ({ ...metadata, product_id: id });
+  assert.deepEqual(Array.from(eligible(others, { rose: published('rose'), duplicate: published('duplicate'), pot: published('rose') })), [rose]);
+  assert.equal(eligible(others, { rose: { ...published('rose'), variants: [{ ...variant, stock: 0 }] } }).length, 0);
+  assert.equal(eligible(others, {}).length, 0);
+  const mic = { ...item, id:'mic', title:'Micrófono profesional' };
+  assert.equal(suggest({ ...current, title:'Microfono negro de mano', related:[mic,{ ...protein, title:'Reloj negro' }] }).length, 1);
 });

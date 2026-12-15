@@ -158,23 +158,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.product-community-links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 18px;
-  row-gap: 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.product-community-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-}
-.product-community-links a:hover {
-  color: var(--brand);
-}
 @media (max-width: 700px) {
   .product-questions {
     padding: 16px;

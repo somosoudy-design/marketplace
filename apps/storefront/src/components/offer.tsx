@@ -1,5 +1,7 @@
 import { storefrontDispatch } from '@/lib/dispatch';
 import { StoreIdentity } from './store-badge';
+import { storeDisplayName } from '@/lib/store-presentation';
+import { StoreAvatar } from './store-avatar';
 import Link from 'next/link';
 import { ArrowRight, CircleHelp, Package, Store, Undo2 } from 'lucide-react';
 import {
@@ -32,12 +34,15 @@ export function OfferStatus({
   );
 }
 
-export function SellerLink({ id, name, slug, kind, status }: { id?: string; name: string; slug: string; kind?: string; status?: string | null }) {
+export function SellerLink({ id, name, slug, kind, status, logoPath }: {
+  id?: string; name: string; slug: string; kind?: string; status?: string | null; logoPath?: string | null;
+}) {
   return (
     <div className="seller-link">
-      <Store size={17} aria-hidden="true" />
+      {logoPath !== undefined ? <StoreAvatar id={id} name={storeDisplayName({ id, name })} path={logoPath} /> : <Store size={17} aria-hidden="true" />}
       <StoreIdentity store={{ id, name, kind, status }} href={publicStorePath({ id, slug })}
-        caption={<span className="sr-only">Ver tienda </span>} as="strong" linkClassName="seller-profile-link"
+        caption={logoPath !== undefined ? <>Vendido por<span className="sr-only"> · Ver tienda </span></>
+          : <span className="sr-only">Ver tienda </span>} as="strong" linkClassName="seller-profile-link"
         trailing={<ArrowRight className="seller-profile-arrow" size={15} aria-hidden="true" />} />
     </div>
   );
@@ -67,54 +72,104 @@ export function PurchaseHelp({ from }: { from?: string } = {}) {
     <nav className="purchase-help" aria-label="Ayuda para tu compra">
       <Link prefetch={false} href={'/devoluciones' + context}>
         <Undo2 size={16} aria-hidden="true" />
-        Devoluciones y garantías
+        <span>Devoluciones<span className="help-extra"> y garantías</span></span>
       </Link>
       <Link prefetch={false} href={'/contacto' + context}>
         <CircleHelp size={16} aria-hidden="true" />
-        Ayuda con tu compra
+        <span>Ayuda<span className="help-extra"> con tu compra</span></span>
       </Link>
     </nav>
   );
 }
 
+const featureKey = (value: string) => value.trim().replace(/^[•\-–]\s+/, '').replace(/\s+/g, ' ')
+  .replace(/\.$/, '').normalize('NFC').toLowerCase();
+
 export function ProductContent({
+  title,
+  intro,
   description,
   highlights,
   seller,
 }: {
+  title?: string;
+  intro?: string | null;
   description?: string | null;
   highlights?: string[] | null;
   seller: string;
 }) {
-  const sections = sourceDescriptionSections(description);
-  if (!sections.length && !highlights?.length) return null;
+  // Keep seller statements in full. Only identical standalone features can be
+  // combined. A measurement in a table or a condition in a policy has context.
+  const seen = new Set([featureKey(intro ?? ''), '']);
+  const keep = (text: string) => {
+    const key = featureKey(text);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
+  const headingKey = (value: string) => featureKey(value).replace(/\s+[-–—·]\s+/g, ' ');
+  const features = (highlights ?? []).filter(keep);
+  const prose: string[] = [];
+  const topics = [];
+  for (const section of sourceDescriptionSections(description)) {
+    if (!section.heading) {
+      const lines = title && section.lines[0] && headingKey(section.lines[0]) === headingKey(title)
+        ? section.lines.slice(1) : section.lines;
+      if (lines.length && lines.every(line => /^[•\-–]\s+/.test(line))) {
+        for (const line of lines) if (keep(line)) features.push(line.replace(/^[•\-–]\s+/, ''));
+      } else prose.push(...lines.filter(line => !seen.has(featureKey(line))));
+    } else if (/^características/i.test(section.heading) && section.lines.length &&
+      section.lines.every(line => /^[•\-–]\s+/.test(line))) {
+      for (const line of section.lines) if (keep(line)) features.push(line.replace(/^[•\-–]\s+/, ''));
+    } else {
+      topics.push(section);
+    }
+  }
+  const preview = features.slice(0, features.length === 4 ? 4 : 3);
+  const rest = features.slice(preview.length);
+  if (!preview.length && !prose.length && !topics.length) return null;
+  const long = rest.length > 0 || prose.join(' ').length > 240 || prose.length > 3;
+  const text = (
+    <>
+      {prose.length > 0 && <DescriptionLines lines={prose} specifications={false} />}
+      {rest.length > 0 && <ul className="description-list">{rest.map((value, i) => <li key={i}>{value}</li>)}</ul>}
+    </>
+  );
   return (
     <section className="detail-description" id="product-content" aria-labelledby="product-content-title">
       <header>
         <h2 id="product-content-title">Sobre este producto</h2>
         <p>Información publicada por {seller}</p>
       </header>
-      {highlights?.length ? (
+      {preview.length > 0 && (
         <ul className="product-highlights">
-          {highlights.map((text, i) => (
-            <li key={i}>{text}</li>
-          ))}
+          {preview.map((value, i) => <li key={i}>{value}</li>)}
         </ul>
-      ) : null}
-      <div className="description-sections">
-        {sections.map((section, index) => {
-          const specs = section.heading?.toLowerCase().startsWith('especificaciones');
-          return (
-            <section
-              key={index}
-              className={section.heading ? 'description-section' : 'description-section description-intro'}
-            >
-              {section.heading && <h3>{section.heading}</h3>}
-              <DescriptionLines lines={section.lines} specifications={!!specs} />
-            </section>
-          );
-        })}
-      </div>
+      )}
+      {!long && prose.length > 0 && <div className="description-intro">{text}</div>}
+      {(long || topics.length > 0) && (
+        <div className="description-sections">
+          {long && <details className="description-section">
+            <summary>{prose.length ? 'Descripción completa' : 'Más características'}</summary>
+            <div className="description-intro">{text}</div>
+          </details>}
+          {topics.map(({ heading, lines }, index) => {
+            const specs = /^(especificaciones|ficha técnica)/i.test(heading!);
+            const content = <DescriptionLines lines={lines} specifications={specs} />;
+            return lines.length && (long || preview.length || prose.length || topics.length > 1 || lines.length > 4) ? (
+              <details className="description-section" key={index}>
+                <summary>{heading}</summary>
+                {content}
+              </details>
+            ) : (
+              <section className="description-section" key={index}>
+                <h3>{heading}</h3>
+                {content}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

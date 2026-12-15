@@ -32,6 +32,9 @@ const icons = new Proxy({}, { get: () => () => null });
 const basePorts = {
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
  'react/jsx-runtime': req('react/jsx-runtime'), react: React, '@kora/core': core, 'next/link': { default: Link }, 'lucide-react': icons };
+basePorts['./store-avatar'] = load('apps/storefront/src/components/store-avatar.tsx', {
+  ...basePorts, '@kora/api': { publicImageUrl: (_base, _bucket, path) => path }, '@/lib/env': { env: { url: '' } },
+});
 basePorts['./store-seal'] = load('apps/storefront/src/components/store-seal.tsx', basePorts);
 basePorts['./store-badge'] = load('apps/storefront/src/components/store-badge.tsx', { ...basePorts, './store-badge.css': {} });
 basePorts['@/lib/dispatch'] = load('apps/storefront/src/lib/dispatch.ts', basePorts);
@@ -189,4 +192,41 @@ test('a technical variant name shows its declared attributes inside the selector
   const html = render(React.createElement(ProductDetail, props));
   assert.match(html, /128 GB/);
   assert.doesNotMatch(html, />Única</);
+});
+
+test('a detail puts price first and gives one clear route to the store, questions and real ratings', () => {
+  const props = productProps();
+  props.product.store.logo_path = 'demo/kora-logo.webp';
+  props.product.store_status = 'active';
+  props.product.brand_name = 'Producto';
+  props.product.subtitle = 'El detalle más útil';
+  props.product.related = [{ ...props.product, id: 'related' }];
+  const html = render(React.createElement(ProductDetail, props));
+  assert.equal(html.includes('href="#opiniones"'), false);
+  assert.match(html, /<h1>Producto real<\/h1>.*\$38,60 USD.*El detalle más útil.*\/icon.svg.*Vendido por.*href="#preguntas".*Preguntar/);
+  assert.match(html, /Más de MAYAMI.*href="\/tienda\/mayami"/);
+  assert.doesNotMatch(html, />Producto<\/span>/);
+  Object.assign(props.product, { rating_count: 8, rating_avg: 4.5, related: [{ store_id: 'other' }] });
+  const rated = render(React.createElement(ProductDetail, props));
+  assert.match(rated, /href="#opiniones".*4,5.*\(8\)/);
+  assert.match(rated, /Más en Audio.*href="\/buscar\?category=audio"/);
+});
+test('detail sections preserve short text, unique seller details, negations, lists and specifications', () => {
+  const content = props => render(React.createElement(offers.ProductContent, { seller: 'Tienda', ...props }));
+  assert.equal(content({ intro: 'Verde y crema.', description:'Verde y crema', highlights: ['  Verde y crema  '] }), '');
+  const title = 'Polvo Salomé Natural Finishing';
+  assert.equal(content({ title, intro:'Descripción breve.', description:'Polvo Salomé – Natural Finishing\nDescripción breve.' }), '');
+  assert.match(content({ title, description:'Polvo Salomé Natural Finishing + extra\n• Contenido de 10 g' }), /Finishing \+ extra/);
+  const short = content({ description: 'Texto breve del vendedor.' });
+  assert.match(short, /<p>Texto breve del vendedor\.<\/p>/);
+  assert.doesNotMatch(short, /<details/);
+  const long = content({
+    intro: 'Tamaño mediano.', highlights: ['Tamaño mediano', 'Tallos verdes.', 'Con maceta', 'Sin luz', 'No necesita riego', 'Lavable'],
+    description: 'Más información.\nCaracterísticas principales\n• Tallos verdes\n• Incluye la tapa\n• No incluye la tapa\nEspecificaciones\n• Altura: 26 cm\n• Color: verde\nQué incluye la caja\n• Con maceta',
+  });
+  assert.equal(long.split('Tallos verdes').length - 1, 1);
+  assert.equal(long.split('Con maceta').length - 1, 2);
+  assert.match(long, /<summary>Descripción completa<\/summary>.*Lavable.*Incluye la tapa.*No incluye la tapa/);
+  assert.match(long, /<summary>Especificaciones<\/summary>.*<dt>Altura<\/dt><dd>26 cm<\/dd>/);
+  assert.match(long, /<summary>Qué incluye la caja<\/summary>/);
 });

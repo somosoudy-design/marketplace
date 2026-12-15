@@ -1,5 +1,13 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Reunir el precio, la tienda y las consultas y priorizar productos afines
+
+Se comprobó la versión 9300e0f con el Worker 7a7511e7 al 100 % en Cloudflare Free, siete lecturas públicas HTTP 200 y 14 peticiones correctas en la primera muestra. Salomé deja ver el tono 03 y la galería de la tablet cambia de foto sin mover la página al tocar el indicador. Más abre Moda y accesorios incluso a 320 px. El recorrido completo de SEO sobre la versión anterior verificó las 173 URL, 11 categorías enlazadas y 318 ofertas en 152 fichas sin fallos ni avisos.
+
+Trabajo en curso. La ficha acerca los precios al nombre en escritorio y conserva el precio fijo en el móvil. Reúne logo, nombre, sello y Preguntar. Resume las características, mantiene la información original accesible mediante secciones desplegables y reduce las tarjetas sin actividad. Prioriza coincidencias de la misma categoría sobre la popularidad, valida metadatos, omite productos no comprables y enlaza a la tienda o la categoría. No agrega consultas ni cambia el carrito. El texto breve recupera frases enteras de la descripción cuando es posible.
+
+Próxima acción. Integrar el bloque con la copia privada de ofertas en la Mac y validar los recorridos antes de publicar. En Windows pasaron 289 pruebas de tienda, otras 11 de herramientas, tipos, lint, compilación, catálogo, integridad y 14 páginas estáticas. Se inspeccionó la vista de componentes en 320, 390 y 1366 px, también con tienda larga.
+
 ## 15 diciembre 2026 · Mostrar categorías completas y aprovechar el ancho en móviles pequeños
 
 Se verificó 2170ac6 en mayami.app con Worker 3b028b84 al 100 %. Las nueve lecturas públicas respondieron HTTP 200. Las pruebas locales de integración de ese bloque cubrieron Chromium y WebKit, 48 comprobaciones de navegador y las 14 rutas estáticas. Se probó también que USB-C ofrece 24 productos en la primera página y una siguiente, WH-CH720N devuelve los Sony, los dos importes del perfume coinciden y la ayuda regresa a la variante.

@@ -12,7 +12,10 @@ export function excerpt(text: string, max = 155) {
   const space = result.lastIndexOf(' ', max - 1);
   const piece = space > 0 ? result.slice(0, space) : Array.from(result).slice(0, max - 1).join('');
   const end = piece.match(/^(.{48,}[.!?])\s/u)?.[1];
-  return end || piece.replace(/[,.:;·\s–-]+$/u, '') + '…';
+  if (end) return end;
+  const clause = piece.match(/^(.{68,})[,;·]\s/u)?.[1];
+  const complete = (clause || piece).replace(/(?:\s+(?:a|al|ante|con|de|del|el|en|es|la|las|lo|los|muy|ni|no|o|para|por|que|sin|su|sus|tu|tus|un|una|unos|unas|y|además))+$/iu, '');
+  return complete.replace(/[,.:;·\s–-]+$/u, '') + '…';
 }
 
 /** A seller subtitle may only repeat the brand, or have been cut at the field limit.
@@ -24,16 +27,25 @@ export function productIntro(item: Copy) {
     return phrase.length >= 12 && !title.includes(phrase);
   };
   const subtitle = clean(item.subtitle);
-  if (useful(subtitle)) {
-    if (subtitle.length < 135 || /[.!?…]$/u.test(subtitle)) return excerpt(subtitle, 138);
-    const sentence = subtitle.match(/^(.{24,}[.!?])\s/u)?.[1];
+  const firstSentence = (text: string) => text.match(/^(.{24,159}?[.!?])(?:\s|$)/u)?.[1];
+  const clipped = (text: string) => /(?:…|\.{3})$/u.test(text);
+  if (useful(subtitle) && !clipped(subtitle)) {
+    if (subtitle.length < 135 || (subtitle.length <= 160 && /[.!?]$/u.test(subtitle))) return subtitle;
+    const sentence = firstSentence(subtitle);
     if (sentence) return sentence;
   }
   const detail = (item.description || '').split(/\r?\n/).slice(0, 12)
     .map(line => clean(line.replace(/^[\s#*•-]+/u, '').replace(/\*+/g, '')))
-    .find(line => useful(line) && !/^https?:\/\//i.test(line));
-  const feature = item.highlights?.map(clean).find(useful);
-  return excerpt(detail || feature || (useful(subtitle) ? subtitle : ''), 126) || null;
+    .find(line => useful(line) && !/^https?:\/\//i.test(line) &&
+      !/^(características(?: principales)?|especificaciones(?: técnicas| generales)?|ficha técnica|qué incluye(?: la caja)?|información de entrega):?$/iu.test(line));
+  if (detail && !clipped(detail)) {
+    if (detail.length <= 160) return detail;
+    const sentence = firstSentence(detail);
+    if (sentence) return sentence;
+  }
+  const feature = item.highlights?.map(clean).find(line => useful(line) && !clipped(line) && line.length <= 140);
+  if (feature) return feature;
+  return excerpt((detail || (useful(subtitle) ? subtitle : '')).replace(/(?:…|\.{3})$/, ''), 146) || null;
 }
 
 export function availabilityNote(value: Copy['availability']) {

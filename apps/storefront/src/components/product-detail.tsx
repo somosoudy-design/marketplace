@@ -7,6 +7,7 @@ import { ShoppingBag, ArrowRight, Check, Star, MessageCircle, ChevronLeft, Chevr
 import type { CatalogMetadata, ProductDetail as Product } from '@kora/api';
 import {
   presentAvailability,
+  publicStorePath,
   photoChoiceNotice,
   resolveProductSelection,
   variantAttributeLabel,
@@ -149,6 +150,8 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   const selectedMetadata = metadata.variants.find((v) => v.variant_id === selected);
   const optionName = selectedMetadata?.active && variantDisplayTitle(selectedMetadata.title, selectedMetadata.options);
   const rating = publicRating(p);
+  const brand = p.brand_name && !p.title.toLowerCase().includes(p.brand_name.toLowerCase()) ? p.brand_name : null;
+  const bySeller = p.related.length > 0 && p.related.every(row => row.store_id === p.store_id);
   const declaredAttribute = variantAttributeLabel(p.option_names, variants);
   const attribute = declaredAttribute !== 'Opciones' || !variants.length ? declaredAttribute
     : variants.every(v => optionColorLabel(v)) ? 'Color'
@@ -383,24 +386,17 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
         </section>
         <section className="product-information">
           <header className="product-identity">
-            <span className="eyebrow" data-category-only={!p.brand_name || undefined}>{p.brand_name || p.category_name}</span>
-            <h1>{catalogText(p.title, p.is_demo, p.id)}</h1>
-            <div className="product-meta">
-              <SellerLink id={p.store.id} name={p.store.name} slug={p.store.slug} kind={p.store.kind} status={p.store_status} />
-              <nav className="product-community-links" aria-label="Opiniones y consultas">
-                <a href="#opiniones"><Star size={15} aria-hidden="true" />
-                  {rating ? <><span>{rating.ratingValue.toFixed(1).replace('.', ',')}</span>
-                    <span className="sr-only"> de 5 en </span>({rating.ratingCount})<span className="sr-only"> calificaciones</span></> : 'Calificaciones'}
-                </a>
-                <a href="#preguntas"><MessageCircle size={15} aria-hidden="true" />Preguntas</a>
-              </nav>
+            <div className="identity-context">
+              <span className="eyebrow" data-category-only={!brand || undefined}>{brand || p.category_name}</span>
+              {rating && <a href="#opiniones" className="product-rating-link">
+                <Star size={15} aria-hidden="true" />
+                <span>{rating.ratingValue.toFixed(1).replace('.', ',')}</span>
+                <span className="sr-only"> de 5 en </span>({rating.ratingCount})<span className="sr-only"> calificaciones</span>
+              </a>}
             </div>
+            <h1>{catalogText(p.title, p.is_demo, p.id)}</h1>
           </header>
           <div className="product-offer-panel">
-            <div className="product-summary">
-              {p.subtitle && <p className="product-subtitle">{p.subtitle}</p>}
-            </div>
-
             <div className="detail-purchase">
               <div className="detail-pricing">
                 <div className="price-availability">
@@ -409,7 +405,6 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   </div>
                   <div className="stock-status" role="status">
                     {status}
-                    {resolved.canBuy && max > 1 && <span className="mobile-limit">Hasta {max} unidades por pedido</span>}
                   </div>
                 </div>
                 {resolved.conditionLabel && (
@@ -436,6 +431,12 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     <p>{installmentPreview.label}</p>
                   </section>
                 )}
+              </div>
+              {p.subtitle && <p className="product-subtitle">{p.subtitle}</p>}
+              <div className="product-meta">
+                <SellerLink id={p.store.id} name={p.store.name} slug={p.store.slug} logoPath={p.store.logo_path ?? null}
+                  kind={p.store.kind} status={p.store_status} />
+                <a href="#preguntas" className="seller-question"><MessageCircle size={16} aria-hidden="true" />Preguntar</a>
               </div>
               {!variant && (
                 <p className="notice" role="alert">
@@ -475,6 +476,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   </div>
                 </div>
               )}
+              {resolved.canBuy && max > 1 && <p className="mobile-limit">Hasta {max} unidades por pedido</p>}
               {(stage || p.store.shipping_info) && (
                 <div className="detail-delivery">
                   {stage && (
@@ -580,18 +582,25 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
         </section>
       </div>
       <ProductContent
+        title={catalogText(p.title, p.is_demo, p.id) || undefined}
+        intro={p.subtitle}
         description={catalogText(p.description ?? '', p.is_demo, p.id)}
         highlights={p.highlights?.map((h) => catalogText(h, p.is_demo) ?? h)}
         seller={storeDisplayName(p.store)}
       />
       <ProductReviews productId={p.id} slug={p.slug} routePath={routePath} store={{ ...p.store, status: p.store_status }} />
       <ProductQuestions productId={p.id} slug={p.slug} routePath={routePath} seller={storeDisplayName(p.store)} store={{ ...p.store, status: p.store_status }} />
-      {p.related.slice(0, 6).some(item => relatedMetadata[item.id]) && (
-        <section className="catalog-section">
+      {p.related.length > 0 && (
+        <section className="catalog-section product-suggestions" aria-labelledby="more-products">
           <div className="section-heading">
-            <h2>También te puede interesar</h2>
+            <h2 id="more-products">{bySeller ? 'Más de ' + storeDisplayName(p.store)
+              : p.category_name ? 'Más en ' + p.category_name : 'Otros productos'}</h2>
+            <Link prefetch={false} href={bySeller ? publicStorePath(p.store)
+              : p.category_slug ? '/buscar?category=' + encodeURIComponent(p.category_slug) : '/buscar'}>
+              {bySeller ? 'Ver tienda' : p.category_slug ? 'Ver categoría' : 'Ver catálogo'} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-          <ProductGrid products={p.related.slice(0, 6)} metadata={relatedMetadata} />
+          <ProductGrid products={p.related} metadata={relatedMetadata} eager={false} />
         </section>
       )}
     </div>
