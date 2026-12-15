@@ -37,6 +37,7 @@ basePorts['./store-badge'] = load('apps/storefront/src/components/store-badge.ts
 const offers = load('apps/storefront/src/components/offer.tsx', basePorts);
 const quantities = load('apps/storefront/src/components/quantity-control.tsx', basePorts);
 const detailPorts = {
+ './gallery-viewer': { EnlargePhoto: () => null, GalleryViewer: () => null },
  './link-progress': { LinkProgress: () => null },
  ...basePorts,
  'next/navigation': { useSearchParams: () => null, useRouter: () => ({ push() {} }) },

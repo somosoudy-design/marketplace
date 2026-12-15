@@ -36,6 +36,7 @@ function harness(initial = {}) {
     },
   };
   const hooks = {
+    useRef: value => hooks.useState({ current: value })[0],
     useState: (value) => {
       const instance = current,
         index = instance.cursor++;
@@ -222,6 +223,21 @@ test('failure that started while offline retries on first online event', () => {
   h.fail();
   h.event('online', true);
   assert(h.find('img'));
+});
+
+test('switching slides leaves loaded photos intact and retries only a previously failed slide', () => {
+  const h = harness({ active: true });
+  h.fail();
+  h.render({ active: true });
+  assert.equal(h.find('img'), null);
+  h.render({ active: false });
+  assert.equal(h.find('img'), null);
+  h.render({ active: true });
+  assert.ok(h.find('img'));
+  h.fail();
+  h.render({ active: true });
+  assert.equal(h.find('img'), null);
+  assert.equal(h.count('online'), 1);
 });
 
 test('returning to a previously failed gallery image starts a fresh attempt', () => {

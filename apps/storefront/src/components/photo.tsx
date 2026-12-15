@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { imageUrl } from '@/lib/photos';
 import { publicImageUrl } from '@kora/api';
@@ -11,6 +11,7 @@ export function ProductPhoto({
   title,
   variant,
   priority = false,
+  active = false,
   exact = false,
   alphaMask,
 }: {
@@ -20,6 +21,8 @@ export function ProductPhoto({
   title: string;
   variant?: string;
   priority?: boolean;
+  /** A failed slide may retry once when the shopper returns to it. */
+  active?: boolean;
   exact?: boolean;
   /** Navigation-only alpha matte; the original image RGB/source remain unchanged. */
   alphaMask?: string;
@@ -27,16 +30,26 @@ export function ProductPhoto({
   const src = exact ? publicImageUrl(env.url, 'catalog', path) : imageUrl(id, path, demo, variant);
   // A different product/variant/photo is a new load attempt, including A → B → A.
   return <PhotoContent key={JSON.stringify([id, path, variant, exact, src])}
-    src={src} title={title} priority={priority} alphaMask={alphaMask} />;
+    src={src} title={title} priority={priority} alphaMask={alphaMask} active={active} />;
 }
 
-function PhotoContent({ src, title, priority, alphaMask }: {
+function PhotoContent({ src, title, priority, alphaMask, active }: {
   src: string | null;
   title: string;
   priority: boolean;
+  active: boolean;
   alphaMask?: string;
 }) {
   const [failed, setFailed] = useState<{ offline: boolean } | null>(null);
+  const previouslyActive = useRef(active);
+  useEffect(() => {
+    const reopened = active && !previouslyActive.current;
+    previouslyActive.current = active;
+    if (!reopened || !failed || !src) return;
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) setFailed(null); });
+    return () => { mounted = false; };
+  }, [active, failed, src]);
   // Only a genuine reconnection retries a failed source. Repeated online events
   // or a permanent 404 must not create a request loop or change its identity.
   useEffect(() => {

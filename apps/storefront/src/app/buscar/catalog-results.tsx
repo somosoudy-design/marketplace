@@ -11,6 +11,7 @@ import { ProductGrid } from '@/components/product-card';
 import { Failure, Empty } from '@/components/states';
 import { SearchFilters } from '@/components/search-filters';
 import { SearchSortControl } from '@/components/search-sort';
+import { SearchRetry } from '@/components/search-retry';
 const sorts = {
   relevance: 'Relevancia',
   newest: 'Más recientes',
@@ -275,12 +276,11 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
                 href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? filteredUrl(['availability', 'min', 'max']) : widenCategory ? filteredUrl(['category']) : filteredUrl(['q', 'category'])}
                 action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? removeRestrictions : widenCategory ? 'Buscar en todas las categorías' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
               >
-                {!storeEmpty && page === 1 && <form action={routePath} className="empty-search">
+                {!storeEmpty && page === 1 && <SearchRetry action={routePath} query={q}
+                  label={emptyCategory ? 'Buscar en todo el catálogo' : 'Editar búsqueda'}>
                   {Object.entries({ store: profile ? undefined : store, category: emptyCategory ? undefined : category, collection, availability, min: single(s.min), max: single(s.max), sort: sort === 'relevance' ? undefined : sort })
                     .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-                  <label htmlFor="empty-search-query">{emptyCategory ? 'Buscar en todo el catálogo' : 'Editar búsqueda'}</label>
-                  <div><input id="empty-search-query" type="search" name="q" defaultValue={q} enterKeyHint="search" placeholder="Busca otro producto" /><button type="submit" className="button">Buscar</button></div>
-                </form>}
+                </SearchRetry>}
               </Empty>
             </div>
           )}

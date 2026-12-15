@@ -19,6 +19,7 @@ import {
   withPlan,
 } from '@kora/core';
 import { ProductPhoto } from './photo';
+import { EnlargePhoto, GalleryViewer } from './gallery-viewer';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { CatalogPrice } from './catalog-price';
 import { ColorDot } from './color-dot';
@@ -76,6 +77,17 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   const setImageIndex = (index: number) => setViewedPhoto(previous =>
     previous.variant === selected && previous.index === index ? previous : { variant: selected, index });
   const galleryTrack = useRef<HTMLDivElement>(null);
+  const [viewer, setViewer] = useState<{ variant: string; index: number } | null>(null);
+  function leaveViewer(index: number) {
+    setViewer(null);
+    setImageIndex(index);
+    const row = galleryTrack.current;
+    if (!row) return;
+    if (row.scrollWidth > row.clientWidth) row.scrollLeft = row.clientWidth * index;
+    requestAnimationFrame(() => {
+      if (row.isConnected) row.children[index]?.querySelector<HTMLButtonElement>('.gallery-open')?.focus({ preventScroll: true });
+    });
+  }
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 760px)');
     const alignGallery = () => {
@@ -258,11 +270,25 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
               {gallery.length ? gallery.map((i, index) => (
                 <div className="product-gallery-slide" key={`${i.path}:${index}`}
                   data-current={activeImage === index || undefined} aria-hidden={activeImage !== index || undefined}>
-                  {/* Reopening a photo permits a fresh load after a temporary image error. */}
-                  <ProductPhoto key={activeImage === index ? 'viewed' : 'preview'} id={p.id} path={i.path}
+                  <ProductPhoto id={p.id} path={i.path} active={activeImage === index}
                     demo={p.is_demo} title={i.alt || p.title} priority={index === 0} exact />
+                  <EnlargePhoto index={index} active={activeImage === index}
+                    onOpen={() => setViewer({ index, variant: selected })} />
                 </div>
-              )) : <div className="product-gallery-slide" data-current><ProductPhoto id={p.id} path={null} demo={p.is_demo} title={p.title} exact /></div>}
+              )) : <div className="product-gallery-slide" data-current>
+                <div className="gallery-empty">
+                  <span className="gallery-empty-icon" aria-hidden="true"><ShoppingBag size={27} /></span>
+                  <div role="status">
+                    {optionName && !isRedundantSingleOption(variants, variant?.id) && <strong>{optionName}</strong>}
+                    <p>{!variant?.active && variants.length ? 'Elige una opción para ver sus fotos.' : 'Aún no hay fotos de esta opción.'}</p>
+                  </div>
+                  {variants.length > 0 && (variants.length > 1 || !variant?.active) && (
+                    <button className="gallery-choices" type="button" onClick={focusVariant}>
+                      Ver opciones <ArrowRight size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>}
             </div>
             {gallery.length > 1 && (
               <div className="product-gallery-pagination" role="group" aria-label="Elegir fotografía">
@@ -271,19 +297,22 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     aria-current={activeImage === index || undefined}
                     onClick={() => {
                       const track = galleryTrack.current;
-                      if (track) track.scrollLeft = track.clientWidth * index;
+                      if (track) track.scrollTo({ left: track.clientWidth * index,
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
                     }} />
                 ))}
                 <span className="sr-only" role="status">Imagen {activeImage + 1} de {gallery.length}</span>
               </div>
             )}
           </div>
+          {viewer && viewer.variant === selected && gallery[viewer.index] && (
+            <GalleryViewer photos={gallery} initial={viewer.index} title={p.title} id={p.id} demo={p.is_demo} onClose={leaveViewer} />
+          )}
           {choicePhotoNotice && (
             <p className="muted" data-testid="product-photo-notice">
               {choicePhotoNotice}
             </p>
           )}
-          {gallery.length === 0 && <p className="muted">Aún no hay fotos de esta opción.</p>}
           {gallery.length > 1 && (
             <div className="thumbnails" role="group" aria-label="Elegir fotografía">
               {gallery.map((i, index) => (

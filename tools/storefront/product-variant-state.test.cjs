@@ -42,7 +42,7 @@ const ports = {
   'lucide-react': { Star: () => null, MessageCircle: () => null, ShoppingBag: () => null, ArrowRight: () => null, Check: () => null, Store: () => null, CircleHelp: () => null, Package: () => null, Undo2: () => null, Minus: () => null, Plus: () => null },
   '@kora/core': core,
   './photo': { ProductPhoto: () => null },
-  './color-dot': { ColorDot: () => null },
+  '@kora/design-tokens': { palette: { ink: { 0: '#fff', 500: '#999', 900: '#111' }, violet: { 400: '#964' } } },
   './favorite': { Favorite: () => null },
   './product-share': { ProductShare: () => null },
   './product-reviews': { ProductReviews: () => null }, './product-questions': { ProductQuestions: () => null }, './product-questions.css': {},
@@ -60,6 +60,9 @@ const ports = {
   '@/lib/guest-hooks': { useGuestCartState: () => ({ ready: true }) },
   '@/lib/guest-errors': {},
 };
+ports['lucide-react'].Maximize2 = () => null;
+ports['./color-dot'] = real('apps/storefront/src/components/color-dot.tsx', ports);
+ports['./gallery-viewer'] = real('apps/storefront/src/components/gallery-viewer.tsx', ports);
 ports['./offer'] = real('apps/storefront/src/components/offer.tsx', ports);
 ports['./quantity-control'] = real('apps/storefront/src/components/quantity-control.tsx', ports);
 const m = { exports: {} };
@@ -198,6 +201,16 @@ test('multiple or unselected variants are never treated as redundant', () => {
   assert.equal(selection.isRedundantSingleOption([generic], undefined), false);
 });
 
+test('color options preserve their labels and only exact colors get a visible swatch', () => {
+  for (const [label, fill] of [['Borgoña', '#802441'], ['Azul', '#2c60bc'], ['Blanco', '#fff'], ['Azul / gris', null], ['Edición 64 GB', null]]) {
+    const html = render(2, 'available', true, undefined, { title: label, options: { Color: label } });
+    assert.equal(html.includes('data-testid="color-swatch"'), !!fill);
+    if (fill) assert.ok(html.includes('background-color:' + fill));
+    assert.ok(html.includes('aria-label="Color ' + label + '"'));
+    assert.doesNotMatch(html, /background-color:transparent/);
+  }
+});
+
 test('gallery shows page controls only when the selected variant has multiple photographs', () => {
   for (const count of [0, 1, 3]) {
     const images = Array.from({ length: count }, (_, index) => ({
@@ -205,6 +218,15 @@ test('gallery shows page controls only when the selected variant has multiple ph
     }));
     const html = render(2, 'available', true, undefined, { media_classified: true, images });
     assert.equal(html.includes('Aún no hay fotos de esta opción.'), count === 0);
+    assert.equal(html.includes('class="gallery-empty"'), count === 0);
+    assert.equal((html.match(/aria-label="Ampliar imagen /g) ?? []).length, count);
+    assert.equal((html.match(/aria-label="Ampliar imagen 1" tabindex="0" aria-haspopup="dialog"/gi) ?? []).length, Math.min(1, count));
+    assert.equal((html.match(/tabindex="-1" aria-haspopup="dialog"/gi) ?? []).length, Math.max(0, count - 1));
+    assert.doesNotMatch(html, /class="gallery-viewer"/);
+    if (!count) {
+      assert.equal(html.split('Aún no hay fotos de esta opción.').length, 2);
+      assert.doesNotMatch(html, /class="gallery-choices"|Imagen no disponible/);
+    }
     assert.equal(html.includes('class="product-gallery-pagination"'), count > 1);
     assert.equal((html.match(/class="product-gallery-slide"/g) ?? []).length, Math.max(1, count));
     if (count > 1) {

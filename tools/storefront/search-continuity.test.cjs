@@ -110,6 +110,7 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@/components/states': { Empty, Failure: () => null },
   '@/components/search-filters': actualFilters,
   '@/components/search-sort': actualSort,
+  '@/components/search-retry': load('components/search-retry.tsx', { '@/lib/catalog-navigation': nav }),
   '@/lib/catalog-taxonomy': taxonomy,
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
   '@/components/store-profile': { StoreProfile: ({ store }) => React.createElement('h1', null, store.name) },
@@ -125,6 +126,18 @@ test('a direct link to an empty category offers a fresh search beyond that categ
     assert.match(form, /Buscar en todo el catálogo/);
     assert.doesNotMatch(form, /name="category"|name="sort"/);
   } finally { categoryRows = []; }
+});
+test('retry search keeps a native form, shares in-app navigation and announces pending results', async () => {
+  function submit() {}
+  const { SearchRetry } = load('components/search-retry.tsx', { '@/lib/catalog-navigation': { useCatalogSubmit: () => ({ pending: true, submit }) } });
+  const form = SearchRetry({ query: 'café', action: '/tienda/mayami', label: 'Editar búsqueda' });
+  assert.equal(form.props.action, '/tienda/mayami');
+  assert.equal(form.props.onSubmit, submit);
+  const html = renderToStaticMarkup(form);
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /name="q"[^>]*value="café"/);
+  assert.match(html, /disabled="">Buscando…/);
+  assert.match(html, /role="status">Buscando productos…/);
 });
 test('empty first page offers catalog reset', async () => {
   const html = await markup({ q: 'nada' });

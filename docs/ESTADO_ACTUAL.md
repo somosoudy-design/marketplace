@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Fotos ampliables, colores y búsqueda sin perder la página
+
+La versión 307505b con la capa gratuita optimizada está en mayami.app, Worker 636732cd. Inicio, Audio, UGREEN, Carrito, Cuenta, tasa, sugerencias y el mapa de 173 direcciones pasaron la comprobación espaciada. Se preservó el trabajo comercial independiente de la Mac fuera de Git. El siguiente bloque permite ampliar y recorrer fotos con control de zoom, gestos y teclado, conserva la foto al cerrar y evita remontarla al deslizar. Respeta la variante sin fotografía y evita confundir acabados sin muestra con blanco. Reintentar una búsqueda mantiene la página y los filtros. Verificación en Windows con 264 pruebas, tipos, lint, compilación, controles de catálogo y de publicación, 14 vistas estáticas y 3 pruebas del verificador del mapa. Aún falta probar la nueva galería en navegadores y publicarla tras los controles en Mac.
+
 ## 14 diciembre 2026 · Corrige lecturas de Workers y simplifica el acceso a categorías y filtros
 
 La fecha de compatibilidad del Worker necesita redirect manual con control de respuesta para no seguir redirecciones ni provocar el rechazo inmediato de fetch. Sugerencias con acceso a una categoría pública coincidente a partir de la misma lectura. Audio deja de contar su encabezado como filtro y Disponible se quita junto al título sin una segunda fila. Revisión repetible con node tools/storefront/check-public-seo.mjs tras publicar, con --all para recorrer el mapa completo de forma serial y detenerse ante saturación. Windows pasó 261 pruebas, tipos, lint, build, release, comercial, 14 páginas estáticas y tres pruebas del verificador público. Pendiente verificar la candidata final en el runtime de Workers con el parche de ofertas y observar uso real antes de enviar el mapa.

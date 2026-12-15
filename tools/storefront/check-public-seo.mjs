@@ -1,5 +1,5 @@
 // Public storefront only. No credentials, redirects, arbitrary origins or query generation.
-// node tools/storefront/check-public-seo.mjs [--all] [--json]
+// node tools/storefront/check-public-seo.mjs [--all] [--json] [--progress]
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -89,7 +89,7 @@ async function get(href) {
   }
   return { html, status: response.status, robots: response.headers.get('x-robots-tag') || '' };
 }
-export async function checkCatalog({ all = false, read = get, wait = () => pause(4000) } = {}) {
+export async function checkCatalog({ all = false, read = get, wait = () => pause(4000), onPage } = {}) {
   const robots = await read(site + '/robots.txt');
   assert.equal(robots.status, 200);
   assert(robots.html.split(/\r?\n/).some(line => line.trim() === 'Sitemap: ' + site + '/sitemap.xml'), 'Missing sitemap declaration');
@@ -111,6 +111,7 @@ export async function checkCatalog({ all = false, read = get, wait = () => pause
     if (item.title && seen.has(item.title)) item.warnings.push('duplicate-title:' + seen.get(item.title));
     seen.set(item.title, url);
     rows.push(item);
+    onPage?.(item, rows.length, checked.length);
   }
   const summary = { urls: urls.length, products: products.length, stores: stores.length, categories: categories.length,
     checked: rows.length, errors: rows.filter(r => r.errors.length).length, warnings: rows.filter(r => r.warnings.length).length,
@@ -120,7 +121,12 @@ export async function checkCatalog({ all = false, read = get, wait = () => pause
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const report = await checkCatalog({ all: process.argv.includes('--all') });
+  const report = await checkCatalog({
+    all: process.argv.includes('--all'),
+    onPage: process.argv.includes('--progress')
+      ? (row, index, total) => console.error(JSON.stringify({ index, total, ...row }))
+      : undefined,
+  });
   if (process.argv.includes('--json')) console.log(JSON.stringify(report));
   else {
     console.log(report.summary);

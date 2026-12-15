@@ -39,6 +39,9 @@ test('the complete traversal is serial and stops on a resource error', async () 
     if (url.endsWith('/buscar')) throw new Error('1102');
     return { status: 200, html: document(url) };
   };
-  await assert.rejects(checkCatalog({ all: true, read, wait: async () => {} }), /1102/);
+  const done = [];
+  await assert.rejects(checkCatalog({ all: true, read, wait: async () => {},
+    onPage: (row, index, total) => done.push([row.url, index, total]) }), /1102/);
+  assert.deepEqual(done, [['https://mayami.app/', 1, urls.length]]);
   assert.equal(calls, 4);
 });
