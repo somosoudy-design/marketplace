@@ -34,6 +34,7 @@ const basePorts = {
  'react/jsx-runtime': req('react/jsx-runtime'), react: React, '@kora/core': core, 'next/link': { default: Link }, 'lucide-react': icons };
 basePorts['./store-seal'] = load('apps/storefront/src/components/store-seal.tsx', basePorts);
 basePorts['./store-badge'] = load('apps/storefront/src/components/store-badge.tsx', { ...basePorts, './store-badge.css': {} });
+basePorts['@/lib/dispatch'] = load('apps/storefront/src/lib/dispatch.ts', basePorts);
 const offers = load('apps/storefront/src/components/offer.tsx', basePorts);
 const quantities = load('apps/storefront/src/components/quantity-control.tsx', basePorts);
 const detailPorts = {
@@ -71,20 +72,31 @@ test('published content preserves attribution and escapes seller HTML', () => {
  const html=render(React.createElement(offers.ProductContent,{seller:'Mayami',description:'Qué incluye la caja\n• Trípode con pinza\n<script>bad()</script>\nEntrega estimada: 15 a 23 días.'}));
  assert.match(html,/Información publicada por Mayami/); assert.match(html,/Trípode con pinza/); assert.match(html,/15 a 23 días/); assert.match(html,/&lt;script&gt;bad\(\)&lt;\/script&gt;/); assert.doesNotMatch(html,/<script>/);
 });
+test('preparation labels never promise delivery or show a zero-day range', () => {
+  const { storefrontDispatch } = basePorts['@/lib/dispatch'];
+  assert.equal(storefrontDispatch('available', 0, 0), 'Preparación estimada para el mismo día');
+  assert.equal(storefrontDispatch('available', 0, 1), 'Preparación estimada de hasta 1 día');
+  assert.equal(storefrontDispatch('available', 1, 1), 'Preparación estimada de 1 día');
+  assert.equal(storefrontDispatch('on_order', 5, 10), 'Preparación estimada de 5 a 10 días');
+  for (const pair of [[1,0],[-1,2],[NaN,3],[2,2.5],[null,1]]) assert.equal(storefrontDispatch('available', ...pair), null);
+  for (const type of ['in_transit', 'reservable', 'unavailable']) {
+    assert.equal(storefrontDispatch(type, 0, 1), core.describeDispatchStage(type, 0, 1));
+  }
+});
 test('dispatch component is absent for unavailable or incomplete estimates', () => {
  assert.equal(render(React.createElement(offers.DeliveryStage,{availability:'unavailable',minimum:5,maximum:10})), '');
  assert.equal(render(React.createElement(offers.DeliveryStage,{availability:'on_order',minimum:5})), '');
 });
 test('detail preserves USD, modality, seller source and technical variant identity', () => {
  const html=render(React.createElement(ProductDetail,productProps()));
- assert.match(html,/\$38,60 USD/); assert.match(html,/Por encargo/); assert.match(html,/Listo para despacho en 5–10 días/); assert.match(html,/Entrega estimada: 15 a 23 días/);
+ assert.match(html,/\$38,60 USD/); assert.match(html,/Por encargo/); assert.match(html,/Preparación estimada de 5 a 10 días/); assert.match(html,/Entrega estimada: 15 a 23 días/);
  assert.doesNotMatch(html,/data-shared-variant=/); assert.doesNotMatch(html,/>Única</); assert.doesNotMatch(html,/Condición: Nuevo/);
 });
 test('unavailable product with positive variant stock keeps purchase disabled', () => {
  const html=render(React.createElement(ProductDetail,productProps({availability:'unavailable',stock:1})));
  assert.match(html,/aria-label="Aumentar cantidad de Producto real" disabled=""/);
  assert.match(html,/class="button"[^>]*disabled=""[^>]*>No disponible<\/button>/);
- assert.doesNotMatch(html,/Listo para despacho/);
+ assert.doesNotMatch(html,/Listo para despacho|Preparación estimada/);
 });
 test('an invalid requested variant cannot display a purchasable status', () => {
  const html=render(React.createElement(ProductDetail,productProps({variantId:'retirada'})));
@@ -107,7 +119,7 @@ test('the quantity component allows reducing an excess and prevents increases', 
 
 test('current unknown condition takes precedence over a saved condition in guest cart', () => {
   const { guestCartView } = load('apps/storefront/src/lib/guest-cart-view.ts', {
-    '@kora/core': core, './catalog-selection': selection,
+    '@kora/core': core, '@/lib/dispatch': basePorts['@/lib/dispatch'], './catalog-selection': selection,
   });
   const props = productProps();
   const product = { ...props.product, catalog_metadata: props.metadata };
@@ -120,7 +132,7 @@ test('current unknown condition takes precedence over a saved condition in guest
 
 test('guest quantity limits preserve zero stock without inventing an available unit', () => {
   const { guestCartView } = load('apps/storefront/src/lib/guest-cart-view.ts', {
-    '@kora/core': core, './catalog-selection': selection,
+    '@kora/core': core, '@/lib/dispatch': basePorts['@/lib/dispatch'], './catalog-selection': selection,
   });
   const props = productProps({ stock: 0 });
   const product = { ...props.product, catalog_metadata: props.metadata };

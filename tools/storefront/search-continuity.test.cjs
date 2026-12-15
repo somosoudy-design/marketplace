@@ -644,3 +644,50 @@ test('the guest action on registration and login returns to the intended public 
     assert.ok(html.includes('href="' + href + '"') && html.includes(title), html);
   }
 });
+
+const supportPorts = {
+  react: React, 'next/link': { default: Link }, 'next/navigation': { useSearchParams: () => new URLSearchParams() },
+  'lucide-react': req('lucide-react'),
+  '../../../../config/brand-presentation': { brand: { supportEmail: 'soporte@mayami.app' }, publicBrandLink: path => 'https://mayami.app' + path },
+};
+test('contextual help only includes the exact public product and variant in an editable mail draft', () => {
+  const { SupportOptions } = load('components/support-intro.tsx', supportPorts);
+  const product = '/p/i/jOAciyMrS7qg_5THObTTvA?v=8qzQhR3gR-qKB1QIvI4nqA';
+  const html = from => renderToStaticMarkup(React.createElement(SupportOptions, { from }));
+  const mail = page => new URL(page.match(/href="(mailto:[^"]+)"/)[1].replaceAll('&amp;', '&'));
+  const detail = html(product);
+  assert.match(detail, /Volver al producto/);
+  assert.ok(detail.includes('href="' + product + '"'));
+  assert.equal(mail(detail).pathname, 'soporte@mayami.app');
+  assert.ok(mail(detail).searchParams.get('body').includes('https://mayami.app' + product));
+  assert.match(detail, /Copiar correo de soporte/);
+  for (const path of ['/carrito', '/pedidos']) {
+    assert.ok(html(path).includes('href="' + path + '"'));
+    assert.equal(mail(html(path)).search, '');
+  }
+  for (const invalid of [null, '//example.org', product + '&otro=1', product + '#fragment',
+    '/pedidos/1234', '/carrito?plan=cuotas', '/p/i/retirado', product + '\r\ncc:otro@example.org']) {
+    const page = html(invalid);
+    assert.match(page, /href="\/"[^>]*>[\s\S]*Volver a MAYAMI/);
+    assert.equal(mail(page).search, '');
+    assert.doesNotMatch(page, /example\.org|1234|plan=cuotas/);
+  }
+});
+test('support actions are server rendered once before the instructions and retain published policy links', () => {
+  const { SupportIntro } = load('components/support-intro.tsx', supportPorts);
+  const policy = require('../../apps/storefront/src/data/policies.json');
+  const { InformationPage } = load('components/information-page.tsx', { ...supportPorts, '@/data/policies.json': { default: policy } });
+  for (const slug of ['contacto', 'devoluciones']) {
+    const html = renderToStaticMarkup(React.createElement(InformationPage, { slug, Intro: SupportIntro }));
+    const instructions = html.indexOf('<section');
+    assert.equal(html.split('<h1>').length, 2);
+    for (const href of ['mailto:soporte@mayami.app', '/pedidos']) {
+      const link = 'href="' + href + '"';
+      assert.equal(html.split(link).length, 2);
+      assert.ok(html.indexOf(link) < instructions);
+    }
+    for (const section of policy.pages.find(p => p.slug === slug).sections) {
+      for (const link of section.links ?? []) assert.ok(html.includes('href="' + link.href + '"'));
+    }
+  }
+});

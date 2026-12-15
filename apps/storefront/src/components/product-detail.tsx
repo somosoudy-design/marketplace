@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShoppingBag, ArrowRight, Check, Star, MessageCircle } from 'lucide-react';
 import type { CatalogMetadata, ProductDetail as Product } from '@kora/api';
 import {
-  describeDispatchStage,
   presentAvailability,
   photoChoiceNotice,
   resolveProductSelection,
@@ -37,7 +36,8 @@ import { isRedundantSingleOption, reviewedSelectionInput } from '@/lib/catalog-s
 import { addReviewedCart } from '@/lib/cart-intents';
 import { guestCart } from '@/lib/guest-storage';
 import { useGuestCartState } from '@/lib/guest-hooks';
-import { requestedProductVariant } from '@/lib/product-link';
+import { storefrontDispatch } from '@/lib/dispatch';
+import { productSharePath, requestedProductVariant } from '@/lib/product-link';
 import { publicRating } from '@/lib/catalog-copy';
 import { guestError } from '@/lib/guest-errors';
 type DetailProps = {
@@ -241,7 +241,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
       },
     );
   };
-  const stage = canBuy ? describeDispatchStage(p.availability, p.lead_min_days, p.lead_max_days) : null;
+  const stage = canBuy ? storefrontDispatch(p.availability, p.lead_min_days, p.lead_max_days) : null;
   const status = <OfferStatus availability={p.availability} stock={variant?.stock}
     issue={variant?.active ? undefined : 'unavailable'} />;
   return (
@@ -469,12 +469,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     <>
                       <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
                       <p className="dispatch-explanation">
-                        {p.availability === 'reservable'
-                          ? 'El plazo corresponde al próximo lote.'
-                          : p.availability === 'in_transit'
-                            ? 'El plazo indica cuándo estará disponible.'
-                            : 'Este plazo no incluye el transporte.'}{' '}
-                        Al elegir tu dirección verás el envío y la llegada estimada.
+                        Elige tu dirección al comprar para ver el costo de envío y la fecha estimada de entrega.
                       </p>
                     </>
                   )}
@@ -568,7 +563,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </div>
               </div>
             </div>
-            <PurchaseHelp />
+            <PurchaseHelp from={productSharePath(p.slug, variant?.id, p.id)} />
           </div>
         </section>
       </div>

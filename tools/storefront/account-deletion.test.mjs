@@ -26,7 +26,13 @@ test('preserves unrelated legal text and dates while adding the deletion contact
 for (const slug of ['privacidad', 'eliminar-cuenta']) test(`${slug} is server-rendered with current scope and no guaranteed automatic expiry`, () => {
   const rendered = html(slug);
   assert.match(rendered, /<h1>/);
-  assert.match(rendered, /8 de noviembre de 2026/);
+  // Privacy was revised separately when Google access shipped. The deletion guide kept its own date.
+  if (slug === 'privacidad') {
+    assert.match(rendered, /17 de noviembre de 2026/);
+    assert.match(rendered, /Si eliges continuar con Google/);
+  } else {
+    assert.match(rendered, /8 de noviembre de 2026/);
+  }
   assert.match(rendered, /soporte@mayami\.app/);
   assert.match(rendered, /90 días no son hoy un máximo de conservación garantizado/);
   assert.match(rendered, /todavía no se realiza de forma automática/);

@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2, ArrowRight, ShoppingBag, Heart } from 'lucide-react';
 import type { CartLine } from '@kora/api';
-import { D, describeDispatchStage, variantDisplayTitle, productConditionLabel, chooseOfferedPlan, paymentPlanTitle, paymentPlanDescription, planFromSearch, withPlan } from '@kora/core';
+import { storefrontDispatch } from '@/lib/dispatch';
+import { D, variantDisplayTitle, productConditionLabel, chooseOfferedPlan, paymentPlanTitle, paymentPlanDescription, planFromSearch, withPlan } from '@kora/core';
 import { useAccount } from '@/lib/providers';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
@@ -93,7 +94,7 @@ function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchS
     update.mutate(quantity, { onSettled: () => { writing.current = false; } });
   };
   const currentProduct = matchingCartProduct(product.data, line.product_id, line.availability) ? product.data : null;
-  const stage = priceKnown && !line.issue ? dispatchStage ?? (currentProduct ? describeDispatchStage(line.availability, currentProduct.lead_min_days, currentProduct.lead_max_days) : null) : null;
+  const stage = priceKnown && !line.issue ? dispatchStage ?? (currentProduct ? storefrontDispatch(line.availability, currentProduct.lead_min_days, currentProduct.lead_max_days) : null) : null;
   const limitId = `cart-limit-${line.variant_id}`;
   const currentStock = stock === undefined ? currentProduct?.variants.find(variant => variant.id === line.variant_id)?.stock : stock;
   const limit = priceKnown && !line.issue ? quantityLimitLabel(line.max_quantity, currentStock, maxPerOrder ?? currentProduct?.max_per_order) : null;
@@ -277,7 +278,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
               Seguir explorando <ArrowRight size={16} />
             </Link>
           </div>
-          <PurchaseHelp />
+          <PurchaseHelp from="/carrito" />
         </aside>
       </div>
     </div>
@@ -333,7 +334,7 @@ function GuestCart({ preference }: { preference?: string } = {}) {
             : <Link prefetch={false} className="button" data-testid="cart-checkout" href={authHref('/cuenta', withPlan('/checkout', preference))} aria-disabled={false} onClick={guardCheckout} onAuxClick={guardCheckout} onContextMenu={guardCheckout}>Continuar con la compra</Link>}
           <Link prefetch={false} className="text-link" href="/buscar">Seguir explorando <ArrowRight size={16} /></Link>
         </div>
-        <PurchaseHelp />
+        <PurchaseHelp from="/carrito" />
       </aside>
     </div>
   </div>;

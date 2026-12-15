@@ -64,6 +64,7 @@ const ports = {
 ports['lucide-react'].Maximize2 = () => null;
 ports['./color-dot'] = real('apps/storefront/src/components/color-dot.tsx', ports);
 ports['./gallery-viewer'] = real('apps/storefront/src/components/gallery-viewer.tsx', ports);
+ports['@/lib/dispatch'] = real('apps/storefront/src/lib/dispatch.ts', ports);
 ports['./offer'] = real('apps/storefront/src/components/offer.tsx', ports);
 ports['./quantity-control'] = real('apps/storefront/src/components/quantity-control.tsx', ports);
 const m = { exports: {} };

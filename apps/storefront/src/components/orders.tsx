@@ -266,7 +266,7 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
           <button className="text-button" disabled={order.isFetching} onClick={() => order.refetch()}>
             Actualizar estado
           </button>
-        <PurchaseHelp />
+        <PurchaseHelp from="/pedidos" />
 </aside>
       </div>
     </div>

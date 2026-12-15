@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Abrir soporte desde el producto y aclarar el plazo de preparación
+
+Las dos páginas de ayuda muestran al principio las acciones de correo, copiar dirección y consultar pedidos, con enlaces presentes en el HTML estático. La ficha puede incluir en el borrador de correo el enlace público a su variante. Se aceptan solo rutas compactas de producto, carrito y lista de pedidos, sin datos de cuenta ni envío automático. Se preservan los textos y las fechas de políticas. La prueba de privacidad ya comprueba la revisión de Google publicada en 51eb70c. Las estimaciones de preparación en la web se distinguen del traslado. Sin modificar aplicaciones nativas ni plazos comerciales.
+
+En Windows pasaron 278 pruebas, cinco de privacidad y eliminación, tres del auditor público, tipos, lint, compilación, catálogo, integridad y HTML estático de las 14 rutas. Pendiente integrar en la Mac con ofertas y validar antes de publicar.
+
 ## 15 diciembre 2026 · Recuperar búsquedas, abrir favoritos y llegar al resumen sin rodeos
 
 En producción se comprobó el bloque 2b605a9 con la versión 35149eb0. La referencia cambió a no disponible tras la medianoche de Caracas con la versión anterior y la fuente pública indicó stale_or_missing. Se conserva el bloqueo de conversiones sin tasa vigente.

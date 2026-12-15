@@ -1,8 +1,8 @@
+import { storefrontDispatch } from '@/lib/dispatch';
 import { StoreIdentity } from './store-badge';
 import Link from 'next/link';
 import { ArrowRight, CircleHelp, Package, Store, Undo2 } from 'lucide-react';
 import {
-  describeDispatchStage,
   presentOfferAvailability,
   publicStorePath,
   sourceDescriptionSections,
@@ -52,7 +52,7 @@ export function DeliveryStage({
   minimum?: number | null;
   maximum?: number | null;
 }) {
-  const stage = describeDispatchStage(availability, minimum, maximum);
+  const stage = storefrontDispatch(availability, minimum, maximum);
   return stage ? (
     <p className="dispatch-stage">
       <Package size={16} aria-hidden="true" />
@@ -61,14 +61,15 @@ export function DeliveryStage({
   ) : null;
 }
 
-export function PurchaseHelp() {
+export function PurchaseHelp({ from }: { from?: string } = {}) {
+  const context = from ? '?desde=' + encodeURIComponent(from) : '';
   return (
     <nav className="purchase-help" aria-label="Ayuda para tu compra">
-      <Link prefetch={false} href="/devoluciones">
+      <Link prefetch={false} href={'/devoluciones' + context}>
         <Undo2 size={16} aria-hidden="true" />
         Devoluciones y garantías
       </Link>
-      <Link prefetch={false} href="/contacto">
+      <Link prefetch={false} href={'/contacto' + context}>
         <CircleHelp size={16} aria-hidden="true" />
         Ayuda con tu compra
       </Link>

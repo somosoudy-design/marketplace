@@ -134,6 +134,7 @@ const base = {
   '@/components/guest-sync': { PendingCartMerge: () => null },
 };
 base['@/lib/purchase-context'] = load('apps/storefront/src/lib/purchase-context.ts', base);
+base['@/lib/dispatch'] = load('apps/storefront/src/lib/dispatch.ts', base);
 base['./offer'] = base['@/components/offer'] = load('apps/storefront/src/components/offer.tsx', base);
 base['./quantity-control'] = base['@/components/quantity-control'] = load(
   'apps/storefront/src/components/quantity-control.tsx',

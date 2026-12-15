@@ -1,5 +1,6 @@
 import type { CartLine, CatalogMetadata, ProductDetail } from '@kora/api';
-import { D, describeDispatchStage, resolveProductSelection, type GuestLine } from '@kora/core';
+import { storefrontDispatch } from '@/lib/dispatch';
+import { D, resolveProductSelection, type GuestLine } from '@kora/core';
 import { reviewedSelectionInput } from './catalog-selection';
 import type { StoreIdentityData } from './store-presentation';
 export interface GuestCartLine extends CartLine {
@@ -64,7 +65,7 @@ export function guestCartView(
       line_total_usd: D(unit).times(old.quantity).toNumber(),
       issue,
       dispatchStage:
-        p && selected?.canBuy ? describeDispatchStage(p.availability, p.lead_min_days, p.lead_max_days) : null,
+        p && selected?.canBuy ? storefrontDispatch(p.availability, p.lead_min_days, p.lead_max_days) : null,
       maxPerOrder: p?.max_per_order,
       stock: selected?.stock,
       slug: p?.slug ?? null,

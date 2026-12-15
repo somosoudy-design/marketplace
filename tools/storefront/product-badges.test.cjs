@@ -57,6 +57,7 @@ const ports = {
   '@/lib/guest-hooks': { useGuestCartState: () => ({ ready: true }) },
   '@/lib/guest-errors': {},
 };
+ports['@/lib/dispatch'] = real('apps/storefront/src/lib/dispatch.ts', ports);
 ports['./offer'] = real('apps/storefront/src/components/offer.tsx', ports);
 ports['./quantity-control'] = real('apps/storefront/src/components/quantity-control.tsx', ports);
 const m = { exports: {} };
