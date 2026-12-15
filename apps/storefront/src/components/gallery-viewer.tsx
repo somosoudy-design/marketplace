@@ -16,7 +16,7 @@ type ViewerProps = {
 export function EnlargePhoto({ index, active, onOpen }: { index: number; active: boolean; onOpen: () => void }) {
   return <button type="button" className="gallery-open" aria-label={`Ampliar imagen ${index + 1}`}
     tabIndex={active ? 0 : -1} aria-haspopup="dialog" onClick={onOpen}>
-    <span aria-hidden="true"><Maximize2 size={19} /></span>
+    <span aria-hidden="true"><Maximize2 size={17} /><span>Ampliar</span></span>
   </button>;
 }
 

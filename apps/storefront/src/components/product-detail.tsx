@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShoppingBag, ArrowRight, Check, Star, MessageCircle } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Check, Star, MessageCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CatalogMetadata, ProductDetail as Product } from '@kora/api';
 import {
   presentAvailability,
@@ -129,6 +129,16 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   const gallery = !variant ? [] : general ? (metadata.general_images ?? []) : resolved.gallery;
   const activeImage = Math.min(imageIndex, Math.max(0, gallery.length - 1));
   const image = gallery[activeImage]?.path ?? null;
+  function showPhoto(index: number) {
+    if (!gallery[index]) return;
+    const track = galleryTrack.current;
+    if (!track || track.scrollWidth <= track.clientWidth) {
+      setImageIndex(index);
+      return;
+    }
+    track.scrollTo({ left: track.clientWidth * index,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
   const choicePhotoNotice = photoChoiceNotice({
     selectedVariantId: variant?.id,
     variants,
@@ -260,19 +270,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
       </nav>
       <div className="product-detail">
         <section className="product-gallery" aria-label="Fotografías">
-          <div className="product-auxiliary" role="group" aria-label="Acciones del producto">
-            {p.slug && (
-              <ProductShare
-                key={selected}
-                variantId={variants.length > 1 && variant?.active ? variant.id : undefined}
-                slug={p.slug}
-                productId={p.id}
-                title={catalogText(p.title, p.is_demo, p.id) ?? p.title}
-              />
-            )}
-            <Favorite id={p.id} title={p.title} />
-          </div>
-          <div className="product-gallery-stage">
+          <div className="product-gallery-stage" data-many={gallery.length > 4 || undefined}>
             <div className="product-gallery-track" key={selected} ref={galleryTrack}
               onScroll={(event) => {
                 const track = event.currentTarget;
@@ -304,18 +302,46 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
             </div>
             {gallery.length > 1 && (
               <div className="product-gallery-pagination" role="group" aria-label="Elegir fotografía">
-                {gallery.map((i, index) => (
+                {gallery.length > 4 ? <>
+                  <button type="button" aria-label="Imagen anterior" disabled={activeImage === 0}
+                    onClick={() => showPhoto(activeImage - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+                  <span aria-hidden="true">{activeImage + 1} / {gallery.length}</span>
+                  <button type="button" aria-label="Imagen siguiente" disabled={activeImage === gallery.length - 1}
+                    onClick={() => showPhoto(activeImage + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+                </> : gallery.map((i, index) => (
                   <button key={`${i.path}:${index}`} type="button" aria-label={`Ver imagen ${index + 1} de ${gallery.length}`}
-                    aria-current={activeImage === index || undefined}
-                    onClick={() => {
-                      const track = galleryTrack.current;
-                      if (track) track.scrollTo({ left: track.clientWidth * index,
-                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-                    }} />
+                    aria-current={activeImage === index || undefined} onClick={() => showPhoto(index)} />
                 ))}
                 <span className="sr-only" role="status">Imagen {activeImage + 1} de {gallery.length}</span>
               </div>
             )}
+            {gallery.length > 1 && (
+              <div className="thumbnails" role="group" aria-label="Elegir fotografía">
+                {gallery.map((i, index) => (
+                  <button
+                    key={i.path}
+                    type="button"
+                    aria-label={`Ver imagen ${index + 1} de ${gallery.length}`}
+                    aria-pressed={activeImage === index}
+                    onClick={() => setImageIndex(index)}
+                  >
+                    <ProductPhoto id={p.id} path={i.path} demo={p.is_demo} title={i.alt || p.title} exact />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="product-auxiliary" role="group" aria-label="Acciones del producto">
+              {p.slug && (
+                <ProductShare
+                  key={selected}
+                  variantId={variants.length > 1 && variant?.active ? variant.id : undefined}
+                  slug={p.slug}
+                  productId={p.id}
+                  title={catalogText(p.title, p.is_demo, p.id) ?? p.title}
+                />
+              )}
+              <Favorite id={p.id} title={p.title} />
+            </div>
           </div>
           {viewer && viewer.variant === selected && gallery[viewer.index] && (
             <GalleryViewer photos={gallery} initial={viewer.index} title={p.title} id={p.id} demo={p.is_demo} onClose={leaveViewer} />
@@ -324,21 +350,6 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
             <p className="muted" data-testid="product-photo-notice">
               {choicePhotoNotice}
             </p>
-          )}
-          {gallery.length > 1 && (
-            <div className="thumbnails" role="group" aria-label="Elegir fotografía">
-              {gallery.map((i, index) => (
-                <button
-                  key={i.path}
-                  type="button"
-                  aria-label={`Ver imagen ${index + 1} de ${gallery.length}`}
-                  aria-pressed={activeImage === index}
-                  onClick={() => setImageIndex(index)}
-                >
-                  <ProductPhoto id={p.id} path={i.path} demo={p.is_demo} title={i.alt || p.title} exact />
-                </button>
-              ))}
-            </div>
           )}
           {reference && (
             <details className="image-credits">

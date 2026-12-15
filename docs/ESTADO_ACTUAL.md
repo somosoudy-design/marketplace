@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Dejar la foto completa y reunir los controles de la galería
+
+Los botones de compartir y guardar cubrían el número del tono en la foto de Salomé. Ahora comparten una franja bajo la foto con Ampliar y los indicadores, que pasan a contador y flechas en galerías largas hasta tablet. En escritorio se conservan las miniaturas. Se mantiene la ampliación tocando la foto, el movimiento reducido y el foco al cerrar. Cuando una opción carece de foto, se aprovecha el espacio para el nombre y las opciones de compra.
+
+La vista local de componentes se revisó con cero, una, tres y ocho imágenes entre 320 y 1366 px. En 320 × 568 el estado vacío recupera 108 px y se ve el título completo del ejemplo. Pasaron 285 pruebas de tienda, tipos, lint, compilación, catálogo, integridad y 14 páginas estáticas. Queda probar interacciones del bloque con ofertas en Chromium y WebKit y confirmar Salomé en producción.
+
 ## 15 diciembre 2026 · Mantener el precio anterior de la misma opción al abrir un producto
 
 Se comprobó la versión 1b691e7 en producción, Worker d942c171. La referencia vigente de Bs volvió a las 00:30 de Caracas, verificada también en el carrito. El precio previo de Mandarín Sky se perdía en la ficha porque solo lo tiene la publicación. Tarjeta, ficha y barra de compra ahora comparan únicamente la variante seleccionada, con el precio de la publicación como respaldo solo para una opción única cuyo importe coincida. Sin cambiar el precio final, descuento ni cobros. El retorno de acceso tiene una flecha coherente con la dirección y conserva las búsquedas.

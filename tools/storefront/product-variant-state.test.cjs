@@ -61,6 +61,8 @@ const ports = {
   '@/lib/guest-hooks': { useGuestCartState: () => ({ ready: true }) },
   '@/lib/guest-errors': {},
 };
+ports['lucide-react'].ChevronLeft = req('lucide-react').ChevronLeft;
+ports['lucide-react'].ChevronRight = req('lucide-react').ChevronRight;
 ports['lucide-react'].Maximize2 = () => null;
 ports['./color-dot'] = real('apps/storefront/src/components/color-dot.tsx', ports);
 ports['./gallery-viewer'] = real('apps/storefront/src/components/gallery-viewer.tsx', ports);
@@ -227,13 +229,15 @@ test('a single purchasable unit is stated without two inactive quantity buttons'
   assert.match(reduced, /aria-label="Reducir cantidad de Ejemplo">/);
 });
 test('gallery shows page controls only when the selected variant has multiple photographs', () => {
-  for (const count of [0, 1, 3]) {
+  for (const count of [0, 1, 3, 8]) {
     const images = Array.from({ length: count }, (_, index) => ({
       id: `photo-${index}`, path: `catalog/photo-${index}.webp`, alt: null, width: 700, height: 700, sort: index,
     }));
     const html = render(2, 'available', true, undefined, { media_classified: true, images });
     assert.equal(html.includes('Aún no hay fotos de esta opción.'), count === 0);
     assert.equal(html.includes('class="gallery-empty"'), count === 0);
+    assert.ok(html.indexOf('class="product-auxiliary"') > html.indexOf('class="product-gallery-track"'));
+    assert.equal(html.split('>Ampliar</span>').length - 1, count);
     assert.equal((html.match(/aria-label="Ampliar imagen /g) ?? []).length, count);
     assert.equal((html.match(/aria-label="Ampliar imagen 1" tabindex="0" aria-haspopup="dialog"/gi) ?? []).length, Math.min(1, count));
     assert.equal((html.match(/tabindex="-1" aria-haspopup="dialog"/gi) ?? []).length, Math.max(0, count - 1));
@@ -246,8 +250,16 @@ test('gallery shows page controls only when the selected variant has multiple ph
     assert.equal((html.match(/class="product-gallery-slide"/g) ?? []).length, Math.max(1, count));
     if (count > 1) {
       const pager = html.match(/class="product-gallery-pagination"[\s\S]*?role="status">/)[0];
-      assert.match(pager, /aria-label="Ver imagen 1 de 3" aria-current="true"/);
-      assert.equal((pager.match(/aria-label="Ver imagen /g) ?? []).length, count);
+      if (count <= 4) {
+        assert.ok(pager.includes('aria-label="Ver imagen 1 de ' + count + '" aria-current="true"'));
+        assert.equal((pager.match(/aria-label="Ver imagen /g) ?? []).length, count);
+      } else {
+        assert.match(pager, /aria-label="Imagen anterior" disabled/);
+        assert.match(pager, />1 \/ 8</);
+        assert.match(pager, /aria-label="Imagen siguiente">/);
+        assert.equal(pager.split('<svg').length - 1, 2);
+        assert.doesNotMatch(pager, /aria-label="Ver imagen /);
+      }
     }
   }
 });
