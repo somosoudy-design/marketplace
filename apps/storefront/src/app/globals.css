@@ -2367,6 +2367,12 @@ button[aria-busy='true'] { cursor: progress; }
 }
 
 .product-back, .product-search-toggle { display: none; }
+@media (max-width: 700px) and (min-height: 520px) {
+  .app-shell-product > .header { position: sticky; top: 0; z-index: 20; }
+  .app-shell-product main :is(:focus-visible, .product-questions, .product-reviews) {
+    scroll-margin-top: calc(var(--sticky-header-height, 64px) + 8px);
+  }
+}
 @media (max-width: 700px) {
   .app-shell-product .browse-row { display: none; }
   .app-shell-product .header .header-inner {

@@ -28,6 +28,8 @@ function real(relative, bindings = ports) {
 }
 Object.assign(ports['@kora/core'], real('packages/core/src/commerce-presentation.ts', {}), real('packages/core/src/eta.ts', {}), real('packages/core/src/payment-presentation.ts', {}));
 ports['@/lib/purchase-context'] = real('apps/storefront/src/lib/purchase-context.ts');
+ports['@/lib/product-link'] = require('../../apps/storefront/src/lib/product-link.ts');
+ports['@/components/catalog-price'] = { CartReference: () => null };
 const m={exports:{}};new vm.Script(ts.transpileModule(source+'\nexport {GuestCart,Line,EmptyCart};',{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText).runInNewContext({exports:m.exports,URL,URLSearchParams,require:n=>{if(n in ports)return ports[n];throw Error(n)}});
 const {GuestCart,Line}=m.exports;
 function find(node,predicate){if(!node)return null;if(Array.isArray(node)){for(const child of node){const found=find(child,predicate);if(found)return found;}return null;}if(predicate(node))return node;return find(node.props?.children,predicate);}

@@ -606,6 +606,11 @@
   padding-bottom: 12px; border-bottom: 1px solid var(--border);
 }
 .cart-summary-subtotal strong { text-align: end; overflow-wrap: anywhere; }
+.cart-summary-subtotal .cart-reference {
+  display: flex; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
+  color: var(--text-secondary); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.cart-reference span:last-child { margin-inline-start: auto; overflow-wrap: anywhere; }
 .cart-summary-guide { display: grid; gap: 8px; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
 .cart-summary-guide p, .cart-summary > .notice, .cart-summary > .muted { margin: 0; }
 .cart-summary-actions { display: grid; gap: 6px; }
@@ -635,6 +640,11 @@
 .cart-page .cart-line-price-label { display: block; font-size: 12px; color: var(--text-secondary); }
 .cart-page .cart-line-total { display: block; font-size: 18px; margin: 0; font-variant-numeric: tabular-nums; }
 .cart-page .quantity { margin: 0; gap: 4px; }
+.quantity-single { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.product-page .quantity-single { padding-inline: 6px; }
+.cart-page .cart-line-actions:has(.quantity-single) .cart-quantity-limit {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .cart-page .quantity > span { min-width: 18px; text-align: center; }
 .cart-page .quantity button { border: 0; background: var(--surface-sunken); border-radius: 8px; }
 .cart-page .quantity .remove { margin-left: 4px; background: none; }

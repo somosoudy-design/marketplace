@@ -160,6 +160,8 @@ const productModule = load(
   root,
   '\nexport {DetailSession};',
 );
+base['@/lib/product-link'] = productPorts['@/lib/product-link'];
+base['@/components/catalog-price'] = { CartReference: () => null };
 const cartModule = load(
   'apps/storefront/src/app/carrito/page.tsx',
   base,
@@ -335,6 +337,7 @@ test('tapping the current option preserves quantity and does not clear the cart 
   quantity = 2;
   const props = productProps();
   props.metadata.variants = props.metadata.variants.map(item => ({ ...item, title: 'Azul', options: { Color: 'Azul' } }));
+  props.metadata.variants.push({ ...props.metadata.variants[0], variant_id: 'v2', title: 'Rojo', options: { Color: 'Rojo' } });
   const tree = productModule.DetailSession(props);
   const choice = find(tree, n => n.type === 'button' && n.props['aria-pressed'] === true);
   assert.ok(choice);

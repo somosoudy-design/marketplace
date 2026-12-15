@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Inicio, filtros, compra y regreso desde el registro
+
+La portada identifica el modelo y el kit reales y distribuye seis accesos en dos filas de tres. Se ocultan categorías sin publicaciones con una consulta pública acotada, sin ocultar una selección anterior o perder opciones si la lectura es parcial. Se conserva el acceso al listado en móvil y la barra de compra concentra el precio. Una opción o una unidad fijas dejan de simular controles. El carrito usa enlaces compactos y ofrece una equivalencia en bolívares solo como referencia si la tasa está vigente. Registro e ingreso comparten la vuelta al carrito o a la ficha. Pasaron 268 pruebas, tipos, lint, compilación, catálogo y 14 vistas. Pendientes revisión final de navegadores y publicación. En producción 307505b Google ya procesó las 173 URL. La comprobación pública registró 173 respuestas correctas y 152 fichas con 318 ofertas, con un título repetido entre las dos publicaciones de DJI.
+
 ## 14 diciembre 2026 · Fotos ampliables, colores y búsqueda sin perder la página
 
 La versión 307505b con la capa gratuita optimizada está en mayami.app, Worker 636732cd. Inicio, Audio, UGREEN, Carrito, Cuenta, tasa, sugerencias y el mapa de 173 direcciones pasaron la comprobación espaciada. Se preservó el trabajo comercial independiente de la Mac fuera de Git. El siguiente bloque permite ampliar y recorrer fotos con control de zoom, gestos y teclado, conserva la foto al cerrar y evita remontarla al deslizar. Respeta la variante sin fotografía y evita confundir acabados sin muestra con blanco. Reintentar una búsqueda mantiene la página y los filtros. Verificación en Windows con 264 pruebas, tipos, lint, compilación, controles de catálogo y de publicación, 14 vistas estáticas y 3 pruebas del verificador del mapa. Aún falta probar la nueva galería en navegadores y publicarla tras los controles en Mac.

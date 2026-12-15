@@ -17,6 +17,17 @@ export function catalogCategories(categories: readonly Category[]) {
   return result;
 }
 
+/** Hide empty departments, while keeping the current selection and its parent editable. */
+export function filterCategories(categories: Category[], direct: string[] | null, current: string) {
+  if (!direct?.length) return categories;
+  const visible = new Set(direct);
+  const selected = categories.find(c => c.slug === current);
+  if (selected) visible.add(selected.id);
+  const parents = new Set(categories.filter(c => visible.has(c.id)).map(c => c.parent_id));
+  const matching = categories.filter(c => visible.has(c.id) || parents.has(c.id));
+  return matching.length ? matching : categories;
+}
+
 export function catalogCategoryGroups(categories: readonly Category[]) {
   const groups: { parent: Category; children: { category: Category; depth: number }[] }[] = [];
   for (const item of catalogCategories(categories)) {

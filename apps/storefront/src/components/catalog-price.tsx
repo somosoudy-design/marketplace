@@ -17,7 +17,7 @@ type DocumentNavigation = Event & {
 
 /** One current reference for all merchandise prices on the page. The server still quotes payments. */
 export function CatalogRateProvider({ children, ready, pathname }: { children: ReactNode; ready: boolean; pathname: string }) {
-  const catalog = pathname === '/' || pathname === '/buscar' || pathname.startsWith('/tienda/') || pathname === '/favoritos' || pathname.startsWith('/p/');
+  const catalog = pathname === '/' || pathname === '/buscar' || pathname === '/carrito' || pathname.startsWith('/tienda/') || pathname === '/favoritos' || pathname.startsWith('/p/');
   const queryClient = useQueryClient();
   const active = useRef(false);
   const [canLoad, setCanLoad] = useState(false);
@@ -79,6 +79,15 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
   const rate = catalog && canLoad && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused'
     ? status.data : null;
   return <ReferenceRate.Provider value={rate}>{children}</ReferenceRate.Provider>;
+}
+
+/** An indicative amount only. Never pass it to checkout, plans or payment. */
+export function CartReference({ usd }: { usd: number | null }) {
+  const rate = useContext(ReferenceRate);
+  if (rate == null || !Number.isFinite(rate) || rate <= 0 || usd == null || !Number.isFinite(usd) || usd <= 0) return null;
+  return <span className="cart-reference">
+    <span>Referencia</span><span>{formatVES(convertFromUSD(usd, rate, 'VES'))}</span>
+  </span>;
 }
 
 export function CatalogPrice({ usd, compareAt }: { usd: number | null; compareAt?: number | null }) {

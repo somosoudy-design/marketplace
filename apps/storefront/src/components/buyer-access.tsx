@@ -3,8 +3,23 @@
 import { useId, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { BrandMark } from './brand-mark';
-import { Eye, EyeOff, CircleHelp } from 'lucide-react';
+import { Eye, EyeOff, CircleHelp, ShoppingCart, ArrowRight } from 'lucide-react';
+import { guestReturnPath } from '@/lib/auth-return';
 import './buyer-access.css';
+
+export function GuestReturn({ back }: { back: string }) {
+  const href = guestReturnPath(back);
+  const route = href.split(/[?#]/)[0] ?? '';
+  const label = route === '/carrito' ? 'Volver al carrito'
+    : route.startsWith('/p/') ? 'Volver al producto'
+    : route.startsWith('/tienda/') ? 'Volver a la tienda'
+    : route === '/favoritos' ? 'Volver a favoritos' : 'Seguir como invitado';
+  return <Link prefetch={false} className="access-guest" href={href}>
+    {route === '/carrito' && <ShoppingCart size={16} aria-hidden="true" />}
+    {label}
+    {route !== '/carrito' && <ArrowRight size={15} aria-hidden="true" />}
+  </Link>;
+}
 
 export function BuyerAccess({ children }: { children: ReactNode }) {
   return (

@@ -140,6 +140,16 @@ export function createApi(client: KoraClient) {
     productMatchesBySlug: (slug: string) =>
       run<{ id: string }[]>(from('products').select('id').eq('slug', slug).limit(2)),
     categories: () => run<Category[]>(from('categories').select('*').eq('active', true).order('sort')),
+    // An incomplete read must never remove a valid department from navigation.
+    categoryCoverage: async (store?: string): Promise<string[] | null> => {
+      let query = from('product_cards').select('category_id', { count: 'exact' })
+        .eq('moderation_status', 'published').eq('store_status', 'active').eq('is_demo', false);
+      if (store) query = query.eq('store_slug', store);
+      const { data, count, error } = await query.limit(1000);
+      if (error || !Array.isArray(data) || !data.length || count !== data.length
+        || data.some(row => typeof row?.category_id !== 'string' || !row.category_id)) return null;
+      return [...new Set<string>(data.map(row => row.category_id))];
+    },
     store: (slug: string) => run<Store | null>(from('stores').select('*').eq('slug', slug).maybeSingle()),
     recommended: (limit = 12, exclude: string[] = []) =>
       run<ProductCard[]>(rpc('recommended_products', { p_limit: limit, p_exclude: exclude })),

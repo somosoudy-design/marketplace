@@ -206,11 +206,24 @@ test('color options preserve their labels and only exact colors get a visible sw
     const html = render(2, 'available', true, undefined, { title: label, options: { Color: label } });
     assert.equal(html.includes('data-testid="color-swatch"'), !!fill);
     if (fill) assert.ok(html.includes('background-color:' + fill));
-    assert.ok(html.includes('aria-label="Color ' + label + '"'));
+    assert.match(html, /variant-picker variant-summary/);
+    assert.ok(html.includes(label + '</strong>'));
+    assert.doesNotMatch(html, /aria-pressed=/);
     assert.doesNotMatch(html, /background-color:transparent/);
   }
 });
 
+test('a single purchasable unit is stated without two inactive quantity buttons', () => {
+  const html = render(1);
+  assert.match(html, /class="quantity-single"/);
+  assert.match(html, /aria-label="Cantidad">1 unidad/);
+  assert.doesNotMatch(html, /(?:Aumentar|Reducir) cantidad de/);
+  assert.match(html, /Agregar al carrito/);
+  const reduced = renderToStaticMarkup(React.createElement(ports['./quantity-control'].QuantityControl, {
+    quantity: 2, maximum: 1, label: 'Ejemplo', onChange() {},
+  }));
+  assert.match(reduced, /aria-label="Reducir cantidad de Ejemplo">/);
+});
 test('gallery shows page controls only when the selected variant has multiple photographs', () => {
   for (const count of [0, 1, 3]) {
     const images = Array.from({ length: count }, (_, index) => ({

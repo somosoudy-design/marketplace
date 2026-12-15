@@ -8,7 +8,7 @@ import { browser } from '@/lib/browser';
 import { emailWebCallbackUrl } from '@kora/api';
 import { env } from '@/lib/env';
 import { ArrowRight } from 'lucide-react';
-import { AccessHeading, AccessPassword, BuyerAccess } from '@/components/buyer-access';
+import { AccessHeading, AccessPassword, BuyerAccess, GuestReturn } from '@/components/buyer-access';
 import { GoogleAccessButton } from '@/components/google-access-button';
 import { VerifyCode } from '@/components/verify-code';
 import { authHref, callbackPath, safeReturnPath } from '@/lib/auth-return';
@@ -91,6 +91,7 @@ function Registration() {
       <p className="access-legal">Consulta los <Link prefetch={false} href="/terminos">términos</Link> y la{' '}
         <Link prefetch={false} href="/privacidad">política de privacidad</Link> de MAYAMI.</p>
       <p className="access-switch">¿Ya tienes cuenta? <Link prefetch={false} href={authHref('/cuenta', back)}>Iniciar sesión</Link></p>
+      <GuestReturn back={back} />
     </BuyerAccess>
   );
 }

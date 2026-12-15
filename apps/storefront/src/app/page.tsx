@@ -56,7 +56,8 @@ export default async function Home() {
   const visible = discovery?.categoryIds && taxonomy ? populatedCategories(discovery.categoryIds, taxonomy) : null;
   const categories = (home?.categories ?? []).filter(c => !visible || visible.has(c.id));
   const categoryProducts = discovery?.categoryProducts ?? [];
-  const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active'
+  const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active' && !tablet.is_demo
+    && /\bYQ10S\s*MAX\b/i.test(tablet.title) && /\b128\s*GB\b/i.test(tablet.title)
     ? productSharePath(tablet.slug, undefined, tablet.id)
     : undefined;
   const stores = home && home.stores.length > 0 ? (

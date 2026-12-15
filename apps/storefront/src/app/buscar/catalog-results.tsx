@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import type { SearchSort, Store } from '@kora/api';
 import { publicStorePath } from '@kora/core';
-import { catalogCategoryGroups } from '@/lib/catalog-taxonomy';
+import { catalogCategoryGroups, filterCategories } from '@/lib/catalog-taxonomy';
 import { StoreProfile } from '@/components/store-profile';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { publicApi, publicCatalogMetadata, publicCategories, publicListing } from '@/lib/server';
@@ -62,10 +62,10 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const maximum = price(single(s.max));
   const invalidRange = minimum != null && maximum != null && minimum > maximum;
   const page = Math.max(1, Math.min(1000, Number.parseInt(single(s.page), 10) || 1));
-  let products, categories, storeDetails;
+  let products, categories, storeDetails, covered;
   try {
     const api = publicApi();
-    [products, categories, storeDetails] = await Promise.all([
+    [products, categories, storeDetails, covered] = await Promise.all([
       invalidRange || showStoreAbout ? Promise.resolve([]) :
         !q && !collection && !availability && minimum == null && maximum == null && sort === 'relevance'
         ? publicListing(category, store, page) : api.catalog.search({
@@ -82,6 +82,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       }),
       showStoreAbout ? Promise.resolve([]) : publicCategories(),
       profile ? Promise.resolve(profile) : store ? api.catalog.store(store) : Promise.resolve(null),
+      showStoreAbout ? null : api.catalog.categoryCoverage(store || undefined).catch(() => null),
     ]);
   } catch {
     return <Failure href={routePath} message="No pudimos cargar los productos." />;
@@ -111,7 +112,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const title = q ? `Resultados para “${q}”` : storeName ? `Productos de ${storeName}` : sectionTitle;
   const contextTitle = storeName || sectionTitle;
   const ResultsTitle = storeDetails ? 'h2' : 'h1';
-  const groups = catalogCategoryGroups(categories);
+  const groups = catalogCategoryGroups(filterCategories(categories, covered, category));
   const pagination = (n: number) => {
     const params = paramsFor();
     if (n === 1) params.delete('page');

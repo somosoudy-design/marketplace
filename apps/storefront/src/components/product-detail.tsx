@@ -135,6 +135,12 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   const reference = general ? photo(p.id, image, p.is_demo) : undefined;
   const selectedMetadata = metadata.variants.find((v) => v.variant_id === selected);
   const optionName = selectedMetadata?.active && variantDisplayTitle(selectedMetadata.title, selectedMetadata.options);
+  const declaredAttribute = variantAttributeLabel(p.option_names, variants);
+  const attribute = declaredAttribute === 'Opciones' && variants.length && variants.every(v => variantSwatchLabel(v))
+    ? 'Color' : declaredAttribute;
+  const singleOption = variants.length === 1 && variants[0]?.id === selected && resolved.canBuy && availability.purchasable
+    ? variants[0] : null;
+  const singleColor = singleOption ? variantSwatchLabel(singleOption) : null;
   const picker = useRef<HTMLDivElement>(null);
   function focusVariant() {
     const group = picker.current;
@@ -383,7 +389,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   </div>
                   <div className="stock-status" role="status">
                     {status}
-                    {resolved.canBuy && <span className="mobile-limit">Máx. {max} {max === 1 ? 'unidad' : 'unidades'}</span>}
+                    {resolved.canBuy && max > 1 && <span className="mobile-limit">Hasta {max} unidades por pedido</span>}
                   </div>
                 </div>
                 {resolved.conditionLabel && (
@@ -417,9 +423,14 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </p>
               )}
               {!isRedundantSingleOption(variants, variant?.id) && (
-                <div className="variant-picker" ref={picker} id="product-options">
-                  <h2>{variantAttributeLabel(p.option_names, variants)}</h2>
-                  <div role="group" aria-label={variantAttributeLabel(p.option_names, variants)}>
+                singleOption && optionName ? (
+                  <div className="variant-picker variant-summary" id="product-options">
+                    <span>{attribute === 'Opciones' ? 'Versión' : attribute}</span>
+                    <strong>{singleColor && <ColorDot label={singleColor} />}{optionName}</strong>
+                  </div>
+                ) : <div className="variant-picker" ref={picker} id="product-options">
+                  <h2>{attribute}</h2>
+                  <div role="group" aria-label={attribute}>
                     {variants.map((v) => (
                       <button
                         type="button"
@@ -494,7 +505,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </div>
               )}
               <div className="purchase-action" ref={purchaseAction}>
-                <div className="purchase-context" role="group" aria-label="Oferta seleccionada">
+                <div className="purchase-context" role="group" aria-label="Oferta seleccionada" aria-live="polite">
                   <CatalogPrice usd={resolved.price_usd} />
                   <div className="purchase-selection">
                     {variants.length > 1 ? (
@@ -514,7 +525,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                       quantity={quantity}
                       maximum={max}
                       label={p.title}
-                      editable={resolved.canBuy}
+                      editable={resolved.canBuy && availability.purchasable}
                       pending={add.isPending}
                       onChange={(value) => {
                         setQuantity(value);

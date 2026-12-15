@@ -206,6 +206,14 @@
   .market-home .market-category-feature { gap: 5px; }
   .market-category-feature h2, .market-category-feature .home-all { font-size: 11px; }
 }
+@media (max-width: 860px) {
+  .market-home .market-category-feature:has(> a:nth-child(6):last-child) {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .market-category-feature:has(> a:nth-child(6):last-child) :is(h2, .home-all) {
+    font-size: 12px;
+  }
+}
 @media (max-width: 359px) {
   .market-category-feature > a { flex-basis: calc(33.333% - 4px); }
   .home-section-title h2 { font-size: 16px; }

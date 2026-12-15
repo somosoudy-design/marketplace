@@ -18,6 +18,11 @@ export function QuantityControl({
   onChange: (quantity: number) => void;
 }) {
   const state = quantityControlState(quantity, maximum, editable, pending);
+  if (editable && quantity === 1 && maximum === 1) {
+    return <div className="quantity-single" role="group" aria-label={`Cantidad de ${label}`} aria-busy={pending}>
+      <output aria-label="Cantidad">1 unidad</output>
+    </div>;
+  }
   return (
     <div className="quantity-control" role="group" aria-label={`Cantidad de ${label}`} aria-busy={pending}>
       <button

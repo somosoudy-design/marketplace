@@ -11,6 +11,8 @@ import { useAccount } from '@/lib/providers';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
 import { ProductPhoto } from '@/components/photo';
+import { CartReference } from '@/components/catalog-price';
+import { productSharePath } from '@/lib/product-link';
 
 import { QuantityControl } from '@/components/quantity-control';
 import { OfferStatus, PurchaseHelp } from '@/components/offer';
@@ -102,7 +104,7 @@ function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchS
       />
       <div className="cart-line-copy">
         {href || product.data ? (
-          <Link prefetch={false} href={href ?? `/p/${product.data!.slug}?variant=${encodeURIComponent(line.variant_id)}`}>
+          <Link prefetch={false} href={href ?? productSharePath(product.data!.slug, line.variant_id, line.product_id)}>
             <h3>{line.title}</h3>
           </Link>
         ) : (
@@ -240,6 +242,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
           <div className="cart-summary-subtotal">
             <span>Productos</span>
             <strong>{money(cart.data.items_usd)}</strong>
+            {!cart.data.issues && !updating && !cart.isError && !cart.isFetching && <CartReference usd={cart.data.items_usd} />}
           </div>
           <div className="cart-summary-guide">
             <p>Elige tu dirección para ver el envío y el total antes de confirmar.</p>
@@ -305,12 +308,13 @@ function GuestCart({ preference }: { preference?: string } = {}) {
   return <div className="wrap cart-page">
     <CartHeading units={view.units} />
     {(current.isError || offline) && <div className="notice error" role="alert"><p>{offline ? 'Sin conexión. Tus productos siguen guardados; actualizaremos precios y disponibilidad al recuperar la conexión.' : 'No pudimos actualizar precios y disponibilidad. Tus productos siguen guardados.'}</p><button type="button" className="button secondary" onClick={() => void current.refetch()}>Volver a intentar</button></div>}
-    <div className="cart-layout"><div className="cart-products">{view.groups.map(group => <section className="cart-group" key={group.key}><header className="cart-group-heading"><StoreIdentity store={group.store ?? { name: group.storeName }} as="h2" /></header>{group.lines.map(line => <Line key={line.variant_id} line={line} priceKnown={line.priceKnown && !offline && !current.isError} href={line.slug ? `/p/${line.slug}?variant=${encodeURIComponent(line.variant_id)}` : undefined} dispatchStage={line.dispatchStage} maxPerOrder={line.maxPerOrder} stock={line.stock} guestQuantity={quantity => guestCart.setQuantity(line.variant_id, quantity)} />)}</section>)}</div>
+    <div className="cart-layout"><div className="cart-products">{view.groups.map(group => <section className="cart-group" key={group.key}><header className="cart-group-heading"><StoreIdentity store={group.store ?? { name: group.storeName }} as="h2" /></header>{group.lines.map(line => <Line key={line.variant_id} line={line} priceKnown={line.priceKnown && !offline && !current.isError} href={line.slug ? productSharePath(line.slug, line.variant_id, line.product_id) : undefined} dispatchStage={line.dispatchStage} maxPerOrder={line.maxPerOrder} stock={line.stock} guestQuantity={quantity => guestCart.setQuantity(line.variant_id, quantity)} />)}</section>)}</div>
       <aside className="cart-summary" aria-label="Resumen del carrito">
         <h2>Resumen</h2>
         <div className="cart-summary-subtotal">
           <span>Productos</span>
           <strong>{view.items_usd == null || offline || current.isError ? 'Precio no disponible' : money(view.items_usd)}</strong>
+          {!view.issues && !offline && !updating && !current.isError && !current.isFetching && <CartReference usd={view.items_usd} />}
         </div>
         <div className="cart-summary-guide">
           <p>Elige tu dirección para ver el envío y el total antes de confirmar.</p>

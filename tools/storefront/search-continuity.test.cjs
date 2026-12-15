@@ -44,7 +44,7 @@ const { Empty } = load('components/states.tsx', {
   'lucide-react': Object.fromEntries(['SearchX', 'RefreshCw', 'Heart', 'ShoppingBag', 'Store'].map(name => [name, () => null])),
 });
 const searchCalls = [];
-let searchRows = [], categoryRows = [];
+let searchRows = [], categoryRows = [], coveredRows = null;
 const nav = load('lib/catalog-navigation.ts', { react: React, 'next/navigation': { useRouter: () => ({}) } });
 const actualFilters = load('components/search-filters.tsx', { react: React, '@/lib/catalog-navigation': nav, 'next/link': { default: Link }, 'lucide-react': { SlidersHorizontal: () => null, X: () => null } });
 const actualSort = load('components/search-sort.tsx', { react: React, '@/lib/catalog-navigation': nav });
@@ -105,7 +105,7 @@ const Search = load('app/buscar/catalog-results.tsx', {
   'lucide-react': { ArrowRight: () => null, CheckCircle2: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
   '@/lib/server': { publicCategories: async () => categoryRows,
     publicListing: async (category, store, page) => { searchCalls.push({ category, store, offset: (page - 1) * 24, limit: 25 }); return searchRows; },
-    publicApi: () => ({ catalog: { search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
+    publicApi: () => ({ catalog: { categoryCoverage: async store => typeof coveredRows === 'function' ? coveredRows(store) : coveredRows, search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
   '@/components/product-card': { ProductGrid: () => null },
   '@/components/states': { Empty, Failure: () => null },
   '@/components/search-filters': actualFilters,
@@ -116,6 +116,29 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@/components/store-profile': { StoreProfile: ({ store }) => React.createElement('h1', null, store.name) },
 }).default;
 async function markup(params) { return renderToStaticMarkup(await Search({ query: params })); }
+test('filter choices respect public store coverage, keep ancestors and never strand a legacy selection', async () => {
+  categoryRows = [
+    { id: 't', slug: 'tec', name: 'Tecnología', parent_id: null, sort: 1 },
+    { id: 'u', slug: 'usb', name: 'Cables', parent_id: 't', sort: 2 },
+    { id: 'm', slug: 'mascotas', name: 'Mascotas', parent_id: null, sort: 3 },
+  ];
+  try {
+    coveredRows = ['u'];
+    const live = await markup({});
+    assert.match(live, /value="tec"/);
+    assert.match(live, /value="usb"/);
+    assert.doesNotMatch(live, /value="mascotas"/);
+    const legacy = await markup({ category: 'mascotas' });
+    assert.match(legacy, /value="mascotas"/);
+    let filteredStore;
+    coveredRows = store => { filteredStore = store; return ['m']; };
+    const scoped = await markup({ store: 'mayami' });
+    assert.equal(filteredStore, 'mayami');
+    assert.doesNotMatch(scoped, /value="tec"/);
+    coveredRows = () => { throw Error('Incomplete coverage'); };
+    assert.match(await markup({}), /value="mascotas"/);
+  } finally { categoryRows = []; coveredRows = null; }
+});
 test('a direct link to an empty category offers a fresh search beyond that category', async () => {
   categoryRows = [{ id: 'pets', slug: 'mascotas', name: 'Mascotas', sort: 1, parent_id: null }];
   try {
@@ -544,4 +567,43 @@ test('reference-rate queries pause during document navigation and resume after a
   assert.deepEqual(changes, [true, false, true, false, true]);
   assert.ok(requested.every(entry => entry.url === '/api/reference-rate' && entry.cache === 'no-store'));
   cleanup();
+});
+
+test('cart reference cannot display a stale or unpriced amount, or change the USD subtotal', () => {
+  let rate = 20;
+  const { CartReference } = load('components/catalog-price.tsx', {
+    react: { createContext: () => ({}), useContext: () => rate },
+    '@tanstack/react-query': {}, '@/lib/env': {}, '@/lib/format': {},
+    '@kora/core': { convertFromUSD: (usd, value, currency) => {
+      assert.equal(currency, 'VES');
+      return usd * value;
+    }, formatVES: n => 'Bs. ' + n },
+  });
+  const amount = 39;
+  const html = renderToStaticMarkup(React.createElement(CartReference, { usd: amount }));
+  assert.match(html, /Referencia<.*Bs\. 780/);
+  assert.equal(amount, 39);
+  for (const usd of [null, 0, -2, Infinity, NaN]) assert.equal(CartReference({ usd }), null);
+  for (rate of [null, 0, Infinity, NaN, -3]) assert.equal(CartReference({ usd: amount }), null);
+});
+
+test('the guest action on registration and login returns to the intended public page', () => {
+  const { GuestReturn } = load('components/buyer-access.tsx', {
+    react: React, 'next/link': { default: Link }, './buyer-access.css': {},
+    './brand-mark': {}, 'lucide-react': { ShoppingCart: () => null, ArrowRight: () => null },
+    '@/lib/auth-return': load('lib/auth-return.ts', {
+      '@kora/core': { withPlan: path => path, planFromSearch: () => null },
+    }),
+  });
+  for (const [back, href, title] of [
+    ['/checkout', '/carrito', 'Volver al carrito'],
+    ['/carrito', '/carrito', 'Volver al carrito'],
+    ['/p/ugreen?variant=negro', '/p/ugreen?variant=negro', 'Volver al producto'],
+    ['/tienda/mayami', '/tienda/mayami', 'Volver a la tienda'],
+    ['/cuenta', '/buscar', 'Seguir como invitado'],
+    ['//example.org', '/buscar', 'Seguir como invitado'],
+  ]) {
+    const html = renderToStaticMarkup(React.createElement(GuestReturn, { back }));
+    assert.ok(html.includes('href="' + href + '"') && html.includes(title), html);
+  }
 });

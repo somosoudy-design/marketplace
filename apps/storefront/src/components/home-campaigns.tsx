@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { LinkProgress } from './link-progress';
 import './home-campaigns.css';
 
 const features = [
@@ -13,10 +14,10 @@ export function HomeCampaigns({ categories, tabletHref }: { categories: Readonly
       <div className={tabletHref ? "campaign-lead campaign-tablet-feature" : "campaign-lead"}>
         <div className="campaign-copy">
           <span className="campaign-label">{tabletHref ? 'Tecnología' : 'Descubre MAYAMI'}</span>
-          <h1>{tabletHref ? 'De clase a casa' : <>Tus favoritos,<br />a un toque.</>}</h1>
-          <p>{tabletHref ? 'Tablet con teclado y accesorios incluidos.' : 'Tecnología, belleza y mucho más, en un solo lugar.'}</p>
+          <h1>{tabletHref ? <>Tablet <span>YQ10S MAX</span></> : <>Tus favoritos,<br />a un toque.</>}</h1>
+          <p>{tabletHref ? '128 GB con teclado, mouse, lápiz y funda.' : 'Tecnología, belleza y mucho más, en un solo lugar.'}</p>
           <Link href={tabletHref ?? '/buscar'} prefetch={false} className="campaign-button">
-            {tabletHref ? 'Ver tablet' : 'Explorar productos'} <ArrowRight size={19} aria-hidden="true" />
+            {tabletHref ? 'Ver tablet' : 'Explorar productos'} <ArrowRight size={19} aria-hidden="true" /><LinkProgress />
           </Link>
         </div>
         <div className="campaign-studio" aria-hidden="true">
@@ -31,6 +32,7 @@ export function HomeCampaigns({ categories, tabletHref }: { categories: Readonly
             <span className="campaign-label">{label}</span>
             <h2>{title}</h2>
             <span className="campaign-more">Explorar <ArrowRight size={17} aria-hidden="true" /></span>
+            <LinkProgress />
           </div>
           <span className="campaign-still" aria-hidden="true">
             <img src={`/campaigns/${photo}.webp`} alt="" width={photo === 'am8' ? 217 : 335} height="470" />

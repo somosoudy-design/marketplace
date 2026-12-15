@@ -37,13 +37,23 @@
   color: inherit; font-weight: 800; letter-spacing: -.048em; line-height: 1.09; text-wrap: balance;
 }
 .campaign-lead h1 { font-size: clamp(32px, 3.6vw, 56px); margin: 9px 0; max-width: 11ch; }
+.campaign-tablet-feature h1 span { display: block; white-space: nowrap; }
 .campaign-lead p { margin: 0; max-width: 25ch; color: #473658; font-size: clamp(14px, 1.25vw, 18px); line-height: 1.4; }
 .campaign-button, .campaign-more { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .campaign-button {
   margin-top: 18px; min-height: 44px; padding: 10px 17px;
   color: white; background: #5700d9; border-radius: 11px; font-size: 14px;
 }
-.campaign-button::after { content: ''; position: absolute; inset: 0; }
+.campaign-button::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.campaigns :is(.campaign-lead, .campaign-feature):has(.link-progress)::after {
+  content: ''; position: absolute; inset: auto 12px 0; height: 3px; pointer-events: none;
+  background: currentColor; border-radius: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campaigns :is(.campaign-lead, .campaign-feature):has(.link-progress)::after {
+    animation: link-loading 950ms 120ms ease-in-out alternate infinite both;
+  }
+}
 .campaign-lead:focus-within, .campaign-feature:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .campaign-button:focus-visible { outline: none; }
 .campaign-studio, .campaign-still { position: absolute; pointer-events: none; inset: 4% 0 2% 46%; }
@@ -78,6 +88,7 @@
   .campaign-lead .campaign-copy { width: 52%; padding: 14px 0 14px 15px; }
   .campaign-label { font-size: 10px; }
   .campaign-lead h1 { font-size: clamp(23px, 6.8vw, 34px); margin: 5px 0 7px; }
+  .campaign-tablet-feature h1 { font-size: clamp(19px, 6vw, 34px); }
   .campaign-lead p { font-size: 12px; }
   .campaign-button { margin-top: 12px; padding: 8px 12px; font-size: 13px; }
   .campaign-studio { inset: 4% -5% 0 48%; }
