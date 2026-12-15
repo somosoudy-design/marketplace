@@ -42,6 +42,7 @@ const ports = {
   './photo': { ProductPhoto: () => null },
   './color-dot': { ColorDot: () => null },
   './favorite': { Favorite: () => null },
+  './link-progress': { LinkProgress: () => null },
   './product-card': { ProductGrid: () => null },
   '@/lib/providers': { useAccount: () => ({ session: null, ready: true }) },
   '@/lib/format': { money: (x) => '$' + x },

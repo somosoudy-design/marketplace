@@ -122,7 +122,19 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   });
   const reference = general ? photo(p.id, image, p.is_demo) : undefined;
   const selectedMetadata = metadata.variants.find((v) => v.variant_id === selected);
+  const optionName = selectedMetadata?.active && variantDisplayTitle(selectedMetadata.title, selectedMetadata.options);
+  const picker = useRef<HTMLDivElement>(null);
+  function focusVariant() {
+    const group = picker.current;
+    if (!group) return;
+    const button = group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? group.querySelector('button');
+    button?.focus({ preventScroll: true });
+    (button ?? group).scrollIntoView({
+      block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
   const selectVariant = (id: string) => {
+    if (id === selected || adding.current || add.isPending) return;
     setQuantity(1);
     setImageIndex(0);
     add.reset();
@@ -184,12 +196,13 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
       : null;
   const installmentPreview = basePreview?.schedule.length === 3 ? basePreview : null;
   const displayedPayments = installmentPreview ? presentServerSchedule(installmentPreview.schedule) : null;
+  const added = add.isSuccess && add.variables.variantId === selected && add.variables.quantity === quantity;
   const addSelection = (preferredPlan?: 'three_parts') => {
     if (adding.current || add.isPending) return;
     const destination = preferredPlan ? withPlan('/carrito', preferredPlan) : undefined;
-    // The normal add action may already have succeeded for precisely this selection.
-    if (destination && add.isSuccess && add.variables.variantId === selected && add.variables.quantity === quantity) {
-      router.push(destination);
+    // A repeat tap with the same confirmed selection should not add another unit.
+    if (added) {
+      router.push(destination ?? '/carrito');
       return;
     }
     adding.current = true;
@@ -206,6 +219,8 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     );
   };
   const stage = canBuy ? describeDispatchStage(p.availability, p.lead_min_days, p.lead_max_days) : null;
+  const status = <OfferStatus availability={p.availability} stock={variant?.stock}
+    issue={variant?.active ? undefined : 'unavailable'} />;
   return (
     <div className="wrap product-page">
       <nav className="breadcrumbs" aria-label="Ruta de navegación">
@@ -338,11 +353,8 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     <CatalogPrice usd={resolved.price_usd} />
                   </div>
                   <div className="stock-status" role="status">
-                    <OfferStatus
-                      availability={p.availability}
-                      stock={variant?.stock}
-                      issue={variant?.active ? undefined : 'unavailable'}
-                    />
+                    {status}
+                    {resolved.canBuy && <span className="mobile-limit">Máx. {max} {max === 1 ? 'unidad' : 'unidades'}</span>}
                   </div>
                 </div>
                 {resolved.conditionLabel && (
@@ -375,34 +387,8 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   Esta opción ya no está disponible. Elige otra opción.
                 </p>
               )}
-              {(stage || p.store.shipping_info) && (
-                <div className="detail-delivery">
-                  {stage && (
-                    <>
-                      <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
-                      <p className="dispatch-explanation">
-                        {p.availability === 'reservable'
-                          ? 'El plazo corresponde al próximo lote.'
-                          : p.availability === 'in_transit'
-                            ? 'El plazo indica cuándo estará disponible.'
-                            : 'Este plazo no incluye el transporte.'}{' '}
-                        Al elegir tu dirección verás el envío y la llegada estimada.
-                      </p>
-                    </>
-                  )}
-                  {p.store.shipping_info && (
-                    <details className="shipping-details">
-                      <summary>Información de entrega</summary>
-                      <p>{p.store.shipping_info}</p>
-                    </details>
-                  )}
-                </div>
-              )}
-              {catalogSample(p.id, p.is_demo) && !localExhibition && (
-                <p className="notice">Producto de muestra. No es una oferta comercial pública.</p>
-              )}
               {!isRedundantSingleOption(variants, variant?.id) && (
-                <div className="variant-picker">
+                <div className="variant-picker" ref={picker} id="product-options">
                   <h2>{variantAttributeLabel(p.option_names, variants)}</h2>
                   <div role="group" aria-label={variantAttributeLabel(p.option_names, variants)}>
                     {variants.map((v) => (
@@ -428,6 +414,32 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     ))}
                   </div>
                 </div>
+              )}
+              {(stage || p.store.shipping_info) && (
+                <div className="detail-delivery">
+                  {stage && (
+                    <>
+                      <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
+                      <p className="dispatch-explanation">
+                        {p.availability === 'reservable'
+                          ? 'El plazo corresponde al próximo lote.'
+                          : p.availability === 'in_transit'
+                            ? 'El plazo indica cuándo estará disponible.'
+                            : 'Este plazo no incluye el transporte.'}{' '}
+                        Al elegir tu dirección verás el envío y la llegada estimada.
+                      </p>
+                    </>
+                  )}
+                  {p.store.shipping_info && (
+                    <details className="shipping-details">
+                      <summary>Información de entrega</summary>
+                      <p>{p.store.shipping_info}</p>
+                    </details>
+                  )}
+                </div>
+              )}
+              {catalogSample(p.id, p.is_demo) && !localExhibition && (
+                <p className="notice">Producto de muestra. No es una oferta comercial pública.</p>
               )}
               {quantity > max && resolved.canBuy && (
                 <p className="notice" role="alert">
@@ -455,11 +467,16 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
               <div className="purchase-action" ref={purchaseAction}>
                 <div className="purchase-context" role="group" aria-label="Oferta seleccionada">
                   <CatalogPrice usd={resolved.price_usd} />
-                  <OfferStatus
-                    availability={p.availability}
-                    stock={variant?.stock}
-                    issue={variant?.active ? undefined : 'unavailable'}
-                  />
+                  <div className="purchase-selection">
+                    {variants.length > 1 ? (
+                      <button type="button" className="purchase-option" disabled={add.isPending}
+                        aria-controls="product-options" onClick={focusVariant}
+                        aria-label={optionName ? `Cambiar opción, seleccionada: ${optionName}` : 'Elegir opción'}>
+                        <span className="purchase-option-label"><span>{optionName || 'Elegir opción'}</span></span>
+                        {status}
+                      </button>
+                    ) : status}
+                  </div>
                 </div>
                 <div className="purchase-controls">
                   <div className="purchase-quantity">
@@ -478,12 +495,13 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   </div>
                   <button
                     className="button"
+                    data-added={added || undefined}
                     aria-busy={add.isPending}
-                    disabled={!ready || (!session && !guest.ready) || !canBuy || add.isPending}
+                    disabled={!added && (!ready || (!session && !guest.ready) || !canBuy || add.isPending)}
                     onClick={() => addSelection()}
                   >
-                    <ShoppingBag size={18} />
-                    {add.isPending ? 'Agregando…' : canBuy ? 'Agregar al carrito' : 'No disponible'}
+                    {added ? <Check size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" />}
+                    {added ? 'Ver carrito' : add.isPending ? 'Agregando…' : canBuy ? 'Agregar al carrito' : 'No disponible'}
                   </button>
                 </div>
                 <div className="purchase-feedback">
@@ -492,15 +510,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                       {add.error.message} Puedes volver a intentarlo.
                     </p>
                   )}
-                  {add.isSuccess && (
-                    <p className="added" role="status">
-                      <Check size={18} />
-                      Agregado al carrito{' '}
-                      <Link prefetch={false} href="/carrito">
-                        Ver carrito <ArrowRight size={16} />
-                      </Link>
-                    </p>
-                  )}
+                  <span className="sr-only" role="status">{added ? 'Agregado al carrito' : ''}</span>
                 </div>
               </div>
             </div>

@@ -198,6 +198,14 @@ main:focus {
   height: auto;
 }
 .footer .wordmark { width: 112px; }
+/* The compact symbol and full logo have different aspect ratios. Bound the
+   slot while a new picture source is decoded during client navigation. */
+.header .brand-artwork {
+  display: grid;
+  align-items: center;
+  height: 32px;
+}
+.header .brand-artwork img { height: 100%; max-height: 32px; object-fit: contain; }
 .searchbox {
   display: flex;
   align-items: center;
@@ -2184,6 +2192,23 @@ legend {
 .product-card .product-price { margin-top: auto; padding-top: 9px; }
 .product-card .product-link:hover { color: var(--brand); }
 .product-card:focus-within { border-color: var(--brand); }
+/* A slow link keeps its place in the layout. Fast transitions don't flash. */
+.link-progress { display: none; }
+.market-category-feature > a, .mobile-navigation > a { position: relative; }
+:is(.product-card, .market-category-feature > a, .mobile-navigation > a):has(.link-progress)::before {
+  content: ''; position: absolute; z-index: 3; pointer-events: none;
+  inset: auto 12px 0; height: 3px; border-radius: 3px;
+  background: var(--brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.product-card, .market-category-feature > a, .mobile-navigation > a):has(.link-progress)::before {
+    animation: link-loading 950ms 120ms ease-in-out alternate infinite both;
+  }
+  @keyframes link-loading {
+    from { opacity: 0; transform: scaleX(.3); }
+    to { opacity: 1; transform: scaleX(1); }
+  }
+}
 .product-link::after, .store-list-link::after, .seller-profile-link::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
 }

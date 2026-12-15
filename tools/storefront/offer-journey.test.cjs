@@ -25,9 +25,10 @@ let params,
   liveWrites,
   cartSyncing,
   cartSyncError;
+let selectionResets;
 const browserWindow = {
   location: { pathname: '/carrito', search: '', href: 'https://mayami.invalid/p/product' },
-  history: { replaceState() {} },
+  history: { replaceState() { selectionResets++; } },
 };
 function load(relative, bindings = {}, sourceRoot = root, extra = '') {
   const filepath = path.join(sourceRoot, relative),
@@ -99,7 +100,7 @@ const base = {
     useQueryClient: () => queryClient,
     useMutation: () => ({
       ...mutationState,
-      reset() {},
+      reset() { selectionResets++; },
       mutate: (input, callbacks) => mutationCalls.push({ input, callbacks }),
     }),
     useQuery: () => current,
@@ -235,6 +236,7 @@ function primary(tree) {
   return find(tree, (n) => n.type === 'button' && n.props.className === 'button');
 }
 beforeEach(() => {
+  selectionResets = 0;
   params = new URLSearchParams();
   pathname = '/checkout';
   session = null;
@@ -328,6 +330,18 @@ test('quantity determines schedule amounts and plan eligibility without changing
   quantity = 6;
   assert.equal(byTest(productModule.DetailSession(productProps()), 'product-installments'), undefined);
 });
+test('tapping the current option preserves quantity and does not clear the cart confirmation', () => {
+  quantity = 2;
+  const props = productProps();
+  props.metadata.variants = props.metadata.variants.map(item => ({ ...item, title: 'Azul', options: { Color: 'Azul' } }));
+  const tree = productModule.DetailSession(props);
+  const choice = find(tree, n => n.type === 'button' && n.props['aria-pressed'] === true);
+  assert.ok(choice);
+  choice.props.onClick();
+  assert.equal(selectionResets, 0);
+  assert.equal(mutationCalls.length, 0);
+  assert.equal(pushes.length, 0);
+});
 test('normal add has no forced plan navigation and synchronous duplicate clicks coalesce', () => {
   const button = primary(productModule.DetailSession(productProps()));
   button.props.onClick();
@@ -339,6 +353,18 @@ test('normal add has no forced plan navigation and synchronous duplicate clicks 
   mutationCalls[0].callbacks.onSettled();
   button.props.onClick();
   assert.equal(mutationCalls.length, 2);
+});
+test('a confirmed add takes the next tap to the cart without duplicating the same units', () => {
+  mutationState = { ...mutationState, isSuccess: true, variables: { variantId: 'v', quantity: 1 } };
+  const tree = productModule.DetailSession(productProps());
+  const button = primary(tree);
+  assert.match(render(button), /Ver carrito/);
+  assert.match(render(tree), /Agregado al carrito/);
+  button.props.onClick();
+  assert.deepEqual(pushes, ['/carrito']);
+  assert.equal(mutationCalls.length, 0);
+  quantity = 2;
+  assert.match(render(primary(productModule.DetailSession(productProps()))), /Agregar al carrito/);
 });
 test('three-part action navigates only after successful add, preserving the exact preference', () => {
   const button = byTest(productModule.DetailSession(productProps()), 'product-buy-three-parts');

@@ -79,6 +79,7 @@ test('a tap on the mobile search tab focuses the visible input and does not disc
   const input = { getClientRects: () => [1], focus: () => { doc.activeElement = input; }, select: () => { selected = true; } };
   const doc = { querySelector: () => input };
   const { MobileNavigation } = load('components/mobile-navigation.tsx', {
+    './link-progress': { LinkProgress: () => null },
     'next/link': { default: Link }, 'lucide-react': { House: 'svg', Search: 'svg', ShoppingBag: 'svg', UserRound: 'svg' },
   }, { document: doc });
   const search = MobileNavigation({ pathname: '/buscar', cartUnits: 0, cartKnown: true }).props.children.find(link => link.props.href === '/buscar');
@@ -89,6 +90,15 @@ test('a tap on the mobile search tab focuses the visible input and does not disc
   assert.equal(prevented, 1);
 });
 const taxonomy = load('lib/catalog-taxonomy.ts', {});
+test('a slow link signals its own transition and clears on completion or cancellation', () => {
+  let pending = false;
+  const { LinkProgress } = load('components/link-progress.tsx', { 'next/link': { useLinkStatus: () => ({ pending }) } });
+  assert.equal(LinkProgress(), null);
+  pending = true;
+  assert.equal(LinkProgress().props.className, 'link-progress');
+  pending = false;
+  assert.equal(LinkProgress(), null);
+});
 const Search = load('app/buscar/catalog-results.tsx', {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   './search.css': {}, 'next/link': { default: Link },

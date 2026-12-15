@@ -37,6 +37,7 @@ const ports = {
   '@/components/store-badge': { StoreIdentity: () => null },
   '@/components/store-avatar': { StoreAvatar: () => null },
   '@/components/home-campaigns': { HomeCampaigns: () => null },
+  '@/components/link-progress': { LinkProgress: () => null },
   '@/components/photo': {
     ProductPhoto: ({ id, path, alphaMask }) =>
       React.createElement('span', {

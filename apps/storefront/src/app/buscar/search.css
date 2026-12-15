@@ -223,19 +223,13 @@
 
 /* Native dialog owns focus and dismissal. Animate only the modal, never the desktop sidebar. */
 @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
-  .search-page .filter-dialog {
-    opacity: 0; transform: translateY(18px);
-    transition: opacity 130ms ease-in, transform 150ms ease-in;
-    transition: opacity 130ms ease-in, transform 150ms ease-in,
-      overlay 150ms allow-discrete, display 150ms allow-discrete;
-  }
   .search-page .filter-dialog[open]:modal {
     opacity: 1; transform: none;
     transition: opacity 150ms ease-out, transform 210ms cubic-bezier(.2,.75,.2,1);
   }
   .search-page .filter-dialog::backdrop {
     background: transparent;
-    transition: background-color 150ms ease-out, overlay 150ms allow-discrete, display 150ms allow-discrete;
+    transition: background-color 150ms ease-out;
   }
   .search-page .filter-dialog[open]:modal::backdrop { background: rgb(0 0 0 / .45); }
   @starting-style {

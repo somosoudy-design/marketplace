@@ -85,7 +85,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="header-inner" data-search-open={searchOpen || undefined}>
           <Suspense fallback={null}><ListingReturn pathname={pathname} /></Suspense>
           <Link prefetch={false} href="/" className="wordmark" aria-label={`${brand.name}, inicio`}>
-            <BrandMark inverse compact={mobileNavigation} />
+            <BrandMark key={mobileNavigation ? 'compact' : 'full'} inverse compact={mobileNavigation} />
           </Link>
           {product && <button type="button" ref={searchToggle} className="product-search-toggle"
             aria-controls="header-search" aria-expanded={searchOpen} aria-label={searchOpen ? 'Cerrar búsqueda' : 'Abrir búsqueda'}

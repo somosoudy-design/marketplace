@@ -9,6 +9,7 @@ import { publicApi, publicCategories } from '@/lib/server';
 import { populatedCategories } from '@/lib/site-index';
 import { productSharePath } from '@/lib/product-link';
 import { HomeCampaigns } from '@/components/home-campaigns';
+import { LinkProgress } from '@/components/link-progress';
 import { ProductPhoto } from '@/components/photo';
 import { Failure } from '@/components/states';
 import { readDiscovery } from '@/lib/discovery-server';
@@ -114,12 +115,12 @@ export default async function Home() {
                       <CategoryIcon className="market-category-icon" size={36} aria-hidden="true" />
                     )}
                   </div>
-                  <h2>{c.name}</h2>
+                  <h2>{c.name}</h2><LinkProgress />
                 </Link>
               );
             })}
             <Link prefetch={false} href="/buscar" className="home-all">
-              <span><LayoutGrid size={23} aria-hidden="true" /></span>Ver todo
+              <span><LayoutGrid size={23} aria-hidden="true" /></span>Ver todo<LinkProgress />
             </Link>
           </nav>
         </div>

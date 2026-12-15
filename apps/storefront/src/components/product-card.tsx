@@ -5,6 +5,7 @@ import { productColorSummaries, publicStorePath, resolveProductSelection } from 
 import { ProductPhoto } from './photo';
 import { ColorDot } from './color-dot';
 import { Favorite } from './favorite';
+import { LinkProgress } from './link-progress';
 import { OfferStatus } from './offer';
 import { CatalogPrice } from './catalog-price';
 import { catalogText, catalogSample, localExhibition } from '@/lib/photos';
@@ -29,7 +30,7 @@ export function ProductCard({ product, metadata, priority = false }: { product: 
           <OfferStatus overlay availability={product.availability} stock={selected.variant?.stock} issue={selected.variant?.active ? undefined : 'unavailable'} />
         </div>
         <div className="product-copy">
-          <h3><Link prefetch={false} href={href()} className="product-link">{title}</Link></h3>
+          <h3><Link prefetch={false} href={href()} className="product-link">{title}<LinkProgress /></Link></h3>
           <div className="product-brand">
             <StoreIdentity store={store} href={product.store_slug ? publicStorePath({ id: product.store_id, slug: product.store_slug }) : undefined} />
           </div>

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Compacta la compra y confirma la selección antes de repetir una acción
+
+La ficha coloca variantes antes de entrega, conserva la cantidad cuando se pulsa la misma opción y ofrece Ver carrito tras una incorporación confirmada con esa cantidad y variante. La barra compacta da acceso directo al selector y conserva el máximo junto a la disponibilidad. Logo acotado, transiciones de filtro y respuesta en enlaces lentos sin precarga. Windows pasó 253 pruebas, tipos, lint, build, release y catálogo, además de 32 pruebas tras reforzar la aserción de selección. Estos cambios de ficha aún no están publicados. El primer despliegue de 3d7e9ca conservó las ofertas pero presentó respuestas intermitentes 503 con error 1102 y se revirtió al Worker anterior 127e140a. Tras revertir, Inicio, Cuenta, Carrito, Audio y Monstera respondieron 200. No enviar el sitemap hasta confirmar que vuelve a estar publicado y estable. Próxima acción, optimizar y medir el consumo real dentro de Free antes de retomar la entrega.
+
 ## 14 diciembre 2026 · Agiliza la búsqueda móvil y unifica enlaces de producto y categorías públicas
 
 Inicio usa las categorías pobladas de la lectura pública y reutiliza tarjetas y opciones revisadas solo dentro de la misma solicitud. El buscador móvil recibe foco al tocar Buscar. Búsqueda, filtros y orden mantienen la página montada y omiten parámetros vacíos. Las categorías vacías permiten buscar en todo el catálogo. Banners y sugerencias usan el vínculo compacto y la ficha antigua solo se redirige si la tienda se identifica sin ambigüedad y se conserva la selección. La nueva lectura de dos coincidencias públicas en packages/api no altera la resolución del cliente móvil. Windows pasó 250 pruebas, tipos, lint, build y controles de release y catálogo comercial. Pendiente integrar en copia aislada de la versión con ofertas, comprobar recorridos reales y publicar tras los controles de Cloudflare Free.
