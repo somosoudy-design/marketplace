@@ -56,7 +56,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const element = header.current;
     const shell = element?.parentElement;
     if (!element || !shell) return;
-    const measure = () => shell.style.setProperty('--sticky-header-height', `${element.offsetHeight}px`);
+    const measure = () => {
+      // Access screens hide the mobile header. Let the next route use its
+      // own fallback until the visible header has a measurable height.
+      const height = element.offsetHeight;
+      if (height) shell.style.setProperty('--sticky-header-height', height + 'px');
+      else shell.style.removeProperty('--sticky-header-height');
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     measure();

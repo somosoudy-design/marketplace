@@ -1,43 +1,26 @@
 'use client';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Heart, ShoppingBag, ShoppingCart, CircleHelp, LogOut, ArrowRight, UserRound, Bell, MapPin } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { browser } from '@/lib/browser';
-import { AccessHeading, AccessPassword, BuyerAccess, GuestReturn } from '@/components/buyer-access';
-import { GoogleAccessButton } from '@/components/google-access-button';
+import { BuyerLogin } from '@/components/buyer-login';
 import { StoreAccountLinks } from '@/components/store-account-links';
 import { configured } from '@/lib/env';
 import { useAccount } from '@/lib/providers';
-import { toAppError } from '@kora/core';
-import { authHref, safeReturnPath } from '@/lib/auth-return';
+import { safeReturnPath } from '@/lib/auth-return';
 import './account.css';
 
 function Account() {
   const { session, ready } = useAccount();
   const router = useRouter();
   const params = useSearchParams();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [googleBusy, setGoogleBusy] = useState(false);
   const alive = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const requested = params.get('volver') ?? '/cuenta';
   // Only same-origin application paths. Prevent scheme-relative redirects and backslash URL tricks.
   const back = safeReturnPath(requested);
-  const login = useMutation({
-    mutationFn: async () => {
-      if (!alive.current) throw new Error('El inicio de sesión se canceló.');
-      const { error } = await browser().runtime.primary(() => browser().client.auth.signInWithPassword({ email: email.trim(), password }));
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      if (!alive.current) return;
-      setPassword('');
-      if (back !== window.location.pathname + window.location.search) router.replace(back);
-    },
-  });
   const logout = useMutation({
     mutationFn: async () => {
       const { error } = await browser().runtime.primary(() => browser().client.auth.signOut());
@@ -136,43 +119,10 @@ function Account() {
         )}
       </div>
     );
-  const error = login.isError
-    ? /invalid login credentials/i.test(login.error.message)
-      ? 'Correo o contraseña incorrectos.'
-      : /email not confirmed/i.test(login.error.message)
-        ? 'Confirma tu correo para continuar.'
-        : toAppError(login.error).message
-    : '';
-  return (
-    <BuyerAccess>
-      <AccessHeading title="Entra a tu cuenta">
-        {back.split('?')[0] === '/checkout'
-          ? 'Ingresa para continuar con tu compra.'
-          : 'Sigue tus pedidos y guarda tus favoritos.'}
-      </AccessHeading>
-      <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy}>
-        <form method="post" className="buyer-access-form" onSubmit={(event) => {
-          event.preventDefault();
-          if (!login.isPending && !googleBusy) login.mutate();
-        }}>
-          <label className="access-field">
-            Correo electrónico
-            <input type="email" autoComplete="username" required value={email}
-              disabled={login.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
-          </label>
-          <AccessPassword value={password} onChange={setPassword} disabled={login.isPending || googleBusy}
-            recovery={<Link prefetch={false} href={authHref('/recuperar', back)}>¿Olvidaste tu contraseña?</Link>} />
-          {login.isPaused && <p role="status">Sin conexión. El inicio de sesión continuará al reconectar.</p>}
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="button access-submit" aria-busy={login.isPending} disabled={login.isPending || googleBusy}>
-            {login.isPaused ? 'Esperando conexión…' : login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
-          </button>
-        </form>
-      </GoogleAccessButton>
-      <p className="access-switch">¿Aún no tienes cuenta? <Link prefetch={false} href={authHref('/registro', back)}>Crear una cuenta</Link></p>
-      <GuestReturn back={back} />
-    </BuyerAccess>
-  );
+  return <BuyerLogin key={back} back={back} onSignedIn={() => {
+    // The session can update before the email mutation completes.
+    if (alive.current && back !== window.location.pathname + window.location.search) router.replace(back);
+  }} />;
 }
 export default function Page() {
   return (

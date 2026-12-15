@@ -792,3 +792,115 @@ test('support actions are server rendered once before the instructions and retai
     }
   }
 });
+
+test('Google, email recovery and registration keep the same intent, including a precise question or rating', () => {
+  const ports = {
+    react: React, 'next/link': { default: Link }, './buyer-access.css': {},
+    './brand-mark': { BrandMark: () => null }, 'lucide-react': req('lucide-react'),
+    '@/lib/auth-return': load('lib/auth-return.ts', {
+      '@kora/core': { withPlan: path => path, planFromSearch: () => null },
+    }),
+    '@/lib/browser': {}, '@/lib/env': { configured: true }, '@kora/core': {},
+    '@tanstack/react-query': { useMutation: () => ({ isPending: false }) },
+    './google-access-button': { GoogleAccessButton: ({ children, returnTo }) =>
+      React.createElement('div', { 'data-return': returnTo }, React.createElement('button', null, 'Continuar con Google'), children) },
+  };
+  const access = ports['./buyer-access'] = load('components/buyer-access.tsx', ports);
+  const { BuyerLogin } = load('components/buyer-login.tsx', ports);
+  const product = '/p/i/DxHmVhBDSDmB62i1faFWZg?v=yxTsjftYSruZo-kZVraT5g';
+  for (const [back, title, exit] of [
+    ['/checkout?plan=three_parts', 'Continúa tu compra', '/carrito'],
+    ['/pedidos', 'Consulta tus pedidos', '/buscar'],
+    ['/pedidos/test-id', 'Consulta tu pedido', '/buscar'],
+    ['/direcciones', 'Tus direcciones', '/buscar'],
+    ['/notificaciones', 'Tus notificaciones', '/buscar'],
+    ['/pagar/test-id', 'Revisa tu pago', '/buscar'],
+    ['/favoritos', 'Tus favoritos', '/favoritos'],
+    ['/carrito', 'Guarda tu carrito', '/carrito'],
+    ['/tienda/mayami', 'Sigue la tienda', '/tienda/mayami'],
+    [product + '&section=preguntas', 'Pregunta a la tienda', product + '&section=preguntas'],
+    [product + '&section=opiniones', 'Califica tu compra', product + '&section=opiniones'],
+    ['/cuenta', 'Entra a tu cuenta', '/buscar'],
+  ]) {
+    const html = renderToStaticMarkup(React.createElement(BuyerLogin, { back })).replaceAll('&amp;', '&');
+    assert.ok(html.includes('<h1>' + title + '</h1>'), html);
+    assert.ok(html.includes('data-return="' + back + '"'));
+    for (const page of ['/registro', '/recuperar']) assert.ok(html.includes(page + '?volver=' + encodeURIComponent(back)));
+    assert.ok(html.includes('href="' + exit + '"'));
+    assert.ok(html.indexOf('Continuar con Google') < html.indexOf('Correo electrónico'));
+    assert.ok(access.accessContext(back).register.length > 10);
+    assert.doesNotMatch(JSON.stringify(access.accessContext(back)), /test-id|yxTsjft/);
+    assert.match(html, /autoComplete="current-password"/i);
+  }
+});
+
+test('community cards keep the same compact layout during guest reads and expose the correct return link', () => {
+  let data;
+  const props = { productId: 'p', routePath: '/p/i/DxHmVhBDSDmB62i1faFWZg', slug: 'item', seller: 'Mayami', store: { name: 'Mayami' } };
+  const ports = {
+    react: React, 'next/link': { default: Link }, 'next/navigation': { useSearchParams: () => new URLSearchParams('v=yxTsjftYSruZo-kZVraT5g') },
+    './product-reviews.css': {}, './store-badge': {}, './buyer': {}, '@kora/core': {}, '@kora/api': {},
+    'lucide-react': req('lucide-react'), '@/lib/actor-api': {}, '@/lib/env': {},
+    '@/lib/providers': { useAccount: () => ({ ready: true, session: null }) },
+    '@/lib/auth-return': load('lib/auth-return.ts', { '@kora/core': {} }),
+    '@tanstack/react-query': { useQuery: ({ enabled }) => enabled ? data : {}, useInfiniteQuery: () => data, useMutation: () => ({}), useQueryClient: () => ({}) },
+  };
+  const { ProductReviews } = load('components/product-reviews.tsx', ports);
+  const { ProductQuestions } = load('components/product-questions.tsx', ports);
+  for (const [Component, section, label, message] of [
+    [ProductReviews, 'opiniones', 'Calificar mi compra', 'Aún no hay opiniones'],
+    [ProductQuestions, 'preguntas', 'Hacer una pregunta', 'Aún no hay respuestas'],
+  ]) {
+    const render = () => renderToStaticMarkup(React.createElement(Component, props));
+    data = { isPending: true };
+    const loading = render();
+    assert.match(loading, /data-quiet="true"/);
+    assert.equal(loading.split('Cargando ').length, 2);
+    assert.doesNotMatch(loading, /Aún no hay/);
+    data = { isSuccess: true, data: { items: [], count: 0, pages: [{ items: [], summary: { count: 0 } }] } };
+    const html = render();
+    assert.match(html, /data-quiet="true"/);
+    assert.equal(html.split(message).length, 2);
+    assert.ok(html.includes(label));
+    assert.ok(html.includes('/cuenta?volver=' + encodeURIComponent(props.routePath + '?v=yxTsjftYSruZo-kZVraT5g&section=' + section)));
+  }
+});
+
+test('the initial resize delivery never snaps a gallery back during its first swipe', () => {
+  const effects = [];
+  let observe, disconnected = false;
+  const { GalleryViewer } = load('components/gallery-viewer.tsx', {
+    react: { useState: value => [value, () => {}], useRef: current => ({ current }), useLayoutEffect: fn => effects.push(fn) },
+    'lucide-react': req('lucide-react'), './photo': { ProductPhoto: () => null },
+  }, {
+    ResizeObserver: class {
+      constructor(fn) { observe = fn; }
+      observe() {}
+      disconnect() { disconnected = true; }
+    },
+    window: { matchMedia: () => ({ matches: false }) },
+  });
+  const viewer = GalleryViewer({ id: 'p', title: 'Prueba', initial: 1, photos: [{path:'1'},{path:'2'},{path:'3'}] });
+  const track = viewer.props.children.find(node => node.props.className === 'viewer-track');
+  const row = { clientWidth: 320, scrollLeft: 0, scrollTo(pos) { this.target = pos.left; } };
+  track.props.ref.current = row;
+  viewer.props.ref.current = { showModal() { this.open = true; }, close() { this.open = false; } };
+  const unmount = effects[0]();
+  assert.equal(row.scrollLeft, 320);
+  viewer.props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+  assert.equal(row.target, 640);
+  row.scrollLeft = 411;
+  observe();
+  assert.equal(row.scrollLeft, 411);
+  row.scrollLeft = 640;
+  track.props.onScroll({ currentTarget: row });
+  row.clientWidth = 0;
+  observe();
+  assert.equal(row.scrollLeft, 640);
+  row.clientWidth = 480;
+  observe();
+  assert.equal(row.scrollLeft, 960);
+  unmount();
+  assert.ok(disconnected);
+  assert.equal(viewer.props.ref.current.open, false);
+});

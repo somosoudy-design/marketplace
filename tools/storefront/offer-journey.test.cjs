@@ -173,7 +173,7 @@ const cartModule = load(
 );
 const buyerModule = load(
   'apps/storefront/src/components/buyer.tsx',
-  { ...base, './states': base['@/components/states'] },
+  { ...base, './buyer-login': { BuyerLogin: 'BuyerLogin' } },
   root,
   '\nexport {BuyerSession};',
 );
@@ -482,12 +482,23 @@ test('Buyer custom guest title and sanitized checkout plan survive the Suspense 
   assert.equal(outer.type, React.Suspense);
   const tree = outer.props.children.type(outer.props.children.props);
   assert.equal(tree.props.title, 'Ingresa para ver tus compras');
-  assert.equal(tree.props.href, '/cuenta?volver=%2Fcheckout%3Fplan%3Dthree_parts');
+  assert.equal(tree.type, 'BuyerLogin');
+  assert.equal(tree.props.back, '/checkout?plan=three_parts');
 });
 test('Buyer duplicate preference is discarded rather than choosing a financial plan', () => {
   params = new URLSearchParams('plan=full&plan=three_parts');
   const tree = buyerModule.BuyerSession({ children: () => null });
-  assert.equal(tree.props.href, '/cuenta?volver=%2Fcheckout');
+  assert.equal(tree.type, 'BuyerLogin');
+  assert.equal(tree.props.back, '/checkout');
+});
+test('Guest order, address, payment and notification pages go straight to the same sign-in methods', () => {
+  params = new URLSearchParams('ignored=private');
+  for (pathname of ['/pedidos', '/direcciones', '/notificaciones', '/pagar/order', '/pedidos/order']) {
+    const tree = buyerModule.BuyerSession({ children: () => assert.fail('No buyer render before sign-in') });
+    assert.equal(tree.type, 'BuyerLogin');
+    assert.equal(tree.props.back, pathname);
+    assert.equal(tree.key, pathname);
+  }
 });
 test('Buyer preserves the signed-in user keyed subtree and calls the existing child', () => {
   session = { user: { id: 'buyer-exact' } };

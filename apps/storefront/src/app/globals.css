@@ -2362,7 +2362,7 @@ button[aria-busy='true'] { cursor: progress; }
   .app-shell #contenido,
   .app-shell .search-page #productos,
   .app-shell .product-page :is(.product-questions, .product-reviews) {
-    scroll-margin-top: calc(var(--sticky-header-height, 165px) + 8px);
+    scroll-margin-top: calc(max(var(--sticky-header-height, 165px), 64px) + 8px);
   }
   .app-shell main :focus-visible {
     scroll-margin-top: calc(var(--sticky-header-height, 165px) + 8px);
@@ -2372,8 +2372,10 @@ button[aria-busy='true'] { cursor: progress; }
 .product-back, .product-search-toggle { display: none; }
 @media (max-width: 700px) and (min-height: 520px) {
   .app-shell-product > .header { position: sticky; top: 0; z-index: 20; }
+  /* The header is briefly hidden while leaving a buyer access screen.
+     Reserve its space when scrolling to the returning product section. */
   .app-shell-product main :is(:focus-visible, .product-questions, .product-reviews) {
-    scroll-margin-top: calc(var(--sticky-header-height, 64px) + 8px);
+    scroll-margin-top: calc(max(var(--sticky-header-height, 64px), 64px + env(safe-area-inset-top, 0px)) + 8px);
   }
 }
 @media (max-width: 700px) {

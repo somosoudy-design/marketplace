@@ -1,5 +1,13 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Entrar directamente a la tarea y volver a la sección visible del producto
+
+Confirmado en mayami.app el Worker 1c24d83e, que integra b8bf9be, ofertas locales y dos correcciones comprobadas en la Mac. Monstera muestra Preguntar, el detalle plegable y Rosa eterna en Más de MAYAMI. Al volver del acceso, el título de preguntas quedaba detrás de la cabecera de 64 px. Se verificó en Chromium y WebKit el desplazamiento a la sección, conservando el foco en el título, y la corrección del visor ante la primera medición de tamaño.
+
+Trabajo en curso. La rama incorpora esas correcciones también en Opiniones y estabiliza el estado inicial de los bloques sin actividad. Se reutiliza el mismo panel de Google y correo al abrir directamente una pantalla de comprador, con mensajes y regreso según la tarea, sin la pantalla intermedia de inicio de sesión. Se conserva el flujo validado del carrito y el plan de compra permitido. Registro y acceso centran la marca también en escritorio y aprovechan mejor las pantallas cortas. Las páginas privadas reciben títulos específicos y noindex sin datos del comprador.
+
+Pasaron 293 pruebas, otros 22 controles de sesión sintética, cuenta y SEO, tipos, lint, compilación, catálogo, integridad comercial y 14 páginas estáticas. Se contrastaron los títulos y meta robots de las nueve rutas privadas estáticas de compra. Próxima acción. Integrar sobre las ofertas privadas, repetir la matriz de navegación y publicar si pasa. No se usaron credenciales de compradores ni se enviaron solicitudes de registro, pedidos o pagos.
+
 ## 15 diciembre 2026 · Reunir el precio, la tienda y las consultas y priorizar productos afines
 
 Se comprobó la versión 9300e0f con el Worker 7a7511e7 al 100 % en Cloudflare Free, siete lecturas públicas HTTP 200 y 14 peticiones correctas en la primera muestra. Salomé deja ver el tono 03 y la galería de la tablet cambia de foto sin mover la página al tocar el indicador. Más abre Moda y accesorios incluso a 320 px. El recorrido completo de SEO sobre la versión anterior verificó las 173 URL, 11 categorías enlazadas y 318 ofertas en 152 fichas sin fallos ni avisos.

@@ -60,11 +60,12 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
   const fresh = questions.isSuccess && !questions.isFetching;
   const canAsk = fresh && questions.data.can_ask;
   const empty = questions.isSuccess && !questions.data.count && !questions.data.items.length && page === 0;
+  const compact = !actor && (empty || questions.isPending);
   const returned = params?.get('section') === 'preguntas';
   useEffect(() => {
     if (returned && ready) {
       heading.current?.focus({ preventScroll: true });
-      heading.current?.scrollIntoView({ block: 'start' });
+      heading.current?.closest('#preguntas')?.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   }, [returned, ready]);
   const back = new URLSearchParams();
@@ -97,13 +98,14 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
     },
   });
   return (
-    <section id="preguntas" className="product-questions" aria-labelledby="questions-title" data-quiet={!actor && empty || undefined}>
+    <section id="preguntas" className="product-questions" aria-labelledby="questions-title" data-quiet={compact || undefined}>
       <div className="questions-heading">
         <div>
           <h2 id="questions-title" ref={heading} tabIndex={-1}>
             Preguntas y respuestas
           </h2>
-          <p className="muted">{empty ? <>Aún no hay respuestas de {seller}.</> : <>Resuelve tus dudas con {seller} antes de comprar.</>}</p>
+          {compact && questions.isPending ? <p className="muted" role="status">Cargando preguntas…</p>
+            : <p className="muted">{empty ? <>Aún no hay respuestas de {seller}.</> : <>Resuelve tus dudas con {seller} antes de comprar.</>}</p>}
         </div>
         {ready && !actor ? (
           <Link prefetch={false} className="button secondary" href={login}>
@@ -186,7 +188,7 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
           </div>
         </form>
       )}
-      {questions.isPending ? (
+      {questions.isPending ? compact ? null : (
         <p className="muted" role="status">
           Cargando preguntas…
         </p>

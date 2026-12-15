@@ -138,13 +138,15 @@ function ProductReviewsSession({
   const freshOwn = own.isSuccess && !own.isFetching && !own.isError;
   const summary = opinions.data?.pages[0]?.summary;
   const empty = ready && opinions.isSuccess && summary?.count === 0;
+  const waiting = !ready || opinions.isPending;
+  const compact = !buyerId && (waiting || empty);
   const items = [
     ...new Map((opinions.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [item.id, item])).values(),
   ];
   useEffect(() => {
     if (params?.get('section') !== 'opiniones' || returned.current || !ready || (buyerId && !own.isFetched)) return;
     returned.current = true;
-    heading.current?.scrollIntoView({ block: 'start' });
+    heading.current?.closest('#opiniones')?.scrollIntoView({ block: 'start', behavior: 'instant' });
     heading.current?.focus({ preventScroll: true });
   }, [params, ready, buyerId, own.isFetched]);
   return (
@@ -153,14 +155,15 @@ function ProductReviewsSession({
       id="opiniones"
       aria-labelledby="product-reviews-heading"
       data-testid="product-reviews"
-      data-quiet={!buyerId && empty || undefined}
+      data-quiet={compact || undefined}
     >
       <div className="reviews-heading">
         <div>
           <h2 id="product-reviews-heading" ref={heading} tabIndex={-1}>
             Opiniones de compradores
           </h2>
-          {empty ? <p className="review-empty" data-testid="product-reviews-empty">Aún no hay opiniones de este producto.</p>
+          {compact && waiting ? <p role="status">Cargando opiniones…</p>
+            : empty ? <p className="review-empty" data-testid="product-reviews-empty">Aún no hay opiniones de este producto.</p>
             : <p>Calificaciones de quienes compraron y recibieron este producto.</p>}
         </div>
         {ready && !buyerId ? (
@@ -186,7 +189,7 @@ function ProductReviewsSession({
           </button>
         ) : null}
       </div>
-      {!ready || opinions.isPending ? (
+      {waiting ? compact ? null : (
         <p className="muted" role="status">
           Cargando opiniones…
         </p>

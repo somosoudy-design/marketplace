@@ -31,7 +31,15 @@ export function GalleryViewer({ id, demo, title, photos, initial, onClose }: Vie
     const row = track.current;
     if (!row || !modal) return;
     modal.showModal();
-    const align = () => { row.scrollLeft = row.clientWidth * index.current; };
+    let alignedWidth = 0;
+    const align = () => {
+      // The first observer delivery can arrive after the user starts a swipe
+      // or taps Next. Never cancel that movement when only the height changed.
+      const width = row.clientWidth;
+      if (!width || width === alignedWidth) return;
+      alignedWidth = width;
+      row.scrollLeft = width * index.current;
+    };
     align();
     const observer = new ResizeObserver(align);
     observer.observe(row);

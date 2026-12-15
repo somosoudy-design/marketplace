@@ -8,7 +8,7 @@ import { browser } from '@/lib/browser';
 import { emailWebCallbackUrl } from '@kora/api';
 import { env } from '@/lib/env';
 import { ArrowRight } from 'lucide-react';
-import { AccessHeading, AccessPassword, BuyerAccess, GuestReturn } from '@/components/buyer-access';
+import { AccessHeading, AccessPassword, BuyerAccess, GuestReturn, accessContext } from '@/components/buyer-access';
 import { GoogleAccessButton } from '@/components/google-access-button';
 import { VerifyCode } from '@/components/verify-code';
 import { authHref, callbackPath, safeReturnPath } from '@/lib/auth-return';
@@ -59,11 +59,7 @@ function Registration() {
     );
   return (
     <BuyerAccess>
-      <AccessHeading title="Crear cuenta">
-        {back.split('?')[0] === '/checkout'
-          ? 'Crea tu cuenta para continuar con tu compra.'
-          : 'Guarda tus favoritos y sigue cada compra.'}
-      </AccessHeading>
+      <AccessHeading title="Crear cuenta">{accessContext(back).register}</AccessHeading>
       <GoogleAccessButton purpose="register" returnTo={back} disabled={signup.isPending} onBusyChange={setGoogleBusy}>
         <form method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
@@ -76,7 +72,7 @@ function Registration() {
           </label>
           <label className="access-field">
             Correo electrónico
-            <input type="email" autoComplete="email" required value={email}
+            <input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email}
               disabled={signup.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <AccessPassword creating value={password} onChange={setPassword} disabled={signup.isPending || googleBusy} />

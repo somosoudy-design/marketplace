@@ -116,6 +116,8 @@ function RecoveryForm() {
               <input
                 type="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
                 value={email}
                 disabled={action.isPending}
