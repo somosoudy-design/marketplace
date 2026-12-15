@@ -3,8 +3,9 @@ import { resolvePublicStore } from '@kora/core';
 import { createApi, createKoraClient } from '@kora/api';
 import { env, configured } from './env';
 import { catalogMetadataMap } from './catalog-selection';
-/** New anonymous client per server read. No browser credentials or private response cache. */
-export function publicApi() {
+/** One anonymous client within a server render. React isolates requests and
+ * route handlers without a render dispatcher receive a fresh client. */
+export const publicApi = cache(() => {
   if (!configured) throw new Error('Falta configurar la conexión del sitio.');
   return createApi(
     createKoraClient({
@@ -16,7 +17,7 @@ export function publicApi() {
       fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
     }),
   );
-}
+});
 
 /** React resets this memoization for each server request. No session or persistent catalog cache. */
 export const publicProductMatches = cache((slug: string) => publicApi().catalog.productMatchesBySlug(slug));

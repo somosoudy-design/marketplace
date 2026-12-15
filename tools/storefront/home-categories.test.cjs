@@ -26,7 +26,7 @@ const ports = {
   'lucide-react': req('lucide-react'),
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   '@/lib/site-index': loadSource('apps/storefront/src/lib/site-index.ts', {
-    '@kora/core': require('../../packages/core/src/store-link.ts'),
+    '@kora/core/store-link': require('../../packages/core/src/store-link.ts'),
     './product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   }),
   '@/lib/server': {
@@ -170,6 +170,15 @@ function loadSource(relative, replacements = {}) {
 const discovery = loadSource('apps/storefront/src/lib/discovery.ts', {
   '@kora/core': loadSource('packages/core/src/product-selection.ts'),
   './catalog-selection': loadSource('apps/storefront/src/lib/catalog-selection.ts'),
+});
+test('one precomputed rank per ID preserves existing visit order, ties and duplicate replacement', () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ({ id: 'item-' + i }));
+  rows.push({ id: 'item-15', replaced: true });
+  for (const seed of ['A', 'visit-B', '0123456789']) {
+    const hash = id => { let n = 2166136261; for (const c of seed + id) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
+    const expected = [...new Map(rows.map(row => [row.id, row])).values()].sort((a,b) => hash(a.id)-hash(b.id) || a.id.localeCompare(b.id));
+    assert.deepEqual(Array.from(discovery.discoveryWindow(rows, seed)), expected);
+  }
 });
 
 function discoveryFixture(immediateIndexes) {

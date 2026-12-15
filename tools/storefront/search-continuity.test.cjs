@@ -395,12 +395,14 @@ test('search preview never treats a slug as an external destination', () => {
   assert.equal(suggestionItems('usb', [])[0].href, '/buscar?q=usb');
 });
 
+const endpoints = load('lib/public-endpoints.ts', {
+  './product-link': require('../../apps/storefront/src/lib/product-link.ts'),
+  './search-suggestions': load('lib/search-suggestions.ts', {}),
+}, { Response });
 function previewRoute(search) {
   return load('app/api/suggestions/route.ts', {
-    '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
-    'next/server': req('next/server'),
+    '@/lib/public-endpoints': endpoints,
     '@/lib/server': { publicApi: () => ({ catalog: { search } }) },
-    '@/lib/search-suggestions': load('lib/search-suggestions.ts', {}),
   }).POST;
 }
 const previewRequest = term => new Request('http://localhost/api/suggestions', {
@@ -435,6 +437,7 @@ test('reference rate exposes only a valid live quote and never caches it', async
     ['live', true, -1, null], ['live', true, 'NaN', null],
   ]) {
     const { GET } = load('app/api/reference-rate/route.ts', {
+      '@/lib/public-endpoints': endpoints,
       '@/lib/server': { publicApi: () => ({ catalog: { rate: async pair => {
         assert.equal(pair, 'USD/VES');
         return { source, available, rate, extra: 'internal' };

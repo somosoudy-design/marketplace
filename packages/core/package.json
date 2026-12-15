@@ -7,6 +7,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./store-link": "./src/store-link.ts",
     "./rates": "./src/rates/index.ts",
     "./payments": "./src/payments/index.ts",
     "./import": "./src/import/index.ts"

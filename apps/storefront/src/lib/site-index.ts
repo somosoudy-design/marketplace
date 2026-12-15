@@ -1,5 +1,5 @@
 import type { ProductCard, Category } from '@kora/api';
-import { publicStorePath } from '@kora/core';
+import { publicStorePath } from '@kora/core/store-link';
 import { productSharePath, requestedProductVariant } from './product-link';
 
 export const siteOrigin = 'https://mayami.app';
@@ -28,11 +28,14 @@ export function populatedCategories(ids: Iterable<string>, categories: Pick<Cate
   return result;
 }
 
-type PageReader = (args: { limit: number; offset: number; sort: 'newest' }) => Promise<ProductCard[]>;
+type IndexItem = Pick<ProductCard, 'id' | 'slug' | 'category_id' | 'store_id' | 'store_slug'
+  | 'is_demo' | 'moderation_status' | 'store_status'>;
+type MapCategory = Pick<Category, 'id' | 'slug' | 'parent_id'>;
+type PageReader = (args: { limit: number; offset: number; sort: 'newest' }) => Promise<IndexItem[]>;
 
 // Search returns at most 60 rows. Leave headroom for the Worker subrequest budget
 // and never replace a complete map with a successful but truncated response.
-export async function sitemapPaths(read: PageReader, categories: Pick<Category, 'id' | 'slug' | 'parent_id'>[]) {
+export async function sitemapPaths(read: PageReader, categories: MapCategory[]) {
   const paths = new Set(['/', '/buscar', '/contacto', '/devoluciones', '/privacidad', '/terminos']);
   const populated = new Set<string>();
   const productPaths = new Set<string>();
@@ -65,4 +68,20 @@ export function sitemapXml(paths: string[]) {
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     entries.join('\n') + '\n</urlset>\n';
+}
+
+export async function sitemapResponse(read: PageReader, categories: () => Promise<MapCategory[]>) {
+  try {
+    const paths = await sitemapPaths(read, await categories());
+    return new Response(sitemapXml(paths), {
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, s-maxage=1800, stale-if-error=86400',
+      },
+    });
+  } catch {
+    return new Response('Catálogo temporalmente no disponible', {
+      status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '300' },
+    });
+  }
 }

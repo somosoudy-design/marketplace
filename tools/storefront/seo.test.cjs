@@ -14,7 +14,7 @@ function load(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const output = {};
-  vm.runInNewContext(code, { exports: output, Response, URL, btoa, atob, require(name) {
+  vm.runInNewContext(code, { exports: output, Headers, Response, URL, btoa, atob, require(name) {
     if (name in bindings) return bindings[name];
     if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name + '.ts'));
     return createRequire(file)(name);
@@ -23,6 +23,7 @@ function load(file) {
 }
 bindings['@kora/core'] = Object.assign({}, ...['store-link', 'product-selection', 'commerce-presentation']
   .map(name => load(root + '/packages/core/src/' + name + '.ts')));
+bindings['@kora/core/store-link'] = bindings['@kora/core'];
 bindings['@kora/api'] = { publicImageUrl: (base, bucket, media) => base + '/' + bucket + '/' + media };
 const index = bindings['@/lib/site-index'] = load(src + 'lib/site-index.ts');
 const { productGraph, jsonLd } = load(src + 'lib/structured-data.ts');
@@ -136,4 +137,86 @@ test('hidden, demo, mismatched and unpriced products do not generate public offe
   for (const [availability, label] of [['on_order', 'BackOrder'], ['reservable', 'PreOrder'], ['sold_out', 'OutOfStock']]) {
     assert.equal(graph({ ...product, availability })['@graph'][0].offers.availability, 'https://schema.org/' + label);
   }
+});
+test('each prebuilt screen returns the matching HTML or full RSC without sharing the visitor URL or session', async () => {
+  const { staticPage, shellPages } = await import('../../apps/storefront/edge/pages.mjs');
+  for (const page of shellPages) for (const rsc of [true, false]) {
+    const url = new URL('https://mayami.app/' + page + '?volver=%2Fcheckout');
+    const request = new Request(url, { headers: { cookie: 'local=test', ...(rsc ? { RSC: '1' } : {}) } });
+    const assets = { fetch: async r => {
+      assert.equal(r.url, 'https://mayami.app/_mayami/test/' + page + (rsc ? '.rsc.txt' : '.html.txt'));
+      assert.equal(r.headers.get('cookie'), null);
+      return new Response('original', { headers: { 'Set-Cookie': 'forbidden' } });
+    } };
+    const response = await staticPage(request, url, assets, 'test');
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), 'original');
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.equal(response.headers.get('content-type'), rsc ? 'text/x-component' : 'text/html; charset=utf-8');
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    assert.equal(response.headers.has('x-robots-tag'), !['contacto', 'terminos', 'privacidad', 'devoluciones'].includes(page));
+  }
+});
+test('dynamic URLs, server actions, segment requests and missing files still reach Next', async () => {
+  const { staticPage } = await import('../../apps/storefront/edge/pages.mjs');
+  const skip = async (path, init = {}, assets = { fetch: () => assert.fail('unexpected static read') }) => {
+    const url = new URL(path, 'https://mayami.app');
+    assert.equal(await staticPage(new Request(url, init), url, assets, 'test'), null);
+  };
+  for (const path of ['/', '/auth/callback', '/buscar', '/pedidos/123', '/pagar/123', canonical, '/api/reference-rate']) await skip(path);
+  await skip('/cuenta', { method: 'POST' });
+  for (const h of ['next-action', 'next-router-segment-prefetch', 'authorization', 'range']) await skip('/carrito', { headers: { [h]: 'x' } });
+  await skip('/cuenta', {}, { fetch: async () => new Response('missing', { status: 404 }) });
+});
+const { publicEndpoint } = load(src + '../edge/anonymous.ts');
+const config = { NEXT_PUBLIC_SUPABASE_URL: 'https://mimnotafmfasvwrclxan.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_test' };
+test('the build exports only the same anonymous configuration already used by the client', async () => {
+  const { storefrontConfig } = await import('./prepare-edge-pages.mjs');
+  assert.deepEqual(storefrontConfig({ ...config, OTHER_ENV: 'not-for-publication' }), config);
+  assert.deepEqual(storefrontConfig({ ...config, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'unrelated' }), {});
+  assert.deepEqual(storefrontConfig({ ...config, NEXT_PUBLIC_SUPABASE_URL: 'https://other.invalid' }), {});
+});
+test('edge reads share the endpoint logic without sending the client session or URL upstream', async () => {
+  const call = async (path, data, body) => {
+    const seen = [];
+    const request = new Request('https://mayami.app' + path + '?extra=private', {
+      headers: { 'content-type': 'application/json', 'cookie': 'private', authorization: 'private' },
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+    });
+    const result = await publicEndpoint(request, path, config, async (target, init) => {
+      assert.equal(new URL(target).origin, config.NEXT_PUBLIC_SUPABASE_URL);
+      assert.doesNotMatch(target, /private/);
+      assert.equal(init.headers.get('cookie'), null);
+      assert.equal(init.headers.get('authorization'), null);
+      assert.equal(init.headers.get('apikey'), config.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+      assert.equal(init.cache, 'no-store');
+      assert.equal(init.redirect, 'error');
+      seen.push(init.body && JSON.parse(init.body));
+      return Response.json(target.includes('/categories?') ? [] : data);
+    });
+    assert.equal(result.status, 200);
+    return { result, seen };
+  };
+  const map = await call('/sitemap.xml', [item]);
+  assert.equal(map.seen.length, 2);
+  assert.match(await map.result.text(), /\/p\/i\/DxHmVhBDSDmB62i1faFWZg/);
+  const rate = await call('/api/reference-rate', { source: 'live', available: true, rate: 11, extra: 'private' });
+  assert.deepEqual(await rate.result.json(), { rate: 11 });
+  assert.deepEqual(rate.seen, [{ p_pair: 'USD/VES' }]);
+  const preview = await call('/api/suggestions', [item, { ...item, is_demo: true }], { term: ' Planta ' });
+  assert.deepEqual(await preview.result.json(), [{ title: item.title, slug: item.slug, code: canonical.slice(5) }]);
+  assert.deepEqual(preview.seen, [{ p_query: 'Planta', p_limit: 6 }]);
+});
+test('lightweight reads ignore other projects, elevated credentials and unrelated paths', async () => {
+  const send = () => assert.fail('unexpected read');
+  const req = new Request('https://mayami.app/sitemap.xml');
+  for (const overrides of [{ NEXT_PUBLIC_SUPABASE_URL: 'https://other.invalid' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: 'invalid' },
+    { NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test.' + btoa(JSON.stringify({ role: 'service_role', ref: 'mimnotafmfasvwrclxan' })) + '.test' }]) {
+    assert.equal(await publicEndpoint(req, '/sitemap.xml', { ...config, ...overrides }, send), null);
+  }
+  assert.equal(await publicEndpoint(req, '/api/checkout', config, send), null);
+  const failed = await publicEndpoint(req, '/sitemap.xml', config, async () => new Response('unavailable', { status: 500 }));
+  assert.equal(failed.status, 503);
+  assert.equal(failed.headers.get('cache-control'), 'no-store');
 });

@@ -126,7 +126,10 @@ export default async function Home() {
         </div>
       </div>
       {discovery ? (
-        <DiscoveryFeed key={seed} initial={discovery} seed={seed}>{stores}</DiscoveryFeed>
+        <DiscoveryFeed key={seed} seed={seed} initial={{
+          products: discovery.products, metadata: discovery.metadata, windowIds: discovery.windowIds,
+          next: discovery.next, hasMore: discovery.hasMore,
+        }}>{stores}</DiscoveryFeed>
       ) : (
         <>
           <section className="wrap home-recovery" role="status">
