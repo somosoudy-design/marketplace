@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Recuperar búsquedas, abrir favoritos y llegar al resumen sin rodeos
+
+En producción se comprobó el bloque 2b605a9 con la versión 35149eb0. La referencia cambió a no disponible tras la medianoche de Caracas con la versión anterior y la fuente pública indicó stale_or_missing. Se conserva el bloqueo de conversiones sin tasa vigente.
+
+El nuevo bloque permite editar la consulta original con un toque si no hubo coincidencias, conserva el formulario para búsquedas acotadas y evita filtros y pestañas sin contenido en tiendas pequeñas. Una tarjeta única usa el ancho disponible en móvil. Favoritos distingue este dispositivo y cuenta, y el carrito ofrece acceso al resumen en móviles y explica una referencia ausente solo si el servicio lo confirmó. Sin cambios de pagos. Pasaron 275 pruebas, tipos, lint, compilación, validación comercial y de publicación y 14 páginas estáticas en Windows. Pendiente integrar con el parche privado y comprobar en el Worker de la Mac antes de publicar.
+
 ## 15 diciembre 2026 · Descripciones de producto y rutas de compra cuando falta disponibilidad
 
 Las fichas y tiendas usan información propia del catálogo en los resultados de búsqueda, sin subtítulos que repiten la marca o terminan en palabras incompletas. Se distingue una publicación no disponible, se muestran valoraciones agregadas solo si son reales y la ficha ofrece abrir otra publicación confirmada del mismo producto, tienda y condición sin alterar la selección. Si fallan recomendaciones opcionales se conserva la ficha. Se reconocen títulos antiguos de color y series de tonos. Pruebas en Windows con 272 casos, tipos, lint, build, catálogo comercial y 14 vistas. La Mac confirmó en local las pruebas de c1b9df9 en navegadores y simulador. El bloque consolidado sigue a la espera de validación integrada y publicación.

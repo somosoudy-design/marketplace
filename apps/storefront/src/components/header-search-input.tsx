@@ -41,5 +41,5 @@ export function HeaderSearchInput(props: React.InputHTMLAttributes<HTMLInputElem
       window.removeEventListener('popstate', afterHistoryRestoration);
     };
   }, [pathname, query]);
-  return <input key={`${pathname}:${query}`} {...props} ref={input} type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" defaultValue={query} />;
+  return <input key={`${pathname}:${query}`} {...props} ref={input} id="header-product-query" type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" defaultValue={query} />;
 }

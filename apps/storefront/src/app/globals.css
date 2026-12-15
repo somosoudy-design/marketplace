@@ -2516,3 +2516,23 @@ main > .state:is(.state-empty, [role="alert"]) p, .account-page > .state-empty p
   .mobile-help nav { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .mobile-help nav a { display: grid; place-items: center; min-height: 44px; color: var(--brand-pressed); }
 }
+
+/* Give a single result enough space for the title, prices and colour links. */
+@media (max-width: 700px) {
+  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child {
+    grid-column: 1 / -1;
+  }
+  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .product-card-content {
+    display: grid; grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
+    align-items: center; gap: 12px; padding: 8px;
+  }
+  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .favorite {
+    inset-inline: 6px auto; top: 6px;
+  }
+  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .product-copy {
+    min-width: 0; padding: 8px 2px 8px 0;
+  }
+  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child h3 {
+    min-block-size: 0; font-size: 15px; -webkit-line-clamp: 4;
+  }
+}

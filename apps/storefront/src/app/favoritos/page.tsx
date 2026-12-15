@@ -12,12 +12,13 @@ import { FavoritesSyncNotice } from '@/components/guest-sync';
 import { favoriteProductsForIds } from '@/lib/guest-favorite-cards';
 import { guestError } from '@/lib/guest-errors';
 import Link from 'next/link';
+import { authHref } from '@/lib/auth-return';
 import './favorites.css';
 
 function Heading({ count, local }: { count: number; local?: boolean }) {
   return <header className="favorites-heading">
     <div>
-      <h1>Mis favoritos <span>{count} {count === 1 ? 'producto' : 'productos'}</span></h1>
+      <h1>Mis favoritos {count > 0 && <span>{count} {count === 1 ? 'producto' : 'productos'}</span>}</h1>
       {local && count > 0 && <p>Guardados en este dispositivo</p>}
     </div>
     {count > 0 && <Link href="/buscar" prefetch={false} className="text-link">Seguir explorando</Link>}
@@ -46,9 +47,14 @@ function GuestFavorites() {
   const rows = saved.data?.products ?? [];
   const products = rows.filter(p => saved.data?.metadata[p.id]);
   const missing = ids.filter(id => !rows.some(p => p.id === id));
-  return <div className="wrap account-page"><Heading count={ids.length} local />
+  return <div className="wrap account-page favorites-page">{!!ids.length && <Heading count={ids.length} local />}
     {(offline || saved.isError) && <div className="notice error" role="alert"><p>{offline ? 'Sin conexión. Tus favoritos siguen guardados en este dispositivo; precios y disponibilidad se actualizarán al recuperar la conexión.' : 'No pudimos actualizar tus favoritos. Siguen guardados en este dispositivo.'}</p><button type="button" className="button secondary" onClick={() => void saved.refetch()}>Volver a intentar</button></div>}
-    {products.length ? <ProductGrid products={products} metadata={saved.data!.metadata} /> : !ids.length ? <Empty kind="favorites" title="Tus favoritos empiezan aquí" text="Toca el corazón de un producto para guardarlo y encontrarlo después." /> : null}
+    {products.length ? <ProductGrid products={products} metadata={saved.data!.metadata} /> : !ids.length ? (
+      <Empty primary kind="favorites" title="Aún no tienes favoritos" text="Toca el corazón de un producto para guardarlo en este dispositivo."
+        href={authHref('/cuenta', '/favoritos')} action="Inicia sesión para ver los de tu cuenta">
+        <Link className="button" prefetch={false} href="/buscar">Explorar productos</Link>
+      </Empty>
+    ) : null}
     {saved.isSuccess && !offline && rows.length > products.length && <p className="notice" role="status">
       Faltan datos de algunos productos. <button className="text-button" disabled={saved.isFetching} onClick={() => void saved.refetch()}>Actualizar lista</button>
     </p>}
@@ -69,12 +75,13 @@ function BuyerFavorites({ buyerId }: { buyerId: string }) {
   const waiting = !!favoritesSyncError && (reserved.isPending || (!!reserved.data && pendingProducts.isPending));
   const merged = [...(products.data?.products ?? []), ...(pendingProducts.data?.products ?? []).filter(p => !products.data?.products.some(old => old.id === p.id))];
   const metadata = { ...products.data?.metadata, ...pendingProducts.data?.metadata };
-  return <div className="wrap account-page"><FavoritesSyncNotice />
+  return <div className="wrap account-page favorites-page"><FavoritesSyncNotice />
     {paused && <p className="notice" role="status">Sin conexión. Actualizaremos tus favoritos cuando vuelvas a conectarte.</p>}
     {products.isError && !products.data ? <section className="state" role="alert"><h1>No pudimos cargar tus favoritos</h1><button className="button" onClick={() => void products.refetch()}>Volver a intentar</button></section> : !products.data ? null : <>
       {products.isError && <p role="alert" className="notice">No pudimos actualizar la lista. <button className="text-button" onClick={() => void products.refetch()}>Reintentar</button></p>}
-      <Heading count={merged.length} />
-      {merged.length ? <ProductGrid products={merged} metadata={metadata} /> : waiting || paused || products.isError || reserved.isError || pendingProducts.isError ? null : <Empty kind="favorites" title="Tus favoritos empiezan aquí" text="Toca el corazón de un producto para guardarlo y encontrarlo después." />}
+      {merged.length ? <><Heading count={merged.length} /><ProductGrid products={merged} metadata={metadata} /></>
+        : waiting || paused || products.isError || reserved.isError || pendingProducts.isError ? <Heading count={0} />
+        : <Empty primary kind="favorites" title="Aún no tienes favoritos" text="Toca el corazón de un producto para guardarlo y encontrarlo después." />}
     </>}
     {(reserved.isError || pendingProducts.isError) && <p className="notice error" role="alert">No pudimos mostrar los favoritos por incorporar. Siguen guardados; reintenta la incorporación.</p>}
   </div>;

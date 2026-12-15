@@ -18,7 +18,7 @@ function render(file, name, result, buyer = false, props = {}) {
     'next/navigation': { useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
     '@/lib/env': { configured: true, env: { url: 'https://example.invalid' } },
     '@/lib/browser': { browser: () => ({ runtime: { enabled: true } }) },
-    '@/lib/auth-return': { safeReturnPath: value => value },
+    '@/lib/auth-return': { safeReturnPath: value => value, authHref: (path, back) => path + '?volver=' + encodeURIComponent(back) },
     '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
     '@kora/core': { addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },
     '@/lib/store-presentation': {
@@ -41,10 +41,10 @@ function render(file, name, result, buyer = false, props = {}) {
       useQueryClient: () => ({}),
     },
     '@/lib/providers': { useAccount: () => ({ ready: true, session: buyer ? { user: { id: 'buyer' } } : null }) },
-    '@/lib/guest-hooks': { useGuestFavoritesState: () => ({ ready: true, data: [{ product_id: 'one' }] }) },
+    '@/lib/guest-hooks': { useGuestFavoritesState: () => ({ ready: true, data: result.guest ?? [{ product_id: 'one' }] }) },
     '@/components/guest-sync': { FavoritesSyncNotice: () => null },
     '@/components/product-card': { ProductGrid: () => 'Productos guardados' },
-    '@/components/states': { Empty: () => 'Lista vacía' },
+    '@/components/states': { Empty: ({ href, children }) => React.createElement('section', null, 'Lista vacía', children, React.createElement('a', { href })) },
     './states': { Empty: () => 'Lista vacía' },
   };
   const components = {};
@@ -54,6 +54,14 @@ function render(file, name, result, buyer = false, props = {}) {
 
 const favorites = (result, buyer) => render('app/favoritos/page', 'default', result, buyer);
 const paused = { fetchStatus: 'paused', isPending: true };
+test('guests with no favorites can explore or sign in and return to their list', () => {
+  const empty = favorites({ guest: [] });
+  assert.match(empty, /href="\/buscar"[\s\S]+href="\/cuenta\?volver=%2Ffavoritos"/);
+  assert.doesNotMatch(empty, /0 productos/);
+  const signedIn = favorites({ data: { products: [], metadata: {} } }, true);
+  assert.match(signedIn, /Lista vacía/);
+  assert.doesNotMatch(signedIn, /0 productos|volver=%2Ffavoritos/);
+});
 test('unverified favorites do not offer removal or a false empty state', () => {
   for (const result of [paused, { isError: true }, { isSuccess: true, fetchStatus: 'fetching' }]) {
     assert.doesNotMatch(favorites(result), /Quitar producto|Lista vacía|ya no están disponibles/);
@@ -103,7 +111,9 @@ test('lengthy dispatch information remains available once and preserves the filt
 });
 test('short dispatch stays visible and blank descriptions use the fallback', () => {
   assert.match(profile('Entrega local', false), /Entrega local/);
-  assert.match(profile('   ', true), /no ha publicado información/);
+  assert.doesNotMatch(profile('   ', false), /Sobre la tienda|store-profile-tabs/);
+  assert.match(profile('Entrega local', false), /Sobre la tienda/);
+  assert.match(profile('   ', true), /Consulta la disponibilidad[\s\S]+Ver productos de Tienda local/);
 });
 test('paused following is announced separately from an active store subscription', () => {
   const html = render('components/store-follow', 'StoreFollow', paused, true);

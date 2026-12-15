@@ -584,8 +584,12 @@
 }
 
 /* Product identity and purchase actions share a continuous surface across web and app. */
+.cart-page .cart-title-row {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 0 8px; margin: 0 0 14px;
+}
 .cart-page .cart-heading {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: clamp(22px, 3.5vw, 26px);
   font-weight: 600;
   line-height: 1.25;
@@ -598,6 +602,19 @@
   font-variant-numeric: tabular-nums;
 }
 .cart-page .cart-layout { gap: 32px; align-items: start; }
+.cart-page .cart-summary-jump { display: none; }
+.cart-page #resumen-del-carrito { scroll-margin-top: calc(var(--sticky-header-height, 76px) + 12px); }
+@media (max-width: 760px) {
+  .cart-page .cart-title-row { margin-bottom: 8px; }
+  .cart-page .cart-summary-jump {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+    font-size: 13px; font-weight: 600;
+  }
+  .cart-summary-jump svg { transform: rotate(90deg); }
+}
+@media (min-height: 781px) {
+  .cart-page .cart-summary-jump:not([data-multiple]) { display: none; }
+}
 .cart-page .cart-summary {
   align-self: start; display: grid; gap: 16px; min-width: 0;
 }

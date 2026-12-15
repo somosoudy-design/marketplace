@@ -34,6 +34,7 @@ export function Empty({
   href = '/buscar',
   action = 'Explorar productos',
   kind = 'search',
+  primary = false,
   children,
 }: {
   title: string;
@@ -41,10 +42,11 @@ export function Empty({
   href?: string;
   action?: string;
   children?: ReactNode;
+  primary?: boolean;
   kind?: 'search' | 'favorites' | 'cart' | 'store' | 'account';
 }) {
   const Icon = { search: SearchX, favorites: Heart, cart: ShoppingBag, store: Store, account: UserRound }[kind];
-  const Heading = kind === 'cart' || kind === 'account' ? 'h1' : 'h2';
+  const Heading = primary || kind === 'cart' || kind === 'account' ? 'h1' : 'h2';
   return (
     <section className="state state-empty">
       <span className="state-icon"><Icon size={26} aria-hidden="true" /></span>

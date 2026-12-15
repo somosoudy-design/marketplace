@@ -99,7 +99,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             }
           }} hidden={focused} action="/buscar" role="search" className="searchbox">
             <Search size={21} aria-hidden="true" />
-            <Suspense fallback={<input type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><SearchSuggestions key={pathname} /></Suspense>
+            <Suspense fallback={<input id="header-product-query" type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" />}><SearchSuggestions key={pathname} /></Suspense>
             <button type="submit" aria-label={search.pending ? 'Buscando productos' : 'Buscar'} disabled={search.pending}>
               <ArrowUpRight size={20} aria-hidden="true" />
               <Search className="compact-search-icon" size={20} aria-hidden="true" />

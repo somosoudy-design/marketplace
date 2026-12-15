@@ -11,7 +11,7 @@ import { ProductGrid } from '@/components/product-card';
 import { Failure, Empty } from '@/components/states';
 import { SearchFilters } from '@/components/search-filters';
 import { SearchSortControl } from '@/components/search-sort';
-import { SearchRetry } from '@/components/search-retry';
+import { EditHeaderQuery, SearchRetry } from '@/components/search-retry';
 const sorts = {
   relevance: 'Relevancia',
   newest: 'Más recientes',
@@ -100,6 +100,18 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout />
     </div>
   );
+  // An unrestricted miss needs just the original query field and a way back to the catalog.
+  if (q && !products.length && page === 1 && !category && !store && !collection &&
+    !availability && minimum == null && maximum == null) {
+    return <div className="wrap search-page">
+      <div className="search-empty search-miss">
+        <Empty primary title="No encontramos productos" text="Prueba con la marca o con menos palabras."
+          href="/buscar" action="Ver todo el catálogo">
+          <EditHeaderQuery />
+        </Empty>
+      </div>
+    </div>;
+  }
   const hasMore = products.length > 24;
   products = products.slice(0, 24);
   let metadata;
@@ -142,7 +154,10 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       : availability ? 'Prueba con cualquier disponibilidad.' : 'Prueba sin el rango de precios.'
     : widenCategory ? 'Prueba en todas las categorías o cambia las palabras de tu búsqueda.'
     : 'Prueba otras palabras o explora otra categoría.';
-  const storeEmpty = !!storeDetails && !q && !category && !availability && minimum == null && maximum == null && products.length === 0 && page === 1;
+  const storeIndex = !!storeDetails && !q && !category && !collection && !canClear && page === 1;
+  const storeEmpty = storeIndex && !products.length;
+  const compactStore = storeIndex && products.length <= 3 && sort === 'relevance';
+  const showTools = !storeEmpty && !compactStore;
   const categoryHeading = !!selectedCategory && !q && !storeDetails;
   const onlyAvailable = availability === 'available';
   const orderHeading = availability === 'on_order' && !q && !category && !collection && !storeDetails;
@@ -163,13 +178,13 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
         <span>/</span>
         <span aria-current="page">{q ? 'Búsqueda' : contextTitle}</span>
       </nav>}
-      <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-store-empty={storeEmpty || undefined}>
+      <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-compact-store={!showTools || undefined}>
         <header className="search-heading">
           <div>
             {categoryHeading && <Link className="category-back" prefetch={false} href={filteredUrl(['category'])}
               aria-label="Ver todas las categorías"><ArrowRight size={19} aria-hidden="true" /></Link>}
-            <ResultsTitle>{title}</ResultsTitle>
-            {!storeDetails && !invalidRange && <p className="results-count" role="status">
+            <ResultsTitle>{storeIndex && !hasMore && count ? count === 1 ? '1 producto' : `${count} productos` : title}</ResultsTitle>
+            {!storeDetails && !invalidRange && <p className="results-count" data-paginated={hasMore && page === 1 || undefined} role="status">
               {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
               {q && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
@@ -182,12 +197,12 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               href={filteredUrl(['availability'])} aria-label="Quitar filtro Por encargo">
               Ver todos <ArrowRight size={15} aria-hidden="true" />
             </Link>}
-            {showAvailable && <Link className="available-shortcut" prefetch={false}
+            {showTools && showAvailable && <Link className="available-shortcut" prefetch={false}
               href={catalogHref(routePath, availableParams)} aria-label="Mostrar solo productos disponibles">
               <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
-        {!storeEmpty && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+        {showTools && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
             {q && <input type="hidden" name="q" value={q} />}
             {store && !profile && <input type="hidden" name="store" value={store} />}
             {collection && <input type="hidden" name="collection" value={collection} />}
@@ -237,7 +252,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               {invalidRange && <p className="error" role="alert">El precio máximo debe ser igual o mayor al mínimo.</p>}
             </fieldset>
         </SearchFilters>}
-        {!storeEmpty && <SearchSortControl action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
+        {showTools && <SearchSortControl action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
           {Object.entries({ q, store: profile ? undefined : store, collection, category, availability, min: single(s.min), max: single(s.max) })
             .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
         </SearchSortControl>}

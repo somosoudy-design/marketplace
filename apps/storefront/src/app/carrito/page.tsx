@@ -45,7 +45,12 @@ function EmptyCart({ guest = false }: { guest?: boolean }) {
 }
 
 function CartHeading({ units }: { units: number }) {
-  return <h1 className="cart-heading">Carrito <span>({units})</span></h1>;
+  return <div className="cart-title-row">
+    <h1 className="cart-heading">Carrito <span>({units})</span></h1>
+    <a className="text-link cart-summary-jump" data-multiple={units > 1 || undefined} href="#resumen-del-carrito">
+      Ver resumen <ArrowRight size={16} aria-hidden="true" />
+    </a>
+  </div>;
 }
 
 function Line({ line, buyerId, guestQuantity, href, priceKnown = true, dispatchStage, maxPerOrder, stock }: { line: CartLine; buyerId?: string; guestQuantity?: (quantity: number) => Promise<void>; href?: string; priceKnown?: boolean; dispatchStage?: string | null; maxPerOrder?: number; stock?: number | null }) {
@@ -237,7 +242,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
             </section>
           ))}
         </div>
-        <aside className="cart-summary" aria-label="Resumen del carrito">
+        <aside className="cart-summary" id="resumen-del-carrito" tabIndex={-1} aria-label="Resumen del carrito">
           <h2>Resumen</h2>
           <div className="cart-summary-subtotal">
             <span>Productos</span>
@@ -309,7 +314,7 @@ function GuestCart({ preference }: { preference?: string } = {}) {
     <CartHeading units={view.units} />
     {(current.isError || offline) && <div className="notice error" role="alert"><p>{offline ? 'Sin conexión. Tus productos siguen guardados; actualizaremos precios y disponibilidad al recuperar la conexión.' : 'No pudimos actualizar precios y disponibilidad. Tus productos siguen guardados.'}</p><button type="button" className="button secondary" onClick={() => void current.refetch()}>Volver a intentar</button></div>}
     <div className="cart-layout"><div className="cart-products">{view.groups.map(group => <section className="cart-group" key={group.key}><header className="cart-group-heading"><StoreIdentity store={group.store ?? { name: group.storeName }} as="h2" /></header>{group.lines.map(line => <Line key={line.variant_id} line={line} priceKnown={line.priceKnown && !offline && !current.isError} href={line.slug ? productSharePath(line.slug, line.variant_id, line.product_id) : undefined} dispatchStage={line.dispatchStage} maxPerOrder={line.maxPerOrder} stock={line.stock} guestQuantity={quantity => guestCart.setQuantity(line.variant_id, quantity)} />)}</section>)}</div>
-      <aside className="cart-summary" aria-label="Resumen del carrito">
+      <aside className="cart-summary" id="resumen-del-carrito" tabIndex={-1} aria-label="Resumen del carrito">
         <h2>Resumen</h2>
         <div className="cart-summary-subtotal">
           <span>Productos</span>

@@ -165,9 +165,37 @@ test('retry search keeps a native form, shares in-app navigation and announces p
 test('empty first page offers catalog reset', async () => {
   const html = await markup({ q: 'nada' });
   assert.match(html, /No encontramos productos/);
-  assert.match(html, /Editar búsqueda[\s\S]+type="submit"[\s\S]+Ver todo el catálogo/);
+  assert.match(html, /<h1>No encontramos productos<\/h1>/);
+  assert.match(html, /href="#header-product-query">Editar búsqueda[\s\S]+Ver todo el catálogo/);
+  assert.doesNotMatch(html, /nada|filter-toggle|catalog-sort|empty-search-query/);
   assert.match(html, /href="\/buscar"[^>]*>Ver todo el catálogo/);
   assert.doesNotMatch(html, /Volver a la página anterior/);
+});
+test('editing a missed query selects the actual header field on tap, with a native fallback', () => {
+  let selected = false, prevented = false;
+  const doc = { activeElement: null, getElementById: id => id === 'header-product-query' && field };
+  const field = { focus: () => { doc.activeElement = field; }, select: () => { selected = true; } };
+  const { EditHeaderQuery } = load('components/search-retry.tsx', { '@/lib/catalog-navigation': nav }, { document: doc });
+  const edit = EditHeaderQuery();
+  edit.props.onClick({ preventDefault: () => { prevented = true; } });
+  assert.equal(doc.activeElement, field);
+  assert.ok(selected && prevented);
+  doc.getElementById = () => null;
+  edit.props.onClick({ preventDefault: () => assert.fail('fallback must be reachable') });
+});
+test('small store skips sorting until a filter, query or sorting is explicitly active', async () => {
+  try {
+    searchRows = [{ id: 'a', availability: 'available' }, { id: 'b' }];
+    const store = { store: 'milyedent' };
+    const initial = await markup(store);
+    assert.match(initial, /<h2>2 productos<\/h2>/);
+    assert.doesNotMatch(initial, /catalog-sort|filter-toggle|Mostrar solo productos/);
+    for (const filter of [{ availability: 'on_order' }, { sort: 'price_asc' }, { category: 'audio' }, { min: '0' }, { q: 'prueba' }, { collection: 'nueva' }]) {
+      assert.match(await markup({ ...store, ...filter }), /catalog-sort/);
+    }
+    searchRows.push({ id:'c' }, { id:'d' });
+    assert.match(await markup(store), /filter-toggle/);
+  } finally { searchRows = []; }
 });
 test('empty later page returns previous page preserving all filters', async () => {
   const params = { q: 'audio & video', page: '3', category: 'audio', store: 'mayami', collection: 'nueva', sort: 'price_asc', availability: 'on_order', min: '15', max: '150' };
@@ -285,7 +313,11 @@ test('known store identity and empty store are distinct from unmatched search', 
 test('newest and on-order routes have contextual headings and breadcrumbs', async () => {
   assert.match(await markup({ sort: 'newest' }), /<h1>Novedades<\/h1>/);
   assert.match(await markup({ availability: 'on_order' }), /<h1>Por encargo<\/h1>/);
-  assert.match(await markup({ sort: 'newest', q: 'audio' }), /Resultados para “audio”/);
+  assert.match(await markup({ sort: 'newest', q: 'audio' }), /Editar búsqueda/);
+  try {
+    searchRows = [{ id: 'one' }];
+    assert.match(await markup({ sort: 'newest', q: 'audio' }), /Resultados para “audio”/);
+  } finally { searchRows = []; }
 });
 test('lookahead avoids a next-page action for an exact final page', async () => {
   try {
@@ -584,7 +616,12 @@ test('cart reference cannot display a stale or unpriced amount, or change the US
   assert.match(html, /Referencia<.*Bs\. 780/);
   assert.equal(amount, 39);
   for (const usd of [null, 0, -2, Infinity, NaN]) assert.equal(CartReference({ usd }), null);
-  for (rate of [null, 0, Infinity, NaN, -3]) assert.equal(CartReference({ usd: amount }), null);
+  for (rate of [undefined, 0, Infinity, NaN, -3]) assert.equal(CartReference({ usd: amount }), null);
+  rate = null;
+  assert.equal(CartReference({ usd: null }), null);
+  const missing = renderToStaticMarkup(React.createElement(CartReference, { usd: amount }));
+  assert.match(missing, /referencia en bolívares no está disponible/);
+  assert.doesNotMatch(missing, /Bs\.|780/);
 });
 
 test('the guest action on registration and login returns to the intended public page', () => {

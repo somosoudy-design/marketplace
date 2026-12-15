@@ -39,3 +39,13 @@
   .favorites-loading div { animation: favorites-pulse 1.3s ease-in-out infinite alternate; }
   @keyframes favorites-pulse { to { opacity: .52; } }
 }
+
+.favorites-page > .state-empty > .text-link {
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; font-size: 14px;
+}
+@media (max-width: 550px) {
+  .favorites-page .favorites-heading { gap: 0 8px; margin-bottom: 10px; }
+  .favorites-heading h1 { font-size: 22px; }
+  .favorites-heading h1 span { font-size: 12px; padding: 3px 7px; }
+  .favorites-heading a { font-size: 13px; }
+}

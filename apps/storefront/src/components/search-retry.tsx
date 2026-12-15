@@ -3,6 +3,18 @@
 import type { ReactNode } from 'react';
 import { useCatalogSubmit } from '@/lib/catalog-navigation';
 
+export function EditHeaderQuery() {
+  return <a className="button" href="#header-product-query" onClick={event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const field = document.getElementById('header-product-query') as HTMLInputElement | null;
+    if (!field || field.disabled) return;
+    field.focus();
+    if (document.activeElement !== field) return;
+    event.preventDefault();
+    field.select();
+  }}>Editar búsqueda</a>;
+}
+
 export function SearchRetry({ action, query, label, children }: {
   action: string; query: string; label: string; children: ReactNode;
 }) {

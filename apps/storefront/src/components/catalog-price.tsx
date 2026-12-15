@@ -6,7 +6,8 @@ import { convertFromUSD, formatVES } from '@kora/core';
 import { configured } from '@/lib/env';
 import { money } from '@/lib/format';
 
-const ReferenceRate = createContext<number | null>(null);
+// undefined while unresolved or offline. Only an explicit server miss is null.
+const ReferenceRate = createContext<number | null | undefined>(undefined);
 const referenceRateKey = ['public-usd-ves'] as const;
 
 type DocumentNavigation = Event & {
@@ -77,14 +78,16 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
     refetchInterval: 60_000,
   });
   const rate = catalog && canLoad && status.isSuccess && !status.isStale && status.fetchStatus !== 'paused'
-    ? status.data : null;
+    ? status.data : undefined;
   return <ReferenceRate.Provider value={rate}>{children}</ReferenceRate.Provider>;
 }
 
 /** An indicative amount only. Never pass it to checkout, plans or payment. */
 export function CartReference({ usd }: { usd: number | null }) {
   const rate = useContext(ReferenceRate);
-  if (rate == null || !Number.isFinite(rate) || rate <= 0 || usd == null || !Number.isFinite(usd) || usd <= 0) return null;
+  if (usd == null || !Number.isFinite(usd) || usd <= 0) return null;
+  if (rate === null) return <span className="cart-reference">La referencia en bolívares no está disponible por ahora.</span>;
+  if (rate == null || !Number.isFinite(rate) || rate <= 0) return null;
   return <span className="cart-reference">
     <span>Referencia</span><span>{formatVES(convertFromUSD(usd, rate, 'VES'))}</span>
   </span>;
