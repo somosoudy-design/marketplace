@@ -623,20 +623,20 @@ html:has(.gallery-viewer[open]), body:has(.gallery-viewer[open]) { overflow: hid
   }
 }
 /* Keep a single two-currency price in the pinned action. Desktop and short
-   landscape screens keep the inline price. Preserve any inline comparison. */
+   landscape screens keep the same price and comparison inline. */
 @media (max-width: 760px) and (min-height: 461px) {
-  .product-page .price-availability:not(:has(del)) :is(.detail-price, .detail-status) { display: none; }
-  .product-page .price-availability:not(:has(del, .mobile-limit)) { display: none; }
+  .product-page .price-availability :is(.detail-price, .detail-status) { display: none; }
+  .product-page .price-availability:not(:has(.mobile-limit)) { display: none; }
   .product-page .purchase-context { font-size: clamp(16px, 4.5vw, 19px); }
   .product-page .purchase-context .catalog-price { gap: 1px; }
   .product-page .purchase-context .purchase-selection { font-size: 14px; }
-  .product-page .detail-pricing:has(> .price-availability:only-child):not(:has(del)) + .variant-picker {
+  .product-page .detail-pricing:has(> .price-availability:only-child) + .variant-picker {
     margin-top: 8px; padding-top: 0; border-top: 0;
   }
-  .product-page .detail-pricing:has(> .price-availability:only-child):not(:has(del, .mobile-limit)) + .variant-picker {
+  .product-page .detail-pricing:has(> .price-availability:only-child):not(:has(.mobile-limit)) + .variant-picker {
     margin-top: 0;
   }
-  .product-page .detail-pricing:has(> .price-availability:only-child):not(:has(del, .mobile-limit)) + .detail-delivery {
+  .product-page .detail-pricing:has(> .price-availability:only-child):not(:has(.mobile-limit)) + .detail-delivery {
     margin-top: 0;
   }
 }

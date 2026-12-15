@@ -9,7 +9,7 @@ import { LinkProgress } from './link-progress';
 import { OfferStatus } from './offer';
 import { CatalogPrice } from './catalog-price';
 import { catalogText, catalogSample, localExhibition } from '@/lib/photos';
-import { reviewedSelectionInput } from '@/lib/catalog-selection';
+import { previousPrice, reviewedSelectionInput } from '@/lib/catalog-selection';
 import { productSharePath } from '@/lib/product-link';
 
 export function ProductCard({ product, metadata, priority = false }: { product: Product; metadata: CatalogMetadata; priority?: boolean }) {
@@ -35,7 +35,7 @@ export function ProductCard({ product, metadata, priority = false }: { product: 
             <StoreIdentity store={store} href={product.store_slug ? publicStorePath({ id: product.store_id, slug: product.store_slug }) : undefined} />
           </div>
           <div className="product-price">
-            <CatalogPrice usd={price} compareAt={product.is_demo ? null : product.compare_at_usd} />
+            <CatalogPrice usd={price} compareAt={previousPrice(product, metadata, selected.variant?.id, price)} />
           </div>
           {selected.conditionLabel && <span className="availability" data-testid="product-condition">{selected.conditionLabel}</span>}
           {catalogSample(product.id, product.is_demo) && !localExhibition && <span className="availability">Producto de muestra</span>}

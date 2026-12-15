@@ -709,7 +709,7 @@ test('cart reference cannot display a stale or unpriced amount, or change the US
 test('the guest action on registration and login returns to the intended public page', () => {
   const { GuestReturn } = load('components/buyer-access.tsx', {
     react: React, 'next/link': { default: Link }, './buyer-access.css': {},
-    './brand-mark': {}, 'lucide-react': { ShoppingCart: () => null, ArrowRight: () => null },
+    './brand-mark': {}, 'lucide-react': { ShoppingCart: () => null, ArrowRight: () => 'forward', ArrowLeft: () => 'back' },
     '@/lib/auth-return': load('lib/auth-return.ts', {
       '@kora/core': { withPlan: path => path, planFromSearch: () => null },
     }),
@@ -719,11 +719,14 @@ test('the guest action on registration and login returns to the intended public 
     ['/carrito', '/carrito', 'Volver al carrito'],
     ['/p/ugreen?variant=negro', '/p/ugreen?variant=negro', 'Volver al producto'],
     ['/tienda/mayami', '/tienda/mayami', 'Volver a la tienda'],
+    ['/favoritos', '/favoritos', 'Volver a favoritos'],
+    ['/buscar?q=USB-C', '/buscar?q=USB-C', 'Volver a los resultados'],
     ['/cuenta', '/buscar', 'Seguir como invitado'],
     ['//example.org', '/buscar', 'Seguir como invitado'],
   ]) {
     const html = renderToStaticMarkup(React.createElement(GuestReturn, { back }));
     assert.ok(html.includes('href="' + href + '"') && html.includes(title), html);
+    if (href !== '/carrito') assert.ok(html.includes(title === 'Seguir como invitado' ? 'forward' : 'back'), html);
   }
 });
 

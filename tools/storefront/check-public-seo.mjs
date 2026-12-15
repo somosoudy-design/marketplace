@@ -33,6 +33,21 @@ function attrs(tag) {
   for (const [, key, value] of tag.matchAll(/([\w:-]+)="([^"]*)"/g)) result[key] = clean(value);
   return result;
 }
+// Follow only ordinary crawlable links between public catalog pages, never form values or serialized React state.
+export function categoryLinks(html) {
+  const document = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  const results = new Set();
+  for (const [tag] of document.matchAll(/<a\s[^>]*>/gi)) {
+    const { href, rel } = attrs(tag);
+    if (!href || /\bnofollow\b/i.test(rel ?? '')) continue;
+    try {
+      const url = new URL(href, site);
+      if (url.href === site + url.pathname + url.search && /^\/buscar\?category=[a-z0-9-]+$/.test(url.pathname + url.search)) results.add(url.href);
+    } catch { /* Invalid URLs never enter the crawl queue. */ }
+  }
+  return results;
+}
+
 export function inspectDocument(href, html, robots = '') {
   const errors = [];
   const warnings = [];
@@ -59,6 +74,17 @@ export function inspectDocument(href, html, robots = '') {
     if (links.length !== 1 || new URL(links[0].href).href !== href) errors.push('canonical');
   } catch { errors.push('canonical'); }
   if (path === '/' && !graph.some(e => e['@type'] === 'WebSite')) errors.push('site');
+  if (path === '/buscar') {
+    if (!metas.some(m => m.property === 'og:image' && m.content?.startsWith('https://'))) warnings.push('no-preview-photo');
+    if (new URL(href).searchParams.has('category')) {
+      const trail = graph.find(e => e['@type'] === 'BreadcrumbList')?.itemListElement;
+      if (!Array.isArray(trail) || trail.length < 3 || trail[0]?.item !== site + '/' ||
+        trail[1]?.item !== site + '/buscar' || trail.at(-1)?.item !== href ||
+        trail.some((item, i) => !item?.name || item.position !== i + 1 || typeof item.item !== 'string' || !item.item.startsWith(site + '/'))) {
+        errors.push('category-breadcrumbs');
+      }
+    }
+  }
   const variants = graph.flatMap(e => e['@type'] === 'ProductGroup' ? e.hasVariant || [] : e['@type'] === 'Product' ? [e] : []);
   if (compact.test(path)) {
     if (!variants.length) warnings.push('no-public-offer');
@@ -102,6 +128,8 @@ export async function checkCatalog({ all = false, read = get, wait = () => pause
   const sample = [site + '/', site + '/buscar', categories[0], stores[0], products[0], products.at(-1)].filter(Boolean);
   const rows = [];
   const seen = new Map();
+  const descriptions = new Map();
+  const navigation = new Map();
   const checked = all ? urls : [...new Set(sample)];
   for (const url of checked) {
     await wait();
@@ -110,10 +138,20 @@ export async function checkCatalog({ all = false, read = get, wait = () => pause
     if (status !== 200) item.errors.push('HTTP ' + status);
     if (item.title && seen.has(item.title)) item.warnings.push('duplicate-title:' + seen.get(item.title));
     seen.set(item.title, url);
+    if (item.description && descriptions.has(item.description)) item.warnings.push('duplicate-description:' + descriptions.get(item.description));
+    descriptions.set(item.description, url);
+    if (url === site + '/' || new URL(url).pathname === '/buscar') navigation.set(url, categoryLinks(html));
     rows.push(item);
     onPage?.(item, rows.length, checked.length);
   }
-  const summary = { urls: urls.length, products: products.length, stores: stores.length, categories: categories.length,
+  const linked = new Set([site + '/', site + '/buscar']);
+  // Set iteration visits newly inserted values and terminates even if a category links to itself.
+  for (const url of linked) for (const child of navigation.get(url) ?? []) linked.add(child);
+  if (all) for (const row of rows) {
+    if (categories.includes(row.url) && !linked.has(row.url)) row.warnings.push('no-category-link-from-catalog');
+  }
+  const summary = { linkedCategories: all ? categories.filter(url => linked.has(url)).length : undefined,
+    urls: urls.length, products: products.length, stores: stores.length, categories: categories.length,
     checked: rows.length, errors: rows.filter(r => r.errors.length).length, warnings: rows.filter(r => r.warnings.length).length,
     productPagesWithOffers: rows.filter(r => r.variants > 0).length,
     offers: rows.reduce((n, row) => n + row.variants, 0) };

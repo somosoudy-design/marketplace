@@ -51,7 +51,9 @@ const detailPorts = {
  '@/lib/format': { money: core.formatOfferPrice }, '@/lib/photos': { catalogText: x => x, catalogSample: () => false, photo: () => null },
   '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   '@/lib/catalog-copy': require('../../apps/storefront/src/lib/catalog-copy.ts'),
-  './catalog-price': { CatalogPrice: ({ usd }) => React.createElement('strong', null, usd == null ? 'Precio no disponible' : core.formatOfferPrice(usd)) },
+  './catalog-price': { CatalogPrice: ({ usd, compareAt }) => React.createElement('strong', null,
+    usd == null ? 'Precio no disponible' : core.formatOfferPrice(usd),
+    compareAt == null ? null : React.createElement('del', null, core.formatOfferPrice(compareAt))) },
  '@/lib/catalog-selection': selection, '@/lib/cart-intents': {}, '@/lib/guest-storage': {}, '@/lib/guest-errors': {},
  '@/lib/guest-hooks': { useGuestCartState: () => ({ ready: true }) },
 };
@@ -91,6 +93,43 @@ test('detail preserves USD, modality, seller source and technical variant identi
  const html=render(React.createElement(ProductDetail,productProps()));
  assert.match(html,/\$38,60 USD/); assert.match(html,/Por encargo/); assert.match(html,/Preparación estimada de 5 a 10 días/); assert.match(html,/Entrega estimada: 15 a 23 días/);
  assert.doesNotMatch(html,/data-shared-variant=/); assert.doesNotMatch(html,/>Única</); assert.doesNotMatch(html,/Condición: Nuevo/);
+});
+test('a single matching offer keeps its published comparison on the card, detail and pinned price', () => {
+  const props = productProps();
+  Object.assign(props.product, { price_usd: 23, compare_at_usd: 30, is_demo: false });
+  props.metadata.product_id = props.product.id;
+  const option = props.metadata.variants[0];
+  Object.assign(option, { price_usd: 23, compare_at_usd: null });
+  const count = (Component, expected) => {
+    const card = render(React.createElement(Component, props));
+    assert.equal(card.split('<del>$' + expected + ',00 USD</del>').length - 1, Component === ProductCard ? 1 : 2);
+  };
+  count(ProductCard, 30);
+  count(ProductDetail, 30);
+  option.compare_at_usd = 29;
+  count(ProductCard, 29);
+  count(ProductDetail, 29);
+  delete option.compare_at_usd;
+  assert.equal(selection.previousPrice(props.product, props.metadata, 'variant', 23), 30);
+  props.metadata.variants.push({ ...option, variant_id: 'alt', price_usd: 24, compare_at_usd: 42 });
+  assert.equal(selection.previousPrice(props.product, props.metadata, 'alt', 24), 42);
+  assert.equal(selection.previousPrice(props.product, props.metadata, 'variant', 23), null);
+  assert.doesNotMatch(render(React.createElement(ProductDetail,props)), /<del>/);
+});
+test('a stale, ambiguous, demo or invalid comparison never invents a discount', () => {
+  const actual = ({ product, metadata, option, id='v', usd=23 } = {}) => selection.previousPrice(
+    { id: 'p', price_usd: 23, compare_at_usd: 30, ...product },
+    { product_id: 'p', variants: [{variant_id:'v', active:true, price_usd:23, ...option}], ...metadata },
+    id, usd);
+  for (const args of [
+    { product: { is_demo: true } }, { product: {price_usd:24} }, {metadata: {product_id:'other'}},
+    { id: 'missing' }, {option: {active: false}}, { usd: 24 }, { usd: null }, {usd: NaN},
+    { usd:0, option:{price_usd:0,compare_at_usd:30} },
+  ]) assert.equal(actual(args), null);
+  for (const invalid of [NaN, Infinity, 23, 22, '30', -10, 0]) {
+    assert.equal(actual({option:{compare_at_usd:invalid}}), null);
+    assert.equal(actual({product:{compare_at_usd:invalid}}), null);
+  }
 });
 test('unavailable product with positive variant stock keeps purchase disabled', () => {
  const html=render(React.createElement(ProductDetail,productProps({availability:'unavailable',stock:1})));

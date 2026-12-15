@@ -97,7 +97,8 @@ export function CatalogPrice({ usd, compareAt }: { usd: number | null; compareAt
   const rate = useContext(ReferenceRate);
   if (usd == null || !Number.isFinite(usd)) return <strong>Precio no disponible</strong>;
   const inDollars = money(usd);
-  const previous = compareAt != null && compareAt > usd ? <del>{money(compareAt)}</del> : null;
+  const previous = compareAt != null && Number.isFinite(compareAt) && compareAt > usd
+    ? <del><span className="sr-only">Antes </span>{money(compareAt)}</del> : null;
   if (rate == null) return <span className="catalog-price"><strong>{inDollars}</strong>{previous}</span>;
   const equivalent = formatVES(convertFromUSD(usd, rate, 'VES'));
   return (

@@ -32,7 +32,7 @@ import { ProductGrid } from './product-card';
 import { useAccount } from '@/lib/providers';
 import { money } from '@/lib/format';
 import { catalogText, catalogSample, localExhibition, photo } from '@/lib/photos';
-import { isRedundantSingleOption, reviewedSelectionInput } from '@/lib/catalog-selection';
+import { isRedundantSingleOption, previousPrice, reviewedSelectionInput } from '@/lib/catalog-selection';
 import { addReviewedCart } from '@/lib/cart-intents';
 import { guestCart } from '@/lib/guest-storage';
 import { useGuestCartState } from '@/lib/guest-hooks';
@@ -122,6 +122,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   }, []);
   const resolved = resolveProductSelection(input, selected);
   const variant = resolved.variant;
+  const compareAt = previousPrice(p, metadata, variant?.id, resolved.price_usd);
   const availability = presentAvailability(p.availability);
   const max = resolved.maxQuantity;
   const general = resolved.mediaState === 'unclassified';
@@ -393,7 +394,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
               <div className="detail-pricing">
                 <div className="price-availability">
                   <div className="detail-price">
-                    <CatalogPrice usd={resolved.price_usd} />
+                    <CatalogPrice usd={resolved.price_usd} compareAt={compareAt} />
                   </div>
                   <div className="stock-status" role="status">
                     {status}
@@ -509,7 +510,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
               )}
               <div className="purchase-action" ref={purchaseAction}>
                 <div className="purchase-context" role="group" aria-label="Oferta seleccionada" aria-live="polite">
-                  <CatalogPrice usd={resolved.price_usd} />
+                  <CatalogPrice usd={resolved.price_usd} compareAt={compareAt} />
                   <div className="purchase-selection">
                     {variants.length > 1 ? (
                       <button type="button" className="purchase-option" disabled={add.isPending}

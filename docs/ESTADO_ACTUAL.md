@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Mantener el precio anterior de la misma opción al abrir un producto
+
+Se comprobó la versión 1b691e7 en producción, Worker d942c171. La referencia vigente de Bs volvió a las 00:30 de Caracas, verificada también en el carrito. El precio previo de Mandarín Sky se perdía en la ficha porque solo lo tiene la publicación. Tarjeta, ficha y barra de compra ahora comparan únicamente la variante seleccionada, con el precio de la publicación como respaldo solo para una opción única cuyo importe coincida. Sin cambiar el precio final, descuento ni cobros. El retorno de acceso tiene una flecha coherente con la dirección y conserva las búsquedas.
+
+El auditor público de SEO comprueba además las rutas de categoría, la foto para compartir, las descripciones repetidas y los enlaces internos por HTML desde Inicio o Catálogo. Pasaron 285 pruebas de tienda, seis del auditor y cinco de privacidad, tipos, lint, compilación, controles de publicación y las 14 páginas estáticas en Windows. Pendiente validar la integración con las ofertas locales de la Mac, publicar el bloque completo desde 43ec8df y recorrer las URL públicas.
+
 ## 15 diciembre 2026 · Encontrar USB-C, abrir categorías y distinguir ofertas desde la búsqueda
 
 Las búsquedas y sugerencias aceptan códigos con guiones, barras y guiones bajos sin alterar el texto original, la URL ni los filtros. Se comprobó la pérdida de resultados para USB-C y WH-CH720N en producción. El menú permite diferenciar tienda y modalidad. Una coincidencia única ofrece editar y abrir su categoría. El precio anterior conserva moneda y monto juntos.

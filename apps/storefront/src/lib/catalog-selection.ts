@@ -17,6 +17,25 @@ export function reviewedSelectionInput(product: Pick<ProductDetail, 'availabilit
   };
 }
 
+/** A crossed-out price belongs to this exact offer. A listing-wide comparison
+ * can only describe the single option, when the published current price agrees.
+ * This value is for display only and never participates in cart totals. */
+export function previousPrice(
+  product: Pick<ProductDetail, 'id' | 'price_usd' | 'compare_at_usd' | 'is_demo'>,
+  metadata: CatalogMetadata,
+  selectedId: string | undefined,
+  usd: number | null,
+): number | null {
+  if (product.is_demo || product.id !== metadata.product_id || !selectedId ||
+    usd == null || !Number.isFinite(usd) || usd <= 0) return null;
+  const option = metadata.variants.find(v => v.variant_id === selectedId);
+  if (!option?.active || option.price_usd !== usd) return null;
+  const specific = 'compare_at_usd' in option ? option.compare_at_usd : null;
+  const previous = specific ?? (metadata.variants.length === 1 && product.price_usd === usd
+    ? product.compare_at_usd : null);
+  return typeof previous === 'number' && Number.isFinite(previous) && previous > usd ? previous : null;
+}
+
 /** Enrich an already selected batch; this is never a global filter or a pagination substitute. */
 export async function catalogMetadataMap(ids: readonly string[], read: (ids: string[]) => Promise<CatalogMetadata[]>) {
   const unique = [...new Set(ids)];
