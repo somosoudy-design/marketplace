@@ -319,10 +319,21 @@ test('category heading replaces the duplicate chip and preserves sort on exit', 
     assert.match(html, /<h1>Audio<\/h1>/);
     assert.match(html, /href="\/buscar\?sort=price_desc"[^>]*aria-label="Ver todas las categorías"/);
     assert.doesNotMatch(html, /Quitar filtro Audio/);
+    assert.doesNotMatch(html, /class="filter-count"/);
+    const available = await markup({ category: 'audio', availability: 'available', page: '2', sort: 'price_desc' });
+    assert.match(available, /href="\/buscar\?category=audio&amp;sort=price_desc"[^>]*aria-label="Quitar filtro Disponible"/);
+    assert.match(available, /class="filter-count" aria-label="1 filtro activo"/);
+    assert.doesNotMatch(available, /class="active-filters"/);
     assert.match(await markup({ category: 'audio', q: 'JBL' }), /Quitar filtro Audio/);
   } finally { categoryRows = []; }
 });
 
+test('the on-order section offers a single way back without repeating its heading as a chip', async () => {
+  const html = await markup({ availability: 'on_order' });
+  assert.match(html, /<h1>Por encargo<\/h1>/);
+  assert.match(html, /href="\/buscar"[^>]*aria-label="Quitar filtro Por encargo"/);
+  assert.doesNotMatch(html, /class="active-filters"|class="filter-count"/);
+});
 test('sorting alone never prompts shoppers to remove price or availability', async () => {
   const html = await markup({ q: 'auriculares', sort: 'price_desc', category: 'audio' });
   assert.match(html, /href="\/buscar\?q=auriculares&amp;sort=price_desc"[^>]*>Buscar en todas las categorías/);
@@ -420,6 +431,22 @@ test('anonymous suggestions expose only public titles and links without caching'
   assert.deepEqual(rows, [{title: 'Audio', slug: 'audio', code: 'DxHmVhBDSDmB62i1faFWZg'}]);
   assert.equal(suggestionItems('audio', rows)[1].href, '/p/i/DxHmVhBDSDmB62i1faFWZg');
   assert.equal(suggestionItems('audio', [{ ...rows[0], code: '/otra' }])[1].href, '/p/audio');
+});
+test('a public category shortcut accepts accents, caps the menu and does not displace the search action', async () => {
+  const search = async () => [
+    { is_demo: true, category_name: 'Técnica', category_slug: 'dummy' },
+    ...Array.from({ length: 5 }, (_, i) => ({ title: 'Pantalla ' + i, slug: 'screen-' + i,
+      category_name: 'Tecnología', category_slug: 'tecnologia' })),
+  ];
+  const response = await previewRoute(search)(previewRequest('Téc'));
+  const rows = await response.json();
+  const items = suggestionItems('Téc', rows);
+  assert.equal(items.length, 5);
+  assert.equal(items[0].href, '/buscar?q=T%C3%A9c');
+  assert.equal(items[1].href, '/buscar?category=tecnologia');
+  assert.equal(items[2].href, '/p/screen-0');
+  assert.equal(items.filter(item => item.category).length, 1);
+  assert.equal(suggestionItems('abc', rows).filter(item => item.category).length, 0);
 });
 test('suggestions reject email addresses and invalid terms before searching', async () => {
   const post = previewRoute(() => assert.fail('unexpected search'));

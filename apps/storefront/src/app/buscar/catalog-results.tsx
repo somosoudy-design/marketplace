@@ -142,9 +142,11 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
     : 'Prueba otras palabras o explora otra categoría.';
   const storeEmpty = !!storeDetails && !q && !category && !availability && minimum == null && maximum == null && products.length === 0 && page === 1;
   const categoryHeading = !!selectedCategory && !q && !storeDetails;
+  const onlyAvailable = availability === 'available';
+  const orderHeading = availability === 'on_order' && !q && !category && !collection && !storeDetails;
   const activeFilters = [
     ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
-    ...(availability ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
+    ...(availability && !onlyAvailable && !orderHeading ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
     ...(minimum != null || maximum != null ? [{
       label: invalidRange ? 'Precio no válido' : minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
       remove: ['min', 'max'],
@@ -170,12 +172,20 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               {q && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
           </div>
+            {onlyAvailable && <Link className="available-shortcut selected-availability" prefetch={false}
+              href={filteredUrl(['availability'])} aria-label="Quitar filtro Disponible">
+              <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
+            </Link>}
+            {orderHeading && <Link className="available-shortcut" prefetch={false}
+              href={filteredUrl(['availability'])} aria-label="Quitar filtro Por encargo">
+              Ver todos <ArrowRight size={15} aria-hidden="true" />
+            </Link>}
             {showAvailable && <Link className="available-shortcut" prefetch={false}
               href={catalogHref(routePath, availableParams)} aria-label="Mostrar solo productos disponibles">
               <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
-        {!storeEmpty && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(categoryHeading)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+        {!storeEmpty && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
             {q && <input type="hidden" name="q" value={q} />}
             {store && !profile && <input type="hidden" name="store" value={store} />}
             {collection && <input type="hidden" name="collection" value={collection} />}

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Corrige lecturas de Workers y simplifica el acceso a categorías y filtros
+
+La fecha de compatibilidad del Worker necesita redirect manual con control de respuesta para no seguir redirecciones ni provocar el rechazo inmediato de fetch. Sugerencias con acceso a una categoría pública coincidente a partir de la misma lectura. Audio deja de contar su encabezado como filtro y Disponible se quita junto al título sin una segunda fila. Revisión repetible con node tools/storefront/check-public-seo.mjs tras publicar, con --all para recorrer el mapa completo de forma serial y detenerse ante saturación. Windows pasó 261 pruebas, tipos, lint, build, release, comercial, 14 páginas estáticas y tres pruebas del verificador público. Pendiente verificar la candidata final en el runtime de Workers con el parche de ofertas y observar uso real antes de enviar el mapa.
+
 ## 14 diciembre 2026 · Reduce el procesamiento de pantallas estáticas y lecturas públicas en Workers Free
 
 Preparación de Cloudflare con 14 rutas de HTML y RSC verificadas byte a byte contra el manifiesto de Next. Solo la estructura previa al inicio de sesión, sin almacenar sesiones, carritos ni precios. Entrada propia de Worker sobre OpenNext, consultas públicas de mapa XML, sugerencias y referencia vigente con respuestas compartidas, sin enviar cabeceras o cookies de visitante. Inicio ordena con un cálculo por ID, reutiliza el cliente anónimo dentro de cada render y evita repetir datos de categorías en el componente cliente. Usar pnpm --filter @kora/storefront build:cloudflare con las dos variables NEXT_PUBLIC ya autorizadas, verificar publicReads y el Worker local. Windows pasó 259 pruebas, tipos, lint, build, release, comercial y comparación de 14 rutas. El verificador adicional de enlaces simbólicos requiere la Mac en este entorno. Falta validar el paquete con las ofertas, medir y verificar estabilidad antes de enviar sitemap a Google.

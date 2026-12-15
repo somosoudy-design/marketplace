@@ -16,7 +16,9 @@ export async function publicEndpoint(request: Request, path: string, config: Pub
   if (bearer) headers.set('Authorization', 'Bearer ' + key);
   async function load<T>(resource: string, body?: object): Promise<T> {
     const response = await send(base + resource, {
-      method: body ? 'POST' : 'GET', headers, redirect: 'error',
+      // This project's Workers compatibility date predates redirect: "error".
+      // Manual + response.ok below rejects every redirect without following it.
+      method: body ? 'POST' : 'GET', headers, redirect: 'manual',
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store', signal: request.signal,
     });
@@ -25,7 +27,7 @@ export async function publicEndpoint(request: Request, path: string, config: Pub
   }
   if (rate) return referenceRateResponse(pair => load('rpc/rate_status', { p_pair: pair }));
   if (suggestions) return suggestionsResponse(request, ({ query, limit }) =>
-    load('rpc/search_products?select=id,title,slug,is_demo', { p_query: query, p_limit: limit }));
+    load('rpc/search_products?select=id,title,slug,is_demo,category_name,category_slug', { p_query: query, p_limit: limit }));
   return sitemapResponse(({ limit, offset, sort }) =>
     load('rpc/search_products?select=id,slug,category_id,store_id,store_slug,is_demo,moderation_status,store_status',
       { p_limit: limit, p_offset: offset, p_sort: sort }),

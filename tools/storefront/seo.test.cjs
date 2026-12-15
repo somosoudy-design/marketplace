@@ -191,7 +191,7 @@ test('edge reads share the endpoint logic without sending the client session or 
       assert.equal(init.headers.get('authorization'), null);
       assert.equal(init.headers.get('apikey'), config.NEXT_PUBLIC_SUPABASE_ANON_KEY);
       assert.equal(init.cache, 'no-store');
-      assert.equal(init.redirect, 'error');
+      assert.equal(init.redirect, 'manual');
       seen.push(init.body && JSON.parse(init.body));
       return Response.json(target.includes('/categories?') ? [] : data);
     });
@@ -219,4 +219,12 @@ test('lightweight reads ignore other projects, elevated credentials and unrelate
   const failed = await publicEndpoint(req, '/sitemap.xml', config, async () => new Response('unavailable', { status: 500 }));
   assert.equal(failed.status, 503);
   assert.equal(failed.headers.get('cache-control'), 'no-store');
+  let calls = 0;
+  const moved = await publicEndpoint(req, '/sitemap.xml', config, async (_, init) => {
+    calls++;
+    assert.equal(init.redirect, 'manual');
+    return Response.redirect('https://other.invalid', 307);
+  });
+  assert.equal(moved.status, 503);
+  assert.equal(calls, 1);
 });

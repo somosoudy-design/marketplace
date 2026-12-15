@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { publicCatalogUrls, inspectDocument, checkCatalog } from './check-public-seo.mjs';
+
+const origin = 'https://mayami.app';
+const product = origin + '/p/i/DxHmVhBDSDmB62i1faFWZg';
+const urls = [origin + '/', origin + '/buscar', origin + '/buscar?category=hogar', origin + '/tienda/mayami', product];
+const xml = (entries = urls) => '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+  entries.map(h => '<url><loc>' + h + '</loc></url>').join('') + '</urlset>';
+const document = url => '<title>Ejemplo ' + url + '</title><meta content="Ejemplo" name="description">' +
+  '<link href="' + url + '" rel="canonical"/><h1>Ejemplo</h1>' +
+  '<script type="application/ld+json">{"@type":"WebSite"}</script>';
+
+test('the audit refuses duplicate, private or third-party destinations before following any', () => {
+  assert.deepEqual(publicCatalogUrls(xml()), urls);
+  for (const extra of [product, origin + '/carrito', origin + '/buscar?q=example', 'https://other.invalid/p/i/a']) {
+    assert.throws(() => publicCatalogUrls(xml([...urls, extra])));
+  }
+});
+test('checks robots directives, canonical, breadcrumb, offer URL, currency, photos and visibility', () => {
+  const doc = document(product);
+  assert.deepEqual(inspectDocument(product, doc).warnings, ['no-public-offer', 'no-preview-photo']);
+  const graph = { '@graph': [{ '@type': 'BreadcrumbList', itemListElement: [{ item: product }] },
+    { '@type': 'ProductGroup', hasVariant: [{ '@type': 'Product', url: product, name: 'Ejemplo', image: ['https://cdn.example/img'],
+      offers: { url: product, price: 11, priceCurrency: 'USD', availability: 'https://schema.org/InStock' } }] }] };
+  const rich = doc + '<meta property="og:image" content="https://cdn.example/img"><script type="application/ld+json">' + JSON.stringify(graph) + '</script>';
+  assert.deepEqual(inspectDocument(product, rich).errors, []);
+  assert.deepEqual(inspectDocument(product, rich).warnings, []);
+  assert.deepEqual(inspectDocument(product, rich, 'noindex').errors, ['noindex']);
+  assert.deepEqual(inspectDocument(product, rich.replace('"USD"', '"invalid"')).errors, ['offer']);
+  assert.deepEqual(inspectDocument(product, rich.replace('canonical', 'alternate')).errors, ['canonical']);
+});
+test('the complete traversal is serial and stops on a resource error', async () => {
+  let calls = 0;
+  const read = async url => {
+    calls++;
+    if (url.endsWith('robots.txt')) return { status: 200, html: 'Sitemap: https://mayami.app/sitemap.xml\n' };
+    if (url.endsWith('sitemap.xml')) return { status: 200, html: xml() };
+    if (url.endsWith('/buscar')) throw new Error('1102');
+    return { status: 200, html: document(url) };
+  };
+  await assert.rejects(checkCatalog({ all: true, read, wait: async () => {} }), /1102/);
+  assert.equal(calls, 4);
+});

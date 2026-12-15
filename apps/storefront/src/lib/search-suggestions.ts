@@ -1,7 +1,15 @@
 import type { ProductCard } from '@kora/api';
 
-export type Suggestion = { title: string; href: string; product?: boolean };
-export type Match = Pick<ProductCard, 'slug' | 'title'> & { code?: string };
+type Section = { name: string; slug: string };
+export type Suggestion = { title: string; href: string; product?: boolean; category?: boolean };
+export type Match = Pick<ProductCard, 'slug' | 'title'> & { code?: string; category?: Section };
+
+const normalized = (value: string) => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export function suggestedCategory(term: string, name?: string | null, slug?: string | null): Section | undefined {
+  if (!name?.trim() || !slug || !/^[a-z0-9-]+$/.test(slug)) return undefined;
+  const prefix = normalized(term);
+  if (prefix.length >= 2 && normalized(name).startsWith(prefix)) return { name: name.trim(), slug };
+}
 
 const shortcuts: Suggestion[] = [
   { title: 'Ver todo el catálogo', href: '/buscar' },
@@ -14,6 +22,10 @@ export function suggestionItems(query: string, products: Match[]): Suggestion[] 
   const term = query.trim();
   if (!term) return shortcuts;
   const items: Suggestion[] = [{ title: 'Buscar “' + term + '”', href: '/buscar?q=' + encodeURIComponent(term) }];
+  const category = products.find(product => product.category)?.category;
+  if (category && suggestedCategory(term, category.name, category.slug)) {
+    items.push({ title: 'Ver categoría ' + category.name, href: '/buscar?category=' + encodeURIComponent(category.slug), category: true });
+  }
   const seen = new Set<string>();
   for (const product of products) {
     if (!product.title.trim() || !product.slug) continue;
@@ -22,7 +34,7 @@ export function suggestionItems(query: string, products: Match[]): Suggestion[] 
     if (seen.has(href)) continue;
     seen.add(href);
     items.push({ title: product.title, href, product: true });
-    if (seen.size === 4) break;
+    if (items.length === 5) break;
   }
   return items;
 }

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowUpRight, Search, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight, LayoutGrid, Search, ShoppingBag } from 'lucide-react';
 import { configured } from '@/lib/env';
 import { canSuggest, suggestionItems, type Match } from '@/lib/search-suggestions';
 import { HeaderSearchInput } from './header-search-input';
@@ -104,11 +104,11 @@ export function SearchSuggestions() {
     />
     {open && <div className="search-preview">
       <div className="preview-label" role="status">
-        {!term ? 'Accesos rápidos' : pending ? 'Buscando productos…' : items.length > 1 ? 'Productos sugeridos' : 'Buscar en el catálogo'}
+        {!term ? 'Accesos rápidos' : pending ? 'Buscando productos…' : items.some(item => item.category) ? 'Categoría y productos' : items.length > 1 ? 'Productos sugeridos' : 'Buscar en el catálogo'}
       </div>
       <ul ref={list} id="search-options" role="listbox" aria-label="Sugerencias">
         {items.map((item, i) => {
-          const Icon = item.product ? ShoppingBag : term ? Search : ArrowUpRight;
+          const Icon = item.category ? LayoutGrid : item.product ? ShoppingBag : term ? Search : ArrowUpRight;
           return <li key={item.href} id={'suggestion-' + i} role="option" aria-selected={i === selection}
             onMouseDown={e => e.preventDefault()} onClick={() => choose(i)}>
             <Icon size={17} aria-hidden="true" /><span>{item.title}</span>

@@ -1,9 +1,9 @@
 import type { ProductCard } from '@kora/api';
-import { canSuggest } from './search-suggestions';
+import { canSuggest, suggestedCategory } from './search-suggestions';
 import { encodeProductId } from './product-link';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
-type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo'>;
+type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo' | 'category_name' | 'category_slug'>;
 type ReadSuggestions = (args: { query: string; limit: number }) => Promise<Match[]>;
 type ReadRate = (pair: string) => Promise<{ available: boolean; source?: string | null; rate?: unknown }>;
 
@@ -17,8 +17,10 @@ export async function suggestionsResponse(request: Request, read: ReadSuggestion
   if (!canSuggest(query)) return Response.json([], { status: 400, headers });
   try {
     const rows = await read({ query, limit: 6 });
-    return Response.json(rows.filter(p => !p.is_demo).map(({ title, slug, id }) =>
-      ({ title, slug, code: encodeProductId(id) ?? undefined })), { headers });
+    const visible = rows.filter(p => !p.is_demo);
+    const category = visible.map(p => suggestedCategory(query, p.category_name, p.category_slug)).find(Boolean);
+    return Response.json(visible.map(({ title, slug, id }, i) =>
+      ({ title, slug, code: encodeProductId(id) ?? undefined, category: i === 0 ? category : undefined })), { headers });
   } catch {
     return Response.json([], { status: 503, headers });
   }
