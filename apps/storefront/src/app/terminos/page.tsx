@@ -1,3 +1,4 @@
 import { InformationPage, information } from '@/components/information-page';
-export const metadata = { title: information('terminos').title };
+const page = information('terminos');
+export const metadata = { title: page.title, description: page.lead, alternates: { canonical: '/terminos' } };
 export default function Page() { return <InformationPage slug="terminos" />; }

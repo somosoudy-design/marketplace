@@ -21,7 +21,24 @@ const categoryIcons = new Map<string, LucideIcon>([
 const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: { absolute: 'MAYAMI · Tecnología, belleza y más' }, description: 'Explora las tiendas de MAYAMI y encuentra productos disponibles o por encargo en Venezuela.' };
+const title = 'MAYAMI · Tecnología, belleza y hogar en Venezuela';
+const description = 'Encuentra tecnología, audio, belleza y artículos para el hogar en Venezuela. Compara precios, opciones disponibles y productos por encargo en MAYAMI.';
+export const metadata: Metadata = {
+  title: { absolute: title }, description, alternates: { canonical: '/' },
+  openGraph: { type: 'website', siteName: 'MAYAMI', locale: 'es_VE', url: '/', title, description,
+    images: [{ url: '/brand/pwa/icon-512.png', alt: 'MAYAMI' }] },
+  twitter: { card: 'summary', title, description, images: ['/brand/pwa/icon-512.png'] },
+};
+
+const identity = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'MAYAMI', url: 'https://mayami.app/', inLanguage: 'es-VE',
+      publisher: { '@id': 'https://mayami.app/#tienda' } },
+    { '@type': 'OnlineStore', '@id': 'https://mayami.app/#tienda', name: 'MAYAMI',
+      url: 'https://mayami.app/', logo: 'https://mayami.app/brand/pwa/icon-512.png' },
+  ],
+});
 export default async function Home() {
   const seed = crypto.randomUUID();
   let catalog;
@@ -59,6 +76,7 @@ export default async function Home() {
   ) : null;
   return (
     <div className="market-home" id="explorar">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: identity }} />
       <div className="wrap">
         <HomeCampaigns categories={categories} tabletHref={tabletHref} />
         <div className="home-categories">

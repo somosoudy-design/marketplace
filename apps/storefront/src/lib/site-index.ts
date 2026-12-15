@@ -1,0 +1,49 @@
+import type { ProductCard, Category } from '@kora/api';
+import { publicStorePath } from '@kora/core';
+import { productSharePath } from './product-link';
+
+export const siteOrigin = 'https://mayami.app';
+export const categoryPath = (slug: string) => '/buscar?category=' + encodeURIComponent(slug);
+
+export function indexableProduct(p: Pick<ProductCard, 'is_demo' | 'moderation_status' | 'store_status'>) {
+  return !p.is_demo && p.moderation_status === 'published' && p.store_status === 'active';
+}
+
+type PageReader = (args: { limit: number; offset: number; sort: 'newest' }) => Promise<ProductCard[]>;
+
+// Search returns at most 60 rows. Leave headroom for the Worker subrequest budget
+// and never replace a complete map with a successful but truncated response.
+export async function sitemapPaths(read: PageReader, categories: Pick<Category, 'id' | 'slug' | 'parent_id'>[]) {
+  const paths = new Set(['/', '/buscar', '/contacto', '/devoluciones', '/privacidad', '/terminos']);
+  const populated = new Set<string>();
+  const productPaths = new Set<string>();
+  const stores = new Set<string>();
+  const limit = 60;
+  for (let page = 0; page < 40; page++) {
+    const rows = await read({ sort: 'newest', limit, offset: page * limit });
+    if (!Array.isArray(rows)) throw new Error('Missing public catalogue');
+    for (const p of rows) {
+      if (!indexableProduct(p)) continue;
+      productPaths.add(productSharePath(p.slug, undefined, p.id));
+      if (p.store_slug) stores.add(publicStorePath({ id: p.store_id, slug: p.store_slug }));
+      populated.add(p.category_id);
+    }
+    if (rows.length === limit) continue;
+    const parents = new Set(categories.filter(c => populated.has(c.id)).map(c => c.parent_id));
+    for (const c of categories) {
+      if (c.slug && (populated.has(c.id) || parents.has(c.id))) paths.add(categoryPath(c.slug));
+    }
+    return [...paths, ...Array.from(stores).sort(), ...Array.from(productPaths).sort()];
+  }
+  throw new Error('Public catalogue needs a split sitemap');
+}
+
+export function sitemapXml(paths: string[]) {
+  const entries = paths.map(path => {
+    const url = new URL(path, siteOrigin);
+    if (url.origin !== siteOrigin) throw new Error('Unexpected sitemap origin');
+    return '<url><loc>' + url.href.replaceAll('&', '&amp;').replaceAll("'", '&apos;') + '</loc></url>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries.join('\n') + '\n</urlset>\n';
+}

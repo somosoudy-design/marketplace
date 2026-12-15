@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 14 diciembre 2026 · Publica el mapa del catálogo y unifica las señales de búsqueda
+
+Sitemap XML dinámico anunciado por robots.txt, destinos canónicos, categorías paginadas, datos estructurados de productos, variantes, tienda y navegación. Sin indexar texto de búsqueda ni filtros. 243 pruebas Windows, tipos, lint, build y verificaciones de release y catálogo. Próxima acción: integrar con ofertas sobre copia aislada en Mac y validar el HTML público y el sitemap tras desplegar.
+
 ## 13 diciembre 2026 · Carrito y tasa en producción
 
 Worker 127e140a-8966-44a4-b8c9-13e0454c1a66 al 100 %, BUILD_ID 9C-vtLL5cGI0zrpROcYlt. Reversión 54460517. 447 pruebas. WebKit y Chrome sin aviso al avanzar, importes USD y Bs., carrito de invitado y retorno comprobados. Sin OAuth ni pago real. Sincronizado el parche de navegación. Ofertas separadas en Mac ~/Downloads/MAYAMI-release-carrito-tasa/ofertas-actualizadas-sobre-c869fc7.patch.

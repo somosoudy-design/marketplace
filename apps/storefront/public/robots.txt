@@ -11,3 +11,5 @@ Disallow: /notificaciones
 Disallow: /pedidos
 Disallow: /pagar
 Disallow: /auth/
+
+Sitemap: https://mayami.app/sitemap.xml

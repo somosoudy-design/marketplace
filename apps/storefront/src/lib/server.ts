@@ -31,3 +31,8 @@ export const publicCatalogMetadata = (ids: readonly string[]) => catalogMetadata
 export const publicProductById = cache((id: string) => publicApi().catalog.productCommercial(id));
 
 export const publicStore = cache((slug: string) => resolvePublicStore(slug, publicApi().catalog.store));
+
+// Share one anonymous read between the metadata and the visible listing, only for this request.
+export const publicCategories = cache(() => publicApi().catalog.categories());
+export const publicListing = cache((category: string, store: string, page: number) =>
+  publicApi().catalog.search({ category: category || null, store: store || null, limit: 25, offset: (page - 1) * 24 }));

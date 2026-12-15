@@ -10,6 +10,8 @@ import { storeDisplayName } from '@/lib/store-presentation';
 import { env } from '@/lib/env';
 import { reviewedSelectionInput } from '@/lib/catalog-selection';
 import { productSharePath, requestedProductVariant } from '@/lib/product-link';
+import { indexableProduct } from '@/lib/site-index';
+import { jsonLd, productGraph } from '@/lib/structured-data';
 
 export type ProductQuery = { variant?: string | string[]; v?: string | string[] };
 type LoadProduct = () => Promise<PublicProduct | null>;
@@ -39,6 +41,9 @@ export async function productMetadata(load: LoadProduct, query: ProductQuery): P
     return {
       title,
       description,
+      robots: !indexableProduct(p) || !metadata || (requested !== undefined && !variant)
+        ? { index: false, follow: true }
+        : { index: true, follow: true, 'max-image-preview': 'large' },
       alternates: { canonical },
       openGraph: {
         type: 'website',
@@ -52,7 +57,7 @@ export async function productMetadata(load: LoadProduct, query: ProductQuery): P
       twitter: { card: images ? 'summary_large_image' : 'summary', title: shareTitle, description, images },
     };
   } catch {
-    return { title: 'Producto' };
+    return { title: 'Producto', robots: { index: false } };
   }
 }
 
@@ -68,5 +73,11 @@ export async function renderProduct(load: LoadProduct, href: string, query: Prod
   try { metadata = await publicCatalogMetadata(product.related.slice(0, 6).map(p => p.id)); }
   catch { return <Failure href={href} message="No pudimos cargar las opciones del producto." />; }
   if (!product.catalog_metadata) return <Failure href={href} message="No pudimos cargar las opciones del producto." />;
-  return <ProductDetail routePath={href} product={product} metadata={product.catalog_metadata} relatedMetadata={metadata} initialVariantId={requestedProductVariant(query.variant, query.v)} />;
+  const requested = requestedProductVariant(query.variant, query.v);
+  const graph = requested === undefined || product.catalog_metadata.variants.some(v => v.active && v.variant_id === requested)
+    ? productGraph(product, env.url) : null;
+  return <>
+    {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />}
+    <ProductDetail routePath={href} product={product} metadata={product.catalog_metadata} relatedMetadata={metadata} initialVariantId={requested} />
+  </>;
 }

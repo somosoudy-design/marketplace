@@ -6,7 +6,7 @@ import { publicStorePath } from '@kora/core';
 import { catalogCategoryGroups } from '@/lib/catalog-taxonomy';
 import { StoreProfile } from '@/components/store-profile';
 import { storeDisplayName } from '@/lib/store-presentation';
-import { publicApi, publicCatalogMetadata } from '@/lib/server';
+import { publicApi, publicCatalogMetadata, publicCategories, publicListing } from '@/lib/server';
 import { ProductGrid } from '@/components/product-card';
 import { Failure, Empty } from '@/components/states';
 import { SearchFilters } from '@/components/search-filters';
@@ -61,7 +61,9 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   try {
     const api = publicApi();
     [products, categories, storeDetails] = await Promise.all([
-      invalidRange || showStoreAbout ? Promise.resolve([]) : api.catalog.search({
+      invalidRange || showStoreAbout ? Promise.resolve([]) :
+        !q && !collection && !availability && minimum == null && maximum == null && sort === 'relevance'
+        ? publicListing(category, store, page) : api.catalog.search({
         query: q,
         category: category || null,
         store: store || null,
@@ -73,7 +75,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
         limit: 25,
         offset: (page - 1) * 24,
       }),
-      showStoreAbout ? Promise.resolve([]) : api.catalog.categories(),
+      showStoreAbout ? Promise.resolve([]) : publicCategories(),
       profile ? Promise.resolve(profile) : store ? api.catalog.store(store) : Promise.resolve(null),
     ]);
   } catch {
@@ -107,7 +109,8 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const groups = catalogCategoryGroups(categories);
   const pagination = (n: number) => {
     const params = paramsFor();
-    params.set('page', String(n));
+    if (n === 1) params.delete('page');
+    else params.set('page', String(n));
     return catalogHref(routePath, params);
   };
   const filteredUrl = (remove: string[]) => {

@@ -52,7 +52,9 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   './search.css': {}, 'next/link': { default: Link },
   'lucide-react': { ArrowRight: () => null, CheckCircle2: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
-  '@/lib/server': { publicApi: () => ({ catalog: { search: async args => { searchCalls.push(args); return searchRows; }, categories: async () => categoryRows, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
+  '@/lib/server': { publicCategories: async () => categoryRows,
+    publicListing: async (category, store, page) => { searchCalls.push({ category, store, offset: (page - 1) * 24, limit: 25 }); return searchRows; },
+    publicApi: () => ({ catalog: { search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
   '@/components/product-card': { ProductGrid: () => null },
   '@/components/states': { Empty, Failure: () => null },
   '@/components/search-filters': actualFilters,
@@ -81,7 +83,7 @@ test('invalid or negative pages use first-page recovery', async () => {
   for (const page of ['0', '-4', 'bad']) assert.doesNotMatch(await markup({ page }), /Volver a la página anterior/);
 });
 test('page two recovery never yields page zero', async () => {
-  assert.match(await markup({ page: '2' }), /href="\/buscar\?page=1"[^>]*>Volver a la página anterior/);
+  assert.match(await markup({ page: '2' }), /href="\/buscar"[^>]*>Volver a la página anterior/);
 });
 
 test('typing before hydration survives mount and initial pageshow', () => {

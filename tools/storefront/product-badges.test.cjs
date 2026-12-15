@@ -50,6 +50,7 @@ const ports = {
   './catalog-price': { CatalogPrice: ({ usd }) => React.createElement('strong', null, usd == null ? 'Precio no disponible' : '$' + usd) },
   './store-badge': { StoreIdentity: () => null },
   '@/lib/catalog-selection': selection,
+  '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'),
   '@/lib/cart-intents': {},
   '@/lib/guest-storage': {},
   '@/lib/guest-hooks': { useGuestCartState: () => ({ ready: true }) },

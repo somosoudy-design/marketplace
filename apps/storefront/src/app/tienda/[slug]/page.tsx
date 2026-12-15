@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { publicImageUrl } from '@kora/api';
 import { MAYAMI_STORE_ID, publicStorePath, publicStoreSlug } from '@kora/core';
 import { publicStore } from '@/lib/server';
+import { listingMetadata } from '@/lib/catalog-seo';
 import { env } from '@/lib/env';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { Failure } from '@/components/states';
@@ -11,20 +12,23 @@ import CatalogResults, { catalogHref, storeQueryParams, type CatalogQuery } from
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<CatalogQuery> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
     const store = await publicStore(slug);
     if (!store || store.status !== 'active') return { title: 'Tienda no disponible', robots: { index: false } };
     const name = storeDisplayName(store);
-    const title = `Tienda ${name}`;
+    const query = await searchParams;
+    const listing = await listingMetadata(query, store);
+    const title = `Tienda ${name}` + (listing.alternates && Number(query.page) > 1 ? ' · Página ' + query.page : '');
     const description = store.tagline || store.description || `Explora los productos de ${name}.`;
-    const canonical = publicStorePath(store);
+    const canonical = listing.alternates?.canonical?.toString();
     const logo = store.id === MAYAMI_STORE_ID && (!store.logo_path || store.logo_path === 'demo/kora-logo.webp')
       ? '/brand/pwa/icon-512.png' : publicImageUrl(env.url, 'stores', store.logo_path);
     const images = logo ? [{ url: logo, alt: name }] : undefined;
     return {
-      title: store.id === MAYAMI_STORE_ID ? { absolute: title } : title, description, alternates: { canonical },
+      title: store.id === MAYAMI_STORE_ID ? { absolute: title } : title, description,
+      alternates: listing.alternates, robots: listing.robots,
       openGraph: { type: 'website', siteName: 'MAYAMI', locale: 'es_VE', title, description, url: canonical, images },
       twitter: { card: 'summary', title, description, images },
     };
