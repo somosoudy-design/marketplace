@@ -1,5 +1,13 @@
 # Pendientes de mayami
 
+## 15 diciembre 2026 · Tienda pública en pausa
+
+Al retomar, consultar primero [el último despliegue y la base de ofertas](ESTADO_ACTUAL.md). El Worker publicado integra archivos locales de ofertas que aún deben conciliarse con la rama antes de sustituir el método de publicación. Mantener Workers Free y comprobar espacio de compilación.
+
+- Contrastar con datos nuevos de Search Console la URL canónica de Monstera y el rastreo del mapa ya procesado. Las 173 URL descubiertas no acreditan indexación completa.
+- Quedaron sin probar el acceso real con Google, la compra con pago y un iPhone físico. La opción Borgoña de UGREEN sigue necesitando una imagen propia del vendedor.
+- No hay una revisión programada. Esperar a que Oliver decida retomar.
+
 ## 18 noviembre 2026 · Chequeo opcional en iPhone físico
 
 Verificar una instalación nueva desde Safari en el iPhone de Oliver. La publicación HTTPS muestra nombre y logo oficiales y abre en modo de aplicación en el iPhone 18 Pro simulado. Queda por distinguir el acceso ya guardado en el teléfono del instalado con los recursos vigentes.

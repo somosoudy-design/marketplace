@@ -1,5 +1,9 @@
 # Historial de agentes
 
+## 15 diciembre 2026 · Codex · Tienda, navegación y descubrimiento en Google
+
+Se trabajó en inicio, buscador, categorías, favoritos, galería, variantes, vendedor, recomendaciones, carrito invitado y acceso. Se corrigieron el retorno a la ficha y la relación entre precio anterior y opción elegida. Se revisaron las vistas pequeñas, el teclado y el movimiento reducido. El catálogo, las URL cortas, los metadatos y el mapa se comprobaron con lecturas públicas y Search Console. Tras revertir una versión que excedía recursos, se incorporaron 14 páginas estáticas con sus respuestas RSC. Los despliegues se realizaron desde copias aisladas conservando las ofertas de producción. [Pruebas y versión activa](ESTADO_ACTUAL.md) · [Continuidad](PENDIENTES.md).
+
 ## 30 noviembre 2026 · Codex · Disponibles primero en Inicio
 
 Publicado el orden de compra inmediata antes de la paginación, con verificación independiente de visitante en móvil y escritorio y prueba aislada sin disponibles. El artefacto mantiene la base verificada de ofertas por variante. [Estado y evidencia](ESTADO_ACTUAL.md).

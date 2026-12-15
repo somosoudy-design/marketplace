@@ -1,5 +1,13 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Cerrar la entrega de acceso y guardar el punto de pausa de la tienda
+
+Publicado al 100 % en mayami.app con Cloudflare Workers Free. El Worker 041f0704-e38a-40f5-9f72-2031734dff08, BUILD_ID c1Jml7vfd0HvPQtDZKCpw, integra 321c8f7 con el parche de ofertas aislado en la Mac. La versión anterior era 1c24d83e. Se conserva el manifiesto de recuperación en la carpeta de entrega MAYAMI-bloque-321c8f7.
+
+Pasaron 96 comprobaciones de Chromium y WebKit, 14 pares HTML/RSC y el noindex de 11 rutas privadas. El acceso muestra Google, correo, recuperación y registro. La vuelta a Preguntas y Opiniones conserva la variante y el foco. Cinco lecturas de producción devolvieron 200 y la muestra inicial de Cloudflare dio seis solicitudes correctas sin errores ni excesos. Otra lectura desde Windows confirmó Mis pedidos con noindex y nofollow. El último recorrido completo de SEO previo al cierre cubrió 173 URL, 318 ofertas y 11 categorías enlazadas sin errores ni avisos. El mapa fue procesado por Google. Sin compras, sesiones reales ni pagos de prueba.
+
+Trabajo en pausa por solicitud de Oliver. Se cerraron los procesos de prueba. Al retomar, comprobar el espacio de compilación de la Mac antes de construir y contrastar la capa local de ofertas con el manifiesto. Después de git -c safe.directory=C:/Users/yorwi/Documents/Codex/2026-12-12/nec/work/marketplace fetch origin y git -c safe.directory=C:/Users/yorwi/Documents/Codex/2026-12-12/nec/work/marketplace status -sb, consultar docs/PENDIENTES.md y las métricas disponibles en Search Console.
+
 ## 15 diciembre 2026 · Entrar directamente a la tarea y volver a la sección visible del producto
 
 Confirmado en mayami.app el Worker 1c24d83e, que integra b8bf9be, ofertas locales y dos correcciones comprobadas en la Mac. Monstera muestra Preguntar, el detalle plegable y Rosa eterna en Más de MAYAMI. Al volver del acceso, el título de preguntas quedaba detrás de la cabecera de 64 px. Se verificó en Chromium y WebKit el desplazamiento a la sección, conservando el foco en el título, y la corrección del visor ante la primera medición de tamaño.
