@@ -125,7 +125,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const selectedCategory = categories.find(c => c.slug === category);
   const sectionTitle = selectedCategory?.name || (collection ? 'Colección' : availability === 'on_order' ? 'Por encargo' : sort === 'newest' ? 'Novedades' : 'Catálogo');
   const storeName = storeDetails && storeDisplayName(storeDetails);
-  const title = q ? `Resultados para “${q}”` : storeName ? `Productos de ${storeName}` : sectionTitle;
+  const title = q ? <>Resultados<span className="search-query-name"> para “{q}”</span></> : storeName ? `Productos de ${storeName}` : sectionTitle;
   const contextTitle = storeName || sectionTitle;
   const ResultsTitle = storeDetails ? 'h2' : 'h1';
   const groups = catalogCategoryGroups(filterCategories(categories, covered, category));
@@ -173,6 +173,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const shortcuts = !browsing || !covered?.length ? [] : category
     ? groups.find(group => group.parent.id === selectedCategory?.id)?.children.map(entry => entry.category) ?? []
     : groups.map(group => group.parent);
+  const primaryLinks = selectedCategory ? 3 : 4;
   const trail = browsing && selectedCategory ? [
     { title: 'Inicio', href: '/' }, { title: 'Catálogo', href: '/buscar' },
     ...(parent ? [{ title: parent.name, href: categoryPath(parent.slug) }] : []),
@@ -205,11 +206,21 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
         <span aria-hidden="true">/</span>
         <span aria-current="page">{q ? 'Búsqueda' : contextTitle}</span>
       </nav>}
-      {shortcuts.length > 0 && <nav className="category-rail" aria-label={selectedCategory ? 'Subcategorías de ' + selectedCategory.name : 'Explorar categorías'}>
-        {shortcuts.map(c => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}>{c.name}</Link>)}
-        <Link className="rail-more" prefetch={false} href="/favoritos">Favoritos</Link>
-        <Link className="rail-more" prefetch={false} href="/buscar?sort=newest">Novedades</Link>
-        <Link className="rail-more" prefetch={false} href="/buscar?availability=on_order">Por encargo</Link>
+      {shortcuts.length > 0 && <nav className="category-rail" key={category}
+        aria-label={selectedCategory ? 'Subcategorías de ' + selectedCategory.name : 'Explorar categorías'}>
+        <div className="rail-main">
+          {shortcuts.map((c, index) => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}
+            className={index >= primaryLinks ? 'rail-wide' : undefined}>{c.name}</Link>)}
+        </div>
+        <details className="rail-more">
+          <summary>Más <ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="rail-options">
+            {shortcuts.slice(primaryLinks).map(c => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}>{c.name}</Link>)}
+            <Link prefetch={false} href="/favoritos">Favoritos</Link>
+            <Link prefetch={false} href="/buscar?sort=newest">Novedades</Link>
+            <Link prefetch={false} href="/buscar?availability=on_order">Por encargo</Link>
+          </div>
+        </details>
       </nav>}
       <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-compact-layout={!showTools || undefined} data-only-match={!!onlyMatch || undefined}>
         <header className="search-heading">

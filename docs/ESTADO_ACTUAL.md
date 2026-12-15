@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 15 diciembre 2026 · Mostrar categorías completas y aprovechar el ancho en móviles pequeños
+
+Se verificó 2170ac6 en mayami.app con Worker 3b028b84 al 100 %. Las nueve lecturas públicas respondieron HTTP 200. Las pruebas locales de integración de ese bloque cubrieron Chromium y WebKit, 48 comprobaciones de navegador y las 14 rutas estáticas. Se probó también que USB-C ofrece 24 productos en la primera página y una siguiente, WH-CH720N devuelve los Sony, los dos importes del perfume coinciden y la ayuda regresa a la variante.
+
+Tras detectar letras cortadas en la fila de navegación, en móvil se muestran categorías completas con un desplegable nativo para los accesos adicionales. Una búsqueda larga ya no se repite en la cabecera de resultados del teléfono. Las tarjetas de ancho completo aprovechan el espacio lateral también en el listado de 320 px. Revisado con datos de ejemplo en navegador a 320, 360 y 390 px. Pasaron 286 pruebas, tipos, lint, compilación, integridad comercial y 14 rutas estáticas en Windows. Pendiente integrar junto a d7958ad en la Mac y revisar la publicación.
+
 ## 15 diciembre 2026 · Dejar la foto completa y reunir los controles de la galería
 
 Los botones de compartir y guardar cubrían el número del tono en la foto de Salomé. Ahora comparten una franja bajo la foto con Ampliar y los indicadores, que pasan a contador y flechas en galerías largas hasta tablet. En escritorio se conservan las miniaturas. Se mantiene la ampliación tocando la foto, el movimiento reducido y el foco al cerrar. Cuando una opción carece de foto, se aprovecha el espacio para el nombre y las opciones de compra.

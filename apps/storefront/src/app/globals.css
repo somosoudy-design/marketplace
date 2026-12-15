@@ -2525,24 +2525,27 @@ main > .state:is(.state-empty, [role="alert"]) p, .account-page > .state-empty p
   .mobile-help nav a { display: grid; place-items: center; min-height: 44px; color: var(--brand-pressed); }
 }
 
-/* Give a single result enough space for the title, prices and colour links. */
+/* Whole-row results give the title and price the space beside the photo.
+   The same layout fits a single result and the narrow phone list. */
 @media (max-width: 700px) {
   :is(.favorites-page, .search-results) .product-grid > .product-card:only-child {
     grid-column: 1 / -1;
   }
-  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .product-card-content {
-    display: grid; grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
-    align-items: center; gap: 12px; padding: 8px;
+  :is(.favorites-page, .search-results) .product-grid > .product-card {
+    container: result-card / inline-size;
   }
-  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .favorite {
-    inset-inline: 6px auto; top: 6px;
+  @container result-card (min-width: 256px) {
+    .product-card .product-card-content {
+      display: grid; grid-template-columns: minmax(0, min(41%, 188px)) minmax(0, 1fr);
+      align-items: center; gap: 12px; padding: 8px;
+    }
+    .product-card .favorite { inset-inline: 6px auto; top: 6px; }
+    .product-card .product-copy { min-width: 0; padding: 8px 2px 8px 0; }
+    .product-card .product-copy h3 { min-block-size: 0; font-size: 15px; -webkit-line-clamp: 4; }
   }
-  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child .product-copy {
-    min-width: 0; padding: 8px 2px 8px 0;
-  }
-  :is(.favorites-page, .search-results) .product-grid > .product-card:only-child h3 {
-    min-block-size: 0; font-size: 15px; -webkit-line-clamp: 4;
-  }
+}
+@media (max-width: 359px) {
+  .favorites-page .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .information-page:has(.support-actions) .information-heading { margin: 8px 0 16px; padding: 0; border: 0; }

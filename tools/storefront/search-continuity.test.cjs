@@ -345,8 +345,24 @@ test('newest and on-order routes have contextual headings and breadcrumbs', asyn
   assert.match(await markup({ sort: 'newest', q: 'audio' }), /Editar búsqueda/);
   try {
     searchRows = [{ id: 'one' }];
-    assert.match(await markup({ sort: 'newest', q: 'audio' }), /Resultados para “audio”/);
+    assert.match(await markup({ sort: 'newest', q: 'audio' }), /Resultados<span class="search-query-name"> para “audio”<\/span>/);
   } finally { searchRows = []; }
+});
+test('mobile catalog keeps complete access to later categories and the main shortcuts from a single disclosure', async () => {
+  categoryRows = ['Tecnología', 'Audio', 'Belleza', 'Hogar', 'Moda', 'Deportes'].map((name,i)=>({
+    id: 'id-'+i, slug: 'category-'+i, name, parent_id: null, sort:i,
+  }));
+  coveredRows = categoryRows.map(c => c.id);
+  searchRows = [{id: 'card'}];
+  try {
+    const root = await markup({});
+    const nav = root.match(/<nav class="category-rail"[\s\S]*?<\/nav>/)[0];
+    assert.equal((nav.match(/class="rail-wide"/g)??[]).length, 2);
+    const more = nav.match(/<details class="rail-more"><summary>Más[\s\S]+?<\/details>/)[0];
+    assert.match(more, /category-4[\s\S]+category-5/);
+    assert.match(more, /Favoritos[\s\S]+Novedades[\s\S]+Por encargo/);
+    assert.doesNotMatch(more, /category-[0-3]/);
+  } finally { categoryRows = []; coveredRows = null; searchRows = []; }
 });
 test('lookahead avoids a next-page action for an exact final page', async () => {
   try {
