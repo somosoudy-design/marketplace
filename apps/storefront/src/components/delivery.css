@@ -1,0 +1,24 @@
+.address-book.wrap { max-width: 900px; }
+.address-book > .text-link { display: inline-flex; min-height: 44px; align-items: center; }
+.address-book .section-heading { flex-wrap: wrap; gap: 12px; margin-block: 10px 22px; }
+.address-book .address-row, .delivery-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 24px);
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.address-book .address-row h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.address-primary { font-size: 12px; color: var(--brand-pressed); background: var(--brand-soft); padding: 4px 9px; border-radius: 16px; }
+.address-book .address-row p { color: var(--text-secondary); font-size: 14px; }
+.address-book .form-actions, .delivery-form .form-actions { flex-wrap: wrap; align-items: center; }
+.address-book .text-button { min-height: 44px; }
+.delivery-form .form-grid > label { min-width: 0; font-size: 14px; }
+.delivery-form :is(input,select) { scroll-margin-block: 145px; min-width: 0; font-size: 16px; }
+.delivery-form [aria-invalid=true] { border-color: var(--danger); }
+.delivery-form .error { font-size: 13px; line-height: 1.4; }
+@media (max-width: 540px) {
+  .delivery-form .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .delivery-form .form-actions > button { flex: 1 1 100%; }
+}

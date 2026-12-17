@@ -1,0 +1,248 @@
+.buyer-access {
+  --access-outline: color-mix(in srgb, var(--text-muted) 82%, var(--surface));
+  max-width: 1136px;
+  margin-inline: auto;
+  padding: clamp(24px, 4vw, 64px) 32px;
+}
+
+.buyer-access-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 9px;
+  box-shadow: 0 16px 54px -34px rgb(40 19 77 / 22%);
+}
+
+.buyer-access-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 486px;
+  justify-self: center;
+  min-width: 0;
+  padding: clamp(30px, 3vw, 48px) clamp(28px, 4vw, 54px);
+}
+
+.buyer-access-art {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 18px;
+  background-color: #bba3e5;
+  background-image: linear-gradient(180deg, #2800570a, #25024455 50%, #25024414),
+    url('/brand/acceso/compras-violeta.webp');
+  background-position: center;
+  background-size: cover;
+}
+
+.buyer-access-art .brand-artwork {
+  width: min(54%, 218px);
+  filter: drop-shadow(0 2px 10px #2102355c);
+}
+.buyer-access-heading { margin-bottom: 24px; }
+.buyer-access-heading h1 {
+  font-size: clamp(30px, 3.15vw, 44px);
+  line-height: 1.12;
+  letter-spacing: -.055em;
+  font-weight: 800;
+  color: var(--text);
+}
+.buyer-access-heading p { font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-top: 10px; }
+.buyer-access .google-access .button, .buyer-access-form > .button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.buyer-access .google-access .button {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--access-outline);
+}
+.buyer-access-form { display: grid; gap: 16px; min-width: 0; }
+.buyer-access .access-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+}
+.buyer-access .access-field input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--access-outline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 450;
+}
+.buyer-access .access-field input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.access-password-label { display: flex; align-items: baseline; gap: 3px 12px; justify-content: space-between; flex-wrap: wrap; }
+.access-password-label a, .access-switch a { color: var(--brand); font-weight: 700; }
+.access-password-label a { display: inline-flex; align-items: center; font-size: 12px; min-height: 44px; margin-block: -8px; }
+.access-password { position: relative; }
+.buyer-access .access-password input { padding-right: 48px; }
+.access-password button {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.buyer-access-form small, .access-legal { font-size: 12px; color: var(--text-secondary); font-weight: 400; line-height: 1.6; }
+.buyer-access-form > .button {
+  background: var(--brand);
+  color: var(--on-brand);
+  border: 1px solid transparent;
+  margin-top: 3px;
+}
+.buyer-access .error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: 13px;
+}
+.access-legal { margin: 12px 0 0; }
+.access-legal a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+.access-switch {
+  padding-top: 18px;
+  margin: 20px 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.access-switch a, .access-guest { display: inline-flex; align-items: center; min-height: 44px; }
+.access-guest, .buyer-access-form .access-return {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  color: var(--brand-pressed); font-size: 14px; font-weight: 650;
+}
+.access-switch { text-align: center; }
+.access-password-label { align-items: center; row-gap: 9px; }
+.access-verification { overflow-wrap: anywhere; }
+.access-verification .buyer-access-heading { margin-bottom: 4px; }
+.access-verification .text-button { min-height: 42px; }
+.access-verification input { letter-spacing: .18em; }
+@media (hover: hover) {
+  .access-password button:hover:not(:disabled) { background: var(--surface-sunken); }
+  .buyer-access-form > .button:hover:not(:disabled) { background: var(--brand-pressed); }
+  .access-password-label a:hover, .access-switch a:hover, .access-guest:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.access-verification input[autocomplete="one-time-code"] { font-variant-numeric: tabular-nums; letter-spacing: .18em; text-align: center; }
+.buyer-access-form .buyer-access-heading { margin-bottom: 0; }
+
+@media (max-width: 380px) {
+  .buyer-access .google-access .button { padding-inline: 8px; gap: 8px; font-size: 13px; }
+  .buyer-access .google-access svg { flex: none; }
+}
+
+.access-cover { display: none; }
+.access-methods { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.access-methods > [hidden] { display: none; }
+.access-methods .buyer-access-form { padding-top: 6px; }
+.access-methods .email-option, .buyer-access .access-methods .google-access .button {
+  display: flex; justify-content: center; align-items: center; gap: 11px;
+  width: 100%; min-height: 54px; padding: 12px 16px;
+  border-radius: 16px; font-size: 15px; font-weight: 700;
+}
+.buyer-access .access-methods .google-access .button {
+  background: linear-gradient(104deg, #5011cc, #7135ea);
+  color: white; border: 0; box-shadow: 0 5px 14px #5614b928;
+}
+.google-access .button svg { box-sizing: content-box; padding: 5px; border-radius: 50%; background: white; flex: none; }
+.google-access .error { margin-top: 10px; }
+.access-methods .email-option {
+  position: relative; border: 1px solid var(--border-strong); color: var(--text); background: var(--surface);
+}
+.email-option svg:last-child { position: absolute; right: 16px; color: var(--text-secondary); }
+.email-option[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.email-option[aria-expanded=true] { background: var(--brand-soft); color: var(--brand-pressed); border-color: transparent; }
+.provider-notice { font-size: 13px; color: var(--text-secondary); }
+.provider-notice button { min-height: 44px; }
+.access-methods + .access-switch { border: 0; margin-top: 12px; padding: 0; font-size: 14px; }
+.buyer-access .access-guest { margin-top: 10px; padding-top: 12px; min-height: 56px; border-top: 1px solid var(--border); color: var(--text-secondary); }
+@media (prefers-reduced-motion: no-preference) {
+  .access-cover { transition: height 220ms ease-out; }
+  .email-option svg:last-child { transition: transform 180ms ease; }
+  .access-methods .buyer-access-form { animation: reveal-email 180ms ease-out; }
+  @keyframes reveal-email { from { opacity: 0; transform: translateY(-5px); } }
+}
+@media (max-width: 800px) {
+  .app-shell:has(.buyer-access) > .header { display: none; }
+  .app-shell:has(.buyer-access) { background: var(--surface); min-height: 100svh; }
+  .buyer-access { --panel-overlap: 30px; padding: 0; }
+  .access-cover {
+    position: relative; display: grid; place-items: center;
+    padding: env(safe-area-inset-top) 0 var(--panel-overlap);
+    height: calc(clamp(190px, 32svh, 330px) + env(safe-area-inset-top));
+    background: linear-gradient(180deg, #35008833, #23005766 50%, #35008822),
+      url('/brand/acceso/compras-violeta.webp') center 55% / cover;
+  }
+  .access-cover a { display: flex; align-items: center; min-height: 44px; color: white; }
+  .access-cover img { display: block; width: clamp(128px, 38vw, 176px); height: auto; }
+  .access-cover a:last-child { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; justify-content: center; background: #26075366; border-radius: 50%; }
+  .buyer-access-panel {
+    display: block; position: relative; margin-top: calc(-1 * var(--panel-overlap)); padding: 0;
+    border: none; border-radius: 30px 30px 0 0; box-shadow: none;
+  }
+  .buyer-access-content { margin: auto; padding: 30px clamp(20px, 6vw, 36px) 0; }
+  .buyer-access-heading { margin-bottom: 24px; }
+  .buyer-access-heading p { margin-top: 8px; }
+  .buyer-access-art { display: none; background-image: none; }
+  .buyer-access-form { gap: 14px; }
+  .buyer-access:has(.email-option[aria-expanded=true]) .access-cover { height: calc(144px + env(safe-area-inset-top)); }
+  .buyer-access:has(.access-verification, .access-return) .access-cover { height: calc(190px + env(safe-area-inset-top)); }
+  .app-shell:not(.app-shell-mobile) .buyer-access-content { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .buyer-access-heading h1 { font-size: 27px; }
+  .access-methods .email-option, .buyer-access .access-methods .google-access .button { font-size: 14px; gap: 8px; }
+  .email-option svg:last-child { right: 10px; }
+}
+
+/* Keep the account switch and the route back in reach on short phones. */
+@media (max-width: 800px) and (max-height: 680px) {
+  .buyer-access { --panel-overlap: 22px; }
+  .buyer-access .access-cover {
+    height: calc(clamp(122px, 24svh, 160px) + env(safe-area-inset-top));
+  }
+  .buyer-access:has(.email-option[aria-expanded=true]) .access-cover,
+  .buyer-access:has(.access-verification, .access-return) .access-cover {
+    height: calc(112px + env(safe-area-inset-top));
+  }
+  .buyer-access-content { padding-top: 18px; }
+  .buyer-access-heading { margin-bottom: 16px; }
+  .buyer-access-heading h1 { font-size: 25px; }
+  .buyer-access-heading p { margin-top: 6px; line-height: 1.45; }
+  .buyer-access .access-switch {
+    padding: 0; margin-top: 6px; border: 0; font-size: 13px; line-height: 1.35;
+  }
+  .buyer-access .access-guest { min-height: 48px; margin-top: 2px; padding-top: 4px; }
+}
+@media (max-width: 350px) {
+  .buyer-access .access-switch { font-size: 12px; }
+}

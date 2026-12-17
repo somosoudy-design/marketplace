@@ -1,0 +1,356 @@
+import './search.css';
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
+import type { SearchSort, Store } from '@kora/api';
+import { publicStorePath } from '@kora/core';
+import { catalogTerms } from '@/lib/search-suggestions';
+import { categoryPath, siteOrigin } from '@/lib/site-index';
+import { jsonLd } from '@/lib/structured-data';
+import { catalogCategoryGroups, departmentName, filterCategories } from '@/lib/catalog-taxonomy';
+import { StoreProfile } from '@/components/store-profile';
+import { storeDisplayName } from '@/lib/store-presentation';
+import { publicApi, publicCatalogMetadata, publicCategories, publicListing } from '@/lib/server';
+import { ProductGrid } from '@/components/product-card';
+import { Failure, Empty } from '@/components/states';
+import { SearchFilters } from '@/components/search-filters';
+import { SearchSortControl } from '@/components/search-sort';
+import { EditHeaderQuery, SearchRetry } from '@/components/search-retry';
+const sorts = {
+  relevance: 'Relevancia',
+  newest: 'Más recientes',
+  price_asc: 'Menor precio',
+  price_desc: 'Mayor precio',
+  popular: 'Más populares',
+};
+const availabilities = {
+  available: 'Disponible',
+  on_order: 'Por encargo',
+  in_transit: 'En camino',
+  reservable: 'Preventa',
+};
+const single = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
+const price = (value: string) =>
+  (value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) ? Number(value) : undefined;
+export type CatalogQuery = Record<string, string | string[] | undefined>;
+
+export function catalogHref(path: string, params: URLSearchParams): string {
+  const clean = new URLSearchParams(params);
+  for (const [key, value] of params) {
+    if (!value.trim() || (key === 'sort' && value === 'relevance') || (key === 'page' && value === '1')) clean.delete(key, value);
+  }
+  return clean.size ? path + '?' + clean.toString() : path;
+}
+
+export function storeQueryParams(query: CatalogQuery): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === 'store' || value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) params.append(key, item);
+  }
+  return params;
+}
+
+export default async function CatalogResults({ query: s, profile }: { query: CatalogQuery; profile?: Store }) {
+  const routePath = profile ? publicStorePath(profile) : '/buscar';
+  const q = single(s.q);
+  const category = single(s.category);
+  const store = profile?.slug ?? single(s.store);
+  const collection = single(s.collection);
+  const showStoreAbout = Boolean(store) && single(s.vista) === 'tienda';
+  const sort = Object.hasOwn(sorts, single(s.sort)) ? (single(s.sort) as SearchSort) : 'relevance';
+  const availability = Object.hasOwn(availabilities, single(s.availability))
+    ? (single(s.availability) as keyof typeof availabilities)
+    : undefined;
+  const minimum = price(single(s.min));
+  const maximum = price(single(s.max));
+  const invalidRange = minimum != null && maximum != null && minimum > maximum;
+  const page = Math.max(1, Math.min(1000, Number.parseInt(single(s.page), 10) || 1));
+  let products, categories, storeDetails, covered;
+  try {
+    const api = publicApi();
+    [products, categories, storeDetails, covered] = await Promise.all([
+      invalidRange || showStoreAbout ? Promise.resolve([]) :
+        !q && !collection && !availability && minimum == null && maximum == null && sort === 'relevance'
+        ? publicListing(category, store, page) : api.catalog.search({
+        query: catalogTerms(q),
+        category: category || null,
+        store: store || null,
+        collection: collection || null,
+        sort,
+        availability: availability ? [availability] : null,
+        minPrice: minimum,
+        maxPrice: maximum,
+        limit: 25,
+        offset: (page - 1) * 24,
+      }),
+      showStoreAbout ? Promise.resolve([]) : publicCategories(),
+      profile ? Promise.resolve(profile) : store ? api.catalog.store(store) : Promise.resolve(null),
+      showStoreAbout ? null : api.catalog.categoryCoverage(store || undefined).catch(() => null),
+    ]);
+  } catch {
+    return <Failure href={routePath} message="No pudimos cargar los productos." />;
+  }
+  if (store && (!storeDetails || storeDetails.status !== 'active')) return <Empty kind="store" title="Esta tienda no está disponible" text="Puedes seguir explorando otras ofertas de MAYAMI." href="/" action="Ir al inicio" />;
+  const paramsFor = () => profile ? storeQueryParams(s) :
+    new URLSearchParams(Object.entries(s).flatMap(([k, v]) => typeof v === 'string' ? [[k, v]] : []));
+  const tabParams = paramsFor();
+  tabParams.delete('vista');
+  const productsTab = catalogHref(routePath, tabParams);
+  tabParams.set('vista', 'tienda');
+  const aboutTab = catalogHref(routePath, tabParams);
+  if (showStoreAbout && storeDetails) return (
+    <div className="search-page" data-store-page>
+      <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout />
+    </div>
+  );
+  // An unrestricted miss needs just the original query field and a way back to the catalog.
+  if (q && !products.length && page === 1 && !category && !store && !collection &&
+    !availability && minimum == null && maximum == null) {
+    return <div className="wrap search-page">
+      <div className="search-empty search-miss">
+        <Empty primary title="No encontramos productos" text="Prueba con la marca o con menos palabras."
+          href="/buscar" action="Ver todo el catálogo">
+          <EditHeaderQuery />
+        </Empty>
+      </div>
+    </div>;
+  }
+  const hasMore = products.length > 24;
+  products = products.slice(0, 24);
+  let metadata;
+  try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href={routePath} message="No pudimos cargar las opciones del catálogo." />; }
+  categories = categories.map(category => ({ ...category, name: departmentName(category) }));
+  const visibleProducts = products.filter(product => metadata[product.id]);
+  const count = visibleProducts.length;
+  const selectedCategory = categories.find(c => c.slug === category);
+  const sectionTitle = selectedCategory?.name || (collection ? 'Colección' : availability === 'on_order' ? 'Por encargo' : sort === 'newest' ? 'Novedades' : 'Catálogo');
+  const storeName = storeDetails && storeDisplayName(storeDetails);
+  const title = q ? <>Resultados<span className="search-query-name"> para “{q}”</span></> : storeName ? `Productos de ${storeName}` : sectionTitle;
+  const contextTitle = storeName || sectionTitle;
+  const ResultsTitle = storeDetails ? 'h2' : 'h1';
+  const groups = catalogCategoryGroups(filterCategories(categories, covered, category));
+  const pagination = (n: number) => {
+    const params = paramsFor();
+    if (n === 1) params.delete('page');
+    else params.set('page', String(n));
+    return catalogHref(routePath, params);
+  };
+  const filteredUrl = (remove: string[]) => {
+    const params = paramsFor();
+    for (const key of [...remove, 'page']) params.delete(key);
+    return catalogHref(routePath, params);
+  };
+  const availableParams = paramsFor();
+  availableParams.delete('page');
+  availableParams.set('availability', 'available');
+  const showAvailable = !availability && !invalidRange && count > 0 &&
+    (hasMore || page > 1 || (visibleProducts.some(item => item.availability === 'available') &&
+      visibleProducts.some(item => item.availability !== 'available')));
+  const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
+  const priceFilter = minimum != null || maximum != null;
+  const canClear = !!availability || priceFilter;
+  const removeRestrictions = availability && priceFilter ? 'Quitar precio y disponibilidad'
+    : availability ? 'Quitar filtro de disponibilidad' : 'Quitar rango de precios';
+  const widenCategory = !!q && !!category && !canClear;
+  const emptyCategory = !!category && !q && !canClear && !store && !collection && page === 1 && !products.length;
+  const emptyHint = emptyCategory ? 'Busca en todo el catálogo o elige otra categoría.'
+    : canClear
+    ? availability && priceFilter ? 'Prueba sin el rango de precios ni el filtro de disponibilidad.'
+      : availability ? 'Prueba con cualquier disponibilidad.' : 'Prueba sin el rango de precios.'
+    : widenCategory ? 'Prueba en todas las categorías o cambia las palabras de tu búsqueda.'
+    : 'Prueba otras palabras o explora otra categoría.';
+  const storeIndex = !!storeDetails && !q && !category && !collection && !canClear && page === 1;
+  const storeEmpty = storeIndex && !products.length;
+  const compactStore = storeIndex && products.length <= 3 && sort === 'relevance';
+  const onlyMatch = products.length === 1 && page === 1 && !store && !category && !!q && !collection &&
+    !canClear && sort === 'relevance' ? visibleProducts[0] : undefined;
+  const matchCategory = onlyMatch && categories.find(c => c.slug === onlyMatch.category_slug);
+  const showTools = !storeEmpty && !compactStore && !onlyMatch;
+  const categoryHeading = !!selectedCategory && !q && !storeDetails;
+  const onlyAvailable = availability === 'available';
+  const browsing = !store && !q && !collection && !canClear && sort === 'relevance' && page === 1 && count > 0;
+  const parent = browsing && selectedCategory && categories.find(c => c.id === selectedCategory.parent_id && c.id !== selectedCategory.id);
+  const shortcuts = !browsing || !covered?.length ? [] : category
+    ? groups.find(group => group.parent.id === selectedCategory?.id)?.children.map(entry => entry.category) ?? []
+    : groups.map(group => group.parent);
+  const primaryLinks = selectedCategory ? 3 : 4;
+  const trail = browsing && selectedCategory ? [
+    { title: 'Inicio', href: '/' }, { title: 'Catálogo', href: '/buscar' },
+    ...(parent ? [{ title: parent.name, href: categoryPath(parent.slug) }] : []),
+    { title: selectedCategory.name, href: categoryPath(selectedCategory.slug) },
+  ] : null;
+  const orderHeading = availability === 'on_order' && !q && !category && !collection && !storeDetails;
+  const activeFilters = [
+    ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
+    ...(availability && !onlyAvailable && !orderHeading ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
+    ...(minimum != null || maximum != null ? [{
+      label: invalidRange ? 'Precio no válido' : minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
+      remove: ['min', 'max'],
+    }] : []),
+  ];
+  return (
+    <div className={storeDetails ? 'search-page' : 'wrap search-page'} data-store-page={!!storeDetails || undefined}>
+      {trail && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+        itemListElement: trail.map(({ title, href }, index) => ({
+          '@type': 'ListItem', position: index + 1, name: title, item: siteOrigin + href,
+        })),
+      }) }} />}
+      {storeDetails ? <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout={false} /> : <nav className="breadcrumbs" aria-label="Ruta de navegación">
+        <Link prefetch={false} href="/">
+          Inicio
+        </Link>
+        {trail?.slice(1, -1).map(step => <span key={step.href} className="breadcrumb-step">
+          <span aria-hidden="true">/</span><Link prefetch={false} href={step.href}>{step.title}</Link>
+        </span>)}
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{q ? 'Búsqueda' : contextTitle}</span>
+      </nav>}
+      {shortcuts.length > 0 && <nav className="category-rail" key={category}
+        aria-label={selectedCategory ? 'Subcategorías de ' + selectedCategory.name : 'Explorar categorías'}>
+        <div className="rail-main">
+          {shortcuts.map((c, index) => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}
+            className={index >= primaryLinks ? 'rail-wide' : undefined}>{c.name}</Link>)}
+        </div>
+        <details className="rail-more">
+          <summary>Más <ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="rail-options">
+            {shortcuts.slice(primaryLinks).map(c => <Link key={c.id} href={categoryPath(c.slug)} prefetch={false}>{c.name}</Link>)}
+            <Link prefetch={false} href="/favoritos">Favoritos</Link>
+            <Link prefetch={false} href="/buscar?sort=newest">Novedades</Link>
+            <Link prefetch={false} href="/buscar?availability=on_order">Por encargo</Link>
+          </div>
+        </details>
+      </nav>}
+      <div id={storeDetails ? "productos" : undefined} className={storeDetails ? 'wrap search-layout' : 'search-layout'} data-compact-layout={!showTools || undefined} data-only-match={!!onlyMatch || undefined}>
+        <header className="search-heading">
+          <div>
+            {categoryHeading && <Link className="category-back" prefetch={false} href={parent ? categoryPath(parent.slug) : filteredUrl(['category'])}
+              aria-label={parent ? 'Volver a ' + parent.name : 'Ver todas las categorías'}><ArrowRight size={19} aria-hidden="true" /></Link>}
+            <ResultsTitle>{onlyMatch ? <>1 resultado<span className="sr-only"> para “{q}”</span></>
+              : storeIndex && !hasMore && count ? count === 1 ? '1 producto' : `${count} productos` : title}</ResultsTitle>
+            {!onlyMatch && !storeDetails && !invalidRange && <p className="results-count" data-paginated={hasMore && page === 1 || undefined} role="status">
+              {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
+              {q && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
+            </p>}
+          </div>
+            {onlyMatch && <EditHeaderQuery inline />}
+            {onlyAvailable && <Link className="available-shortcut selected-availability" prefetch={false}
+              href={filteredUrl(['availability'])} aria-label="Quitar filtro Disponible">
+              <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
+            </Link>}
+            {orderHeading && <Link className="available-shortcut" prefetch={false}
+              href={filteredUrl(['availability'])} aria-label="Quitar filtro Por encargo">
+              Ver todos <ArrowRight size={15} aria-hidden="true" />
+            </Link>}
+            {showTools && showAvailable && <Link className="available-shortcut" prefetch={false}
+              href={catalogHref(routePath, availableParams)} aria-label="Mostrar solo productos disponibles">
+              <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
+            </Link>}
+        </header>
+        {showTools && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+            {q && <input type="hidden" name="q" value={q} />}
+            {store && !profile && <input type="hidden" name="store" value={store} />}
+            {collection && <input type="hidden" name="collection" value={collection} />}
+            <input type="hidden" name="sort" value={sort} />
+            <fieldset className="filter-categories">
+              <legend>Categoría</legend>
+              <div className="filter-category-list">
+                <label><input type="radio" name="category" value="" defaultChecked={!category} />Todas las categorías</label>
+                {groups.map(({ parent, children }) => (
+                  <div className="category-family" key={parent.id}>
+                    <label>
+                      <input type="radio" name="category" value={parent.slug} defaultChecked={category === parent.slug} />
+                      {parent.name}
+                    </label>
+                    {children.length > 0 && <details open={children.some(item => item.category.slug === category) || undefined}>
+                      <summary aria-label={`Subcategorías de ${parent.name}`}><ChevronDown size={17} aria-hidden="true" /></summary>
+                      <div className="category-children">
+                        {children.map(({ category: child, depth }) => <label key={child.id} style={depth > 1 ? { paddingInlineStart: (Math.min(depth, 3) - 1) * 10 } : undefined}>
+                          <input type="radio" name="category" value={child.slug} defaultChecked={category === child.slug} />
+                          {child.name}
+                        </label>)}
+                      </div>
+                    </details>}
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+            <label className="filter-section" htmlFor="catalog-availability">
+              <span id="catalog-availability-label">Disponibilidad</span>
+              <select id="catalog-availability" aria-labelledby="catalog-availability-label" name="availability" defaultValue={availability ?? ''}>
+                <option value="">Todas</option>
+                {Object.entries(availabilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <fieldset className="filter-section">
+              <legend>Precio en USD</legend>
+              <div className="price-inputs">
+                <label>
+                  Desde
+                  <input type="number" name="min" min="0" step="0.01" defaultValue={single(s.min)} placeholder="Mínimo" />
+                </label>
+                <label>
+                  Hasta
+                  <input type="number" name="max" min="0" step="0.01" defaultValue={single(s.max)} placeholder="Máximo" />
+                </label>
+              </div>
+              {invalidRange && <p className="error" role="alert">El precio máximo debe ser igual o mayor al mínimo.</p>}
+            </fieldset>
+        </SearchFilters>}
+        {showTools && <SearchSortControl action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
+          {Object.entries({ q, store: profile ? undefined : store, collection, category, availability, min: single(s.min), max: single(s.max) })
+            .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+        </SearchSortControl>}
+        <section aria-label="Resultados" className="search-results">
+          {activeFilters.length > 0 && <nav className="active-filters" aria-label="Filtros activos">
+            {activeFilters.map(filter => <Link key={filter.remove[0]} prefetch={false} href={filteredUrl(filter.remove)} aria-label={`Quitar filtro ${filter.label}`}>
+              {filter.label}<X size={14} aria-hidden="true" />
+            </Link>)}
+          </nav>}
+          {invalidRange ? <p className="notice price-range-notice" role="alert">
+            Revisa el rango de precios. El mínimo supera el máximo. <Link prefetch={false} className="text-link" href={filteredUrl(['min', 'max'])}>Quitar rango de precios</Link>
+          </p> : products.length ? (
+            <>
+              {count ? <ProductGrid products={visibleProducts} metadata={metadata} /> : (
+                <Empty title="No hay productos en esta página" text="Vuelve al catálogo para seguir buscando." />
+              )}
+              {matchCategory && <Link prefetch={false} className="more-in-category text-link" href={categoryPath(matchCategory.slug)}>
+                Explorar {matchCategory.name} <ArrowRight size={16} aria-hidden="true" />
+              </Link>}
+              {(page > 1 || hasMore) && <nav className="pagination" aria-label="Páginas de resultados">
+                {page > 1 && (
+                  <Link prefetch={false} className="button secondary" href={pagination(page - 1)}>
+                    Anterior
+                  </Link>
+                )}
+                <span>Página {page}</span>
+                {hasMore && (
+                  <Link prefetch={false} className="button secondary" href={pagination(page + 1)}>
+                    Siguiente <ArrowRight size={17} />
+                  </Link>
+                )}
+              </nav>}
+            </>
+          ) : (
+            <div className="search-empty">
+              <Empty kind={storeEmpty ? 'store' : 'search'}
+                title={page > 1 ? 'No hay más productos en esta página' : storeEmpty ? `${storeName} aún no tiene productos publicados`
+                  : emptyCategory ? (selectedCategory ? `Aún no hay productos en ${selectedCategory.name}` : 'Esta categoría no está disponible') : 'No encontramos productos'}
+                text={page > 1 ? 'Vuelve a los resultados anteriores sin cambiar tu búsqueda.' : storeEmpty ? 'Puedes volver más adelante o explorar las otras tiendas de MAYAMI.' : emptyHint}
+                href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? filteredUrl(['availability', 'min', 'max']) : widenCategory ? filteredUrl(['category']) : filteredUrl(['q', 'category'])}
+                action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? removeRestrictions : widenCategory ? 'Buscar en todas las categorías' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
+              >
+                {!storeEmpty && page === 1 && <SearchRetry action={routePath} query={q}
+                  label={emptyCategory ? 'Buscar en todo el catálogo' : 'Editar búsqueda'}>
+                  {Object.entries({ store: profile ? undefined : store, category: emptyCategory ? undefined : category, collection, availability, min: single(s.min), max: single(s.max), sort: sort === 'relevance' ? undefined : sort })
+                    .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+                </SearchRetry>}
+              </Empty>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

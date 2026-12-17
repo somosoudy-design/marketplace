@@ -1,0 +1,85 @@
+import { publicImageUrl, type ProductDetail } from '@kora/api';
+import { resolveProductSelection, variantDisplayTitle } from '@kora/core';
+import { reviewedSelectionInput } from './catalog-selection';
+import { productSharePath } from './product-link';
+import { categoryPath, indexableProduct, siteOrigin } from './site-index';
+import { storeDisplayName } from './store-presentation';
+import { productIntro, publicRating } from './catalog-copy';
+
+// JSON-LD is embedded in HTML. Seller copy must never close the script element.
+export function jsonLd(value: unknown) {
+  return JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+}
+
+export function productGraph(p: ProductDetail, mediaOrigin: string) {
+  const data = p.catalog_metadata;
+  if (!indexableProduct(p) || !data || data.product_id !== p.id) return null;
+  const canonical = siteOrigin + productSharePath(p.slug, undefined, p.id);
+  const input = reviewedSelectionInput(p, data);
+  const common = {
+    name: p.title,
+    description: productIntro(p) || p.title,
+    brand: p.brand_name?.trim() ? { '@type': 'Brand', name: p.brand_name.trim() } : undefined,
+    category: p.category_name || undefined,
+  };
+  const variants = data.variants.filter(v => v.active);
+  const rating = publicRating(p);
+  const aggregateRating = rating ? { '@type': 'AggregateRating', ...rating } : undefined;
+  const options = variants.flatMap(v => {
+    const selected = resolveProductSelection(input, v.variant_id);
+    const price = selected.price_usd;
+    if (price == null || !Number.isFinite(price) || price <= 0) return [];
+    const photos = selected.mediaState === 'unclassified' ? data.general_images ?? [] : selected.gallery;
+    const image = photos.flatMap(photo => {
+      const src = publicImageUrl(mediaOrigin, 'catalog', photo.path);
+      return src?.startsWith('https://') ? [src] : [];
+    });
+    if (!image.length) return [];
+    const url = variants.length === 1 ? canonical : siteOrigin + productSharePath(p.slug, v.variant_id, p.id);
+    const label = variants.length === 1 ? null : variantDisplayTitle(v.title, v.options);
+    const attribute = (key: RegExp) => Object.entries(v.options ?? {}).find(([name]) => key.test(name.trim()))?.[1]?.trim() || undefined;
+    const availability = !selected.canBuy ? 'OutOfStock' : p.availability === 'available' ? 'InStock'
+      : p.availability === 'reservable' ? 'PreOrder' : 'BackOrder';
+    return [{
+      '@type': 'Product',
+      ...common,
+      name: label ? p.title + ' · ' + label : p.title,
+      aggregateRating: variants.length === 1 ? aggregateRating : undefined,
+      image,
+      url,
+      sku: v.sku?.trim() || v.variant_id,
+      color: attribute(/^color$/i) ?? (v.color?.trim() || undefined),
+      size: attribute(/^(talla|tamaño|size)$/i),
+      material: attribute(/^material$/i),
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'USD',
+        price,
+        availability: 'https://schema.org/' + availability,
+        itemCondition: data.condition === 'new' ? 'https://schema.org/NewCondition'
+          : data.condition === 'refurbished' ? 'https://schema.org/RefurbishedCondition' : undefined,
+        seller: { '@type': 'Organization', name: storeDisplayName(p.store) },
+        url,
+      },
+    }];
+  });
+  if (!options.length) return null;
+  const variesBy = (['color', 'size', 'material'] as const)
+    .filter(key => new Set(options.map(v => v[key]).filter(Boolean)).size > 1)
+    .map(key => 'https://schema.org/' + key);
+  const products = options.length > 1 && variesBy.length ? [{
+    '@type': 'ProductGroup', ...common, url: canonical, productGroupID: p.id, variesBy, hasVariant: options, aggregateRating,
+  }] : options;
+  const trail = [{ name: 'Inicio', item: siteOrigin + '/' }];
+  if (p.category_slug && p.category_name) {
+    trail.push({ name: p.category_name, item: siteOrigin + categoryPath(p.category_slug) });
+  }
+  trail.push({ name: p.title, item: canonical });
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [...products, {
+      '@type': 'BreadcrumbList',
+      itemListElement: trail.map((step, i) => ({ '@type': 'ListItem', position: i + 1, ...step })),
+    }],
+  };
+}
