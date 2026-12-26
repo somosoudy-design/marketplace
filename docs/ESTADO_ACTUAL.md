@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Esperar la confirmación y la recarga tras el despacho simulado
+
+El recorrido aislado distingue las dos lecturas de revisión de la actualización posterior al despacho. Espera a que esta última responda antes de cerrar el navegador. Se repitió con éxito 10 veces en Chromium y WebKit. Sin cambios en el código que se publica ni operaciones reales. En curso la verificación de la publicación del panel y la revisión de direcciones.
+
 ## 26 diciembre 2026 · Acceder por tema a la ayuda de compra y a las políticas de MAYAMI
 
 Lectura con índice y enlaces directos en términos, devoluciones, privacidad y cierre de cuenta. Soporte conserva el producto de origen y evita duplicar enlaces al pedido. Datos y plazos de políticas sin cambios. Pasaron 299 pruebas de tienda y 54 recorridos aislados de Chromium y WebKit, compilación, tipos y lint. Aún sin publicar esta entrega de tienda. Sigue revisar las direcciones de los compradores.

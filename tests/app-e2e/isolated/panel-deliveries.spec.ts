@@ -124,7 +124,12 @@ test('administración vuelve a consultar la entrega con la misma sesión antes d
     writes.push(r.request().postDataJSON());
     return r.fulfill({ status: 204 });
   });
+  let checks = 0;
   await page.route(api + 'orders?*', async (route) => {
+    // Only override the initial order and the preflight. After the simulated dispatch,
+    // let the mock API deliver the refreshed order before Playwright closes the page.
+    if (writes.length) return route.continue();
+    checks++;
     const response = await route.fetch();
     const data = await response.json();
     const order = { ...(Array.isArray(data) ? data[0] : data), paid_usd: 69.9, payment_status: 'paid' };
@@ -135,8 +140,15 @@ test('administración vuelve a consultar la entrega con la misma sesión antes d
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nuevo estado').selectOption('dispatched');
   await dialog.getByLabel('Número de guía').fill('GUIA-1');
+  const refresh = page.waitForResponse(
+    (r) => writes.length === 1 && r.url().startsWith(api + 'orders?') && r.request().method() === 'GET',
+  );
   await dialog.getByRole('button', exact('Guardar')).click();
   await expect(dialog).toHaveCount(0);
+  const response = await refresh;
+  expect(response.ok()).toBe(true);
+  await response.finished();
+  expect(checks).toBeGreaterThanOrEqual(2);
   expect(writes).toEqual([
     { p_fulfillment_id: id, p_step: 'dispatched', p_note: null, p_tracking: 'GUIA-1', p_carrier: null },
   ]);
