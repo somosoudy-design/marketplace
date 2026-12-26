@@ -36,7 +36,7 @@ async function shot(name, url, { scroll = 0, wait = 1200, full = false } = {}) {
       throw new Error('Pantalla incompleta ' + name);
     }
   }
-  await page.screenshot({ path: `${out}/${name}.png`, fullPage: full });
+  await page.screenshot({ ...(isolated ? { scale: 'css' } : {}), path: `${out}/${name}.png`, fullPage: full });
 }
 
 await shot('01-home', '/', { wait: 2500 });
@@ -100,7 +100,7 @@ if (isolated) {
     await vendor.goto(base+path);
     await vendor.getByTestId(goal).first().waitFor({state:'visible'});
     await vendor.waitForLoadState('networkidle');
-    await vendor.screenshot({path:out+'/'+name+'.png'});
+    await vendor.screenshot({scale:'css',path:out+'/'+name+'.png'});
   }
 }
 await browser.close();

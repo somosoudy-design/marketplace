@@ -1,3 +1,4 @@
+import { accessFixture } from './mobile-access';
 import { cancellationCases, observeCancel } from './buyer-cancel';
 import { expect, test, type Page } from '@playwright/test';
 import { intactLabels } from './control-labels';
@@ -876,4 +877,142 @@ test('app · regresar desde una ficha conserva el lugar de Inicio y sus coleccio
   await shelf.getByRole('link', { name: 'Ver todo: Sonido en casa' }).click();
   await expect(page.getByTestId('collection-context')).toContainText('Sonido en casa');
   await expect(page.getByTestId('catalog-list').getByTestId('card-title')).toHaveCount(3);
+});
+
+for (const size of [
+  { width: 320, height: 540 },
+  { width: 740, height: 360 },
+  { width: 1280, height: 860 },
+]) {
+  test('acceso seguro · logo centrado, correcciones y regreso desde compra ' + size.width, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/sign-in?returnTo=%2Fcheckout');
+    for (const field of ['sign-in-email', 'sign-up-name', 'forgot-email']) {
+      await expect(page.getByTestId(field)).toBeVisible();
+      const mark = page.getByTestId('brand-mark').filter({ visible: true }).last();
+      const box = (await mark.boundingBox())!;
+      const back = await page.getByTestId('auth-back').filter({ visible: true }).last().boundingBox();
+      expect(Math.abs(box.x + box.width / 2 - size.width / 2)).toBeLessThan(2);
+      expect(back!.x + back!.width).toBeLessThan(box.x);
+      await checkPage(page);
+      if (field === 'sign-in-email') {
+        await page.getByTestId('sign-in-submit').click();
+        await expect(page.getByTestId(field)).toBeFocused();
+        await expect(page.getByTestId(field)).toHaveAttribute('aria-invalid', 'true');
+        await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+        await expect(page).toHaveURL(/sign-up\?returnTo=%2Fcheckout/i);
+      } else if (field === 'sign-up-name') {
+        await page.getByTestId('sign-up-submit').click();
+        await expect(page.getByTestId(field)).toBeFocused();
+        await page.getByRole('link', { name: 'Inicia sesión', exact: true }).click();
+        await page.getByRole('link', { name: 'Olvidé mi contraseña' }).click();
+        await expect(page).toHaveURL(/forgot-password\?returnTo=%2Fcheckout/i);
+      } else {
+        await page.getByRole('button', { name: 'Volver a iniciar sesión' }).click();
+        await expect(page).toHaveURL(/sign-in\?returnTo=%2Fcheckout/i);
+      }
+    }
+  });
+}
+test('acceso seguro · un enlace recibido nunca envía códigos ni toma una sesión', async ({ page }) => {
+  const local = await accessFixture(page);
+  await visit(page, [
+    [
+      '/verify-email?email=buyer%40example.com&resend=1&verification=falso&returnTo=%2F%2Fexample.com',
+      /Falta tu correo/,
+    ],
+    ['/auth-callback?code=ajeno', 'confirm-invalid'],
+    ['/reset-password?code=ajeno', 'reset-link-invalid'],
+  ]);
+  expect(local.calls).toEqual([]);
+  await page.getByRole('button', { name: 'Pedir un código' }).click();
+  await page.getByTestId('auth-back').filter({ visible: true }).last().click();
+  await expect(page.getByTestId('sign-in-email')).toBeVisible();
+  expect(local.calls).toEqual([]);
+});
+for (const register of [true, false]) {
+  test(
+    'acceso seguro · verificación privada al ' + (register ? 'registrar' : 'iniciar sesión sin confirmar'),
+    async ({ page }) => {
+      const local = await accessFixture(page);
+      const form = register ? 'sign-up' : 'sign-in';
+      await page.goto('/' + form + '?returnTo=%2Ffavorites');
+      if (register) await page.getByTestId('sign-up-name').fill('Cliente de prueba');
+      await page.getByTestId(form + '-email').fill(local.email);
+      await page.getByTestId(form + '-password').fill('LocalFixture-26');
+      await page.getByTestId(form + '-submit').click();
+      await expect(page.getByTestId('code-input')).toBeVisible();
+      await expect(page.getByText(local.email, { exact: true })).toBeVisible();
+      const address = new URL(page.url());
+      expect(address.pathname).toBe('/verify-email');
+      expect(decodeURIComponent(address.href)).not.toMatch(/@|email=|resend|LocalFixture/);
+      expect(address.searchParams.get('returnTo')).toBe('/favorites');
+      expect(local.calls).toEqual(register ? ['signup'] : ['token', 'resend']);
+      if (!register) {
+        expect(status.get(page)!.splice(0)).toEqual(['400 /auth/v1/token']);
+        await expect(page.getByText(/Tu correo aún no está confirmado/)).toBeVisible();
+      }
+      await checkPage(page);
+      await expect(page.getByTestId('code-resend-wait')).toBeVisible();
+      await page.getByTestId('code-input').fill('12345678');
+      await expect(page.getByTestId('code-error')).toBeVisible();
+      expect(status.get(page)!.splice(0)).toEqual(['403 /auth/v1/verify']);
+      await page.getByTestId('code-input').fill('87654321');
+      await expect(page.getByTestId('verify-done')).toBeVisible();
+      expect(local.calls.filter((x) => x === 'verify')).toHaveLength(2);
+      await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+      await expect(page).toHaveURL(/\/favorites$/);
+      await page.goto(address.href);
+      await expect(page.getByText('Falta tu correo')).toBeVisible();
+      expect(local.calls.filter((x) => x === 'resend')).toHaveLength(register ? 0 : 1);
+    },
+  );
+}
+test('acceso seguro · recuperación, envío único, error y cambio de contraseña simulado', async ({ page }) => {
+  const local = await accessFixture(page);
+  local.delay();
+  await page.goto('/forgot-password?returnTo=%2Faccount');
+  const input = page.getByTestId('forgot-email');
+  await input.fill('usuario@');
+  await input.press('Enter');
+  await expect(page.getByText('Escribe un correo válido.')).toBeVisible();
+  expect(local.calls).toEqual([]);
+  await input.fill(local.email);
+  await input.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('code-input')).toBeVisible();
+  expect(local.calls).toEqual(['recover']);
+  await page.getByTestId('code-input').fill('87654321');
+  await page.getByTestId('reset-password').fill('Cambio-local-26');
+  await page.getByTestId('reset-password-repeat').fill('Otro-valor-123');
+  await expect(page.getByText('Las contraseñas no coinciden.').first()).toBeVisible();
+  expect(local.calls).toEqual(['recover', 'verify']);
+  await page.getByTestId('reset-password-repeat').fill('Cambio-local-26');
+  await page.getByTestId('reset-submit').click();
+  await expect(page.getByTestId('reset-done')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  expect(local.calls).toEqual(['recover', 'verify', 'user']);
+});
+
+test('acceso seguro · pedir otro código espera su turno y volver limpia el anterior', async ({ page }) => {
+  const local = await accessFixture(page);
+  await page.clock.install();
+  await page.goto('/forgot-password?returnTo=%2Fcart');
+  await page.getByTestId('forgot-email').fill(local.email);
+  await page.getByTestId('forgot-submit').click();
+  await expect(page.getByTestId('code-resend-wait')).toBeVisible();
+  const code = page.getByTestId('code-input');
+  await code.fill('456');
+  await page.clock.fastForward(61_000);
+  local.delay();
+  await page.getByTestId('code-resend').click();
+  await expect(code).not.toBeEditable();
+  await expect(page.getByTestId('code-change-email')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText(/Te enviamos un código nuevo/)).toBeVisible();
+  await expect(code).toHaveValue('');
+  await expect(page.getByTestId('code-resend-wait')).toBeVisible();
+  await page.getByTestId('code-change-email').click();
+  await expect(page.getByTestId('forgot-email')).toHaveValue(local.email);
+  expect(local.calls).toEqual(['recover', 'recover']);
 });

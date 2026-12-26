@@ -28,7 +28,7 @@ export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value
   const caret = useSharedValue(1);
 
   useEffect(() => {
-    if (!errorKey) return;
+    if (!errorKey) { setShowError(false); return; }
     setShowError(true);
     if (!reduced) shake.value = withSequence(...[-8, 8, -6, 6, -3, 0].map((x) => withTiming(x, { duration: 55 })));
   }, [errorKey, reduced, shake]);
@@ -41,6 +41,7 @@ export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value
   const caretStyle = useAnimatedStyle(() => ({ opacity: caret.value }));
 
   const change = (text: string) => {
+    if (disabled) return;
     const code = nextEmailCode(text, value);
     setShowError(false);
     onChange(code);

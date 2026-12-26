@@ -1,38 +1,58 @@
 import { palette } from '@kora/design-tokens';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
+import { Icon } from '@/components/ui/Icon';
+import { ScalePressable } from '@/components/ui/Pressable';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
-function NavigationLogo() {
-  return <BrandMark compact />;
-}
-
-export function AuthScreen({ title, description, children, footer }: {
+export function AuthScreen({ title, description, children, footer, onBack, testID, compact = false }: {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
+  onBack?: () => void;
+  testID?: string;
+  compact?: boolean;
 }) {
-  const { colors, radii } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const small = compact || height < 650;
+  const wide = width >= 560;
+  const padding = width < 350 ? 18 : 24;
+  const top = insets.top + (wide && !small ? 28 : 0);
+  const goBack = onBack ?? (() => { if (router.canGoBack()) router.back(); else router.replace('/'); });
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerTitle: NavigationLogo, headerTitleAlign: 'center' }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <View style={{ borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-          <LinearGradient colors={[palette.violet[900], palette.violet[700]]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
-            style={[styles.intro, { borderTopLeftRadius: radii.xl - 1, borderTopRightRadius: radii.xl - 1 }]}>
-            <Text variant="displayXL" style={{ color: palette.ink[0] }}>{title}</Text>
-            <Text variant="body" style={{ color: palette.violet[100] }}>{description}</Text>
-          </LinearGradient>
-          <View style={styles.form}>{children}</View>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: wide ? colors.background : colors.surface }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView testID={testID} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : Platform.OS === 'android' ? 'on-drag' : 'none'}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 18), paddingTop: wide ? top : 0 }]}>
+        <View style={{ overflow: 'hidden', borderRadius: wide ? 24 : 0, backgroundColor: colors.surface }}>
+          <View style={[styles.hero, { paddingTop: wide ? 0 : top, height: (wide ? 0 : top) + (small ? 104 : 160) }]}>
+            <Image accessible={false} style={StyleSheet.absoluteFill} contentFit="cover" source={require('../../../assets/images/auth/compras-violeta.webp')} />
+            <LinearGradient pointerEvents="none" colors={['rgba(32,5,75,0.05)', 'rgba(32,5,75,0.40)']} style={StyleSheet.absoluteFill} />
+            <View style={styles.nav}>
+              <ScalePressable testID="auth-back" accessibilityRole="button" accessibilityLabel="Volver" onPress={goBack} style={styles.back}>
+                <Icon name="arrow-left" color={palette.ink[0]} size={22} />
+              </ScalePressable>
+              <BrandMark inverse compact={small} access={!small && width >= 298} />
+            </View>
+          </View>
+          <View style={[styles.sheet, { paddingHorizontal: padding, backgroundColor: colors.surface }]}>
+            <View style={{ gap: 6 }}>
+              <Text accessibilityRole="header" variant={small || width < 350 ? 'displayL' : 'displayXL'}>{title}</Text>
+              {description ? <Text variant="body" color="textSecondary">{description}</Text> : null}
+            </View>
+            {children}
+            {footer}
+          </View>
         </View>
-        {footer}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -40,12 +60,14 @@ export function AuthScreen({ title, description, children, footer }: {
 
 export const authStyles = StyleSheet.create({
   switchRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 6 },
-  switchAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 3 },
+  switchAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   recovery: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
 });
 
 const styles = StyleSheet.create({
-  content: { alignSelf: 'center', width: '100%', maxWidth: 480, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
-  intro: { paddingHorizontal: 20, paddingVertical: 20, gap: 6 },
-  form: { padding: 18, gap: 14 },
+  content: { alignSelf: 'center', width: '100%', maxWidth: 480 },
+  hero: { backgroundColor: palette.violet[900], paddingBottom: 24 },
+  nav: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', top: 12, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(31,8,66,0.56)', justifyContent: 'center', alignItems: 'center' },
+  sheet: { paddingTop: 20, paddingBottom: 16, marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: 16 },
 });

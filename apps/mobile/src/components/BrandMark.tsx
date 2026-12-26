@@ -5,9 +5,9 @@ import { brand, brandMarkWidths } from '@/lib/brand';
 import { useTheme } from '@/theme';
 
 /** Original Work SVG, unchanged. Surrounding header margins/gaps provide the kit's clear space. */
-export function BrandMark({ inverse = false, compact = false }: { inverse?: boolean; compact?: boolean }) {
+export function BrandMark({ inverse = false, compact = false, access = false }: { inverse?: boolean; compact?: boolean; access?: boolean }) {
   const t = useTheme();
-  const width = compact ? brandMarkWidths.compact : brandMarkWidths.navigation;
+  const width = access ? brandMarkWidths.access : compact ? brandMarkWidths.compact : brandMarkWidths.navigation;
   return (
     <View testID="brand-mark" accessible accessibilityRole="header" accessibilityLabel={brand.name}
       style={{ width, minHeight: 44, flexShrink: 0, justifyContent: 'center' }}>

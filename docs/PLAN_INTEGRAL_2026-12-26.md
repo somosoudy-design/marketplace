@@ -95,13 +95,13 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Prueba de retorno en arranque y con la app abierta. Sin OAuth real. |
 | [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Teléfonos, sugerencias y entrada manual de ciudad. Nuevo destino, edición, enlace inválido y guardado incierto en la app local. |
 | [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Lista, límite de datos privados por sesión, selección principal y retorno a la compra en simulación local. |
-| [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Un enlace antiguo no crea sesiones. Conserva un destino interno y pide iniciar sesión. |
 | [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Se consulta la colección por su clave, sin confiar en el título del enlace. Salida de listas vacías y recuperación de página. |
 | [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Nueva dirección seleccionada al volver, edición y nueva elección de envío con datos simulados. |
 | [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Entrega propia, motivo explícito, destinatario, plazo, intervención y conservación del texto. Sesiones con entrega en espera, entregada, caso previo y conversación activa. |
 | [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
 | [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Envío único y reenvío tras la espera. Comprobación de código erróneo y contraseña con una sesión simulada. |
 | [`/my-store`](../apps/mobile/src/app/my-store/index.tsx) | Localizar pendientes de la tienda | Acceso con vendedor simulado y comprobación de enlaces del comprador sin tienda |
 | [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Guía, pago, paso explícito, confirmación y sesión en pruebas aisladas de Expo web. |
 | [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Búsqueda y filtros de entregas en Expo web a 320 y 1280 px. |
@@ -115,13 +115,13 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/p/i/[code]`](../apps/mobile/src/app/p/i/[code].tsx) | Abrir el producto y la opción que el comprador compartió | Abrir la ficha por el identificador compartido, con variante válida, en conflicto o enlace incompleto. Prueba web de Expo. |
 | [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Saldo por cobrar y pago sin métodos. Los pedidos cancelados no se pueden volver a pagar desde un enlace antiguo. |
 | [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Enlace de variante, color agotado y controles sin duplicar. Compra entregada y control de edición de la reseña. Se comparte el ID compacto de producto y la variante elegida. Copia y apertura con portapapeles simulado. |
-| [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Un enlace antiguo abre ayuda desplazable con acceso a la recuperación por código. |
 | [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Marca centrada y foto de la tienda. Google primero si el proveedor nativo está disponible. Alternativa por correo y foco correcto en horizontal. |
+| [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Registro por correo, vuelta a compra, campos inválidos y paso privado de verificación. |
 | [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Portada compacta e iniciales cuando faltan imágenes |
 | [`/tienda/[slug]`](../apps/mobile/src/app/tienda/[slug].tsx) | Comprobar el enlace de tienda en español | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/verify-email`](../apps/mobile/src/app/verify-email.tsx) | Aclarar código, tiempo y reenvío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/verify-email`](../apps/mobile/src/app/verify-email.tsx) | Aclarar código, tiempo y reenvío | La dirección no viaja en la URL. Un enlace externo o usado no inicia envíos. El formulario de código valida antes de continuar. |
 
 ## Repetir el recorrido aislado del panel
 
@@ -324,3 +324,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - El enlace compartido identifica el producto y la opción seleccionada. Los enlaces antiguos de nombre repetido distinguen vendedor. Si falta parte de la respuesta se ofrece reintento. Se comprobó que una entrada directa a una ficha en Expo no solicita Inicio hasta abrirlo y que la vuelta mantiene su posición.
 - 146 recorridos web y 116 recorridos web de Expo en Chromium y WebKit con datos locales. 34 capturas de la app en cada tema. No se modificó la asociación de dominios nativos ni se publicó ninguna aplicación.
 - Panel 2dcf60c al 100 % en 4d699c08 el 26 de diciembre a las 22:37 UTC. Copia de publicación con 372 recorridos de panel, 8 pruebas de ofertas y 18 comprobaciones visuales. 12 lecturas anónimas posteriores. Tres colecciones activas sin artículos asociados visibles en las consultas públicas, sin cambios en el catálogo.
+
+
+### Acceso, verificación y recuperación en Expo
+
+- 132 recorridos de Expo web en Chromium y WebKit, con móvil vertical y horizontal y escritorio. 198 casos de integración de acceso y API. La prueba automática de iconos identifica los nombres que caerían en la etiqueta genérica. Se corrigieron la vuelta y el cierre de secciones.
+- 4 casos de interfaz de Google con proveedor simulado. Datos de prueba, sin solicitar correos a proveedores, iniciar sesiones reales, cambiar contraseñas ni publicar versiones nativas. Faltan los recorridos en un dispositivo instalado.

@@ -1,17 +1,14 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { EmptyState } from '@/components/ui/States';
+import { AuthScreen } from '@/components/auth/AuthScreen';
+import { Button } from '@/components/ui/Button';
 import { authTarget, useAuthReturn } from '@/lib/auth-navigation';
-import { useTheme } from '@/theme';
 
+// A legacy email link cannot sign in or change a password. Only an explicitly entered code can.
 export default function ResetPasswordScreen() {
-  const t = useTheme();
   const returnTo = useAuthReturn();
   return (
-    <View testID="reset-link-invalid" style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.background }}>
-      <EmptyState icon="mail" title="Cambia tu contraseña con un código"
-        body="Pide un código a tu correo y escríbelo en la app para crear tu contraseña nueva."
-        action="Pedir un código" onAction={() => router.replace(authTarget('/forgot-password', returnTo))} />
-    </View>
+    <AuthScreen compact testID="reset-link-invalid" title="Cambia tu contraseña" description="Pide un código a tu correo y escríbelo en la app para crear tu contraseña nueva.">
+      <Button title="Pedir un código" size="lg" full onPress={() => router.replace(authTarget('/forgot-password', returnTo))} />
+    </AuthScreen>
   );
 }

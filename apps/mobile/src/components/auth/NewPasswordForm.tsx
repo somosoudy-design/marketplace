@@ -1,6 +1,6 @@
 import { validatePassword } from '@kora/core';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Banner } from '@/components/ui/States';
 import { TextField } from '@/components/ui/TextField';
@@ -16,6 +16,7 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
 function PasswordFields({ actorId, onDone }: { actorId: string | null; onDone: () => void }) {
   const { updatePassword } = useAuth();
   const [password, setPassword] = useState('');
+  const repeatInput = useRef<TextInput>(null);
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,8 +52,8 @@ function PasswordFields({ actorId, onDone }: { actorId: string | null; onDone: (
     <View style={{ gap: 18 }}>
       {!actorId ? <Banner tone="warning" icon="circle-alert" body="Tu sesión terminó. Verifica tu acceso de nuevo para continuar." /> : null}
       {error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
-      <TextField testID="reset-password" label="Contraseña nueva" value={password} onChangeText={setPassword} secureToggle autoComplete="new-password" textContentType="newPassword" helper="Mínimo 8 caracteres, con letras y números." error={pwError} />
-      <TextField testID="reset-password-repeat" label="Repite la contraseña" value={repeat} onChangeText={setRepeat} secureToggle autoComplete="new-password" textContentType="newPassword" error={repeatError} onSubmitEditing={submit} />
+      <TextField editable={!busy} strongOutline returnKeyType="next" autoCorrect={false} autoCapitalize="none" onSubmitEditing={() => repeatInput.current?.focus()} testID="reset-password" label="Contraseña nueva" value={password} onChangeText={setPassword} secureToggle autoComplete="new-password" textContentType="newPassword" helper="Mínimo 8 caracteres, con letras y números." error={pwError} />
+      <TextField ref={repeatInput} editable={!busy} strongOutline returnKeyType="done" autoCorrect={false} autoCapitalize="none" testID="reset-password-repeat" label="Repite la contraseña" value={repeat} onChangeText={setRepeat} secureToggle autoComplete="new-password" textContentType="newPassword" error={repeatError} onSubmitEditing={submit} />
       <Button testID="reset-submit" title="Guardar contraseña" size="lg" full loading={busy} disabled={!actorId || !password || !repeat} onPress={submit} />
     </View>
   );

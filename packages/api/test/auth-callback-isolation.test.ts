@@ -23,9 +23,9 @@ describe('Google callbacks are isolated from existing email access', () => {
     });
     const jsx = (type: unknown, props: unknown) => ({ type, props });
     const component = sourceModule('apps/mobile/src/app/' + screen + '.tsx', {
-      'expo-router': { router: { replace } }, 'react-native': { View: 'View' },
-      'react/jsx-runtime': { jsx, jsxs: jsx }, '@/components/ui/States': { EmptyState: 'EmptyState' },
-      '@/theme': { useTheme: () => ({ colors: {} }) }, '@/lib/auth-navigation': authNavigation,
+      'expo-router': { router: { replace } }, 'react/jsx-runtime': { jsx, jsxs: jsx },
+      '@/components/auth/AuthScreen': { AuthScreen: 'AuthScreen' }, '@/components/ui/Button': { Button: 'Button' },
+      '@/lib/auth-navigation': authNavigation,
     });
     // This restricted module surface fails if either screen accesses an auth client.
     for (const suffix of ['', '?code=email-code', '#access_token=a&refresh_token=b',
@@ -34,11 +34,13 @@ describe('Google callbacks are isolated from existing email access', () => {
       expect(redirectSystemPath({ path: url, initial: false })).toBe(url);
       useLocalSearchParams.mockReturnValue(Object.fromEntries(new URL(url).searchParams));
       replace.mockClear();
-      const render = component.default as () => { props: { children: { props: { title: string; onAction(): void } } } };
-      const prompt = render().props.children.props;
-      expect(prompt.title).toMatch(/código/i);
+      const render = component.default as () => { props: { title: string; description: string; children: { props: { title: string; onPress(): void } } } };
+      const view = render().props;
+      expect(view.title + ' ' + view.description).toMatch(/código/i);
+      const prompt = view.children.props;
+      expect(prompt.title).toBe(screen === 'auth-callback' ? 'Iniciar sesión' : 'Pedir un código');
       expect(replace).not.toHaveBeenCalled();
-      prompt.onAction();
+      prompt.onPress();
       expect(replace).toHaveBeenCalledWith({ pathname: screen === 'auth-callback' ? '/sign-in' : '/forgot-password', params: {} });
     }
   });

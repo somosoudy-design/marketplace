@@ -38,7 +38,7 @@ interface AuthState {
   /** Emails a new code: to confirm the account, or to choose a new password. */
   sendEmailCode: (email: string, purpose: EmailCodePurpose) => Promise<void>;
   /** Checks the emailed code with Supabase; a right code signs the user in. */
-  verifyEmailCode: (email: string, code: string, purpose: EmailCodePurpose) => Promise<void>;
+  verifyEmailCode: (email: string, code: string, purpose: EmailCodePurpose) => Promise<string>;
   signOut: () => Promise<void>;
   /** Saves a new password for the signed-in user (after the recovery code or reset link). */
   updatePassword: (password: string, stillCurrent?: () => boolean) => Promise<void>;
@@ -255,7 +255,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyEmailCode: async (email, code, purpose) => googleRuntime.primary(async () => {
         const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: purpose });
         if (error) throw error;
-        if (!data.session) throw Object.assign(new Error('Auth session missing'), { code: 'session_not_found' });
+        if (!data.session?.user?.id) throw Object.assign(new Error('Auth session missing'), { code: 'session_not_found' });
+        return data.session.user.id;
       }),
       signOut: async () => googleRuntime.primary(async () => {
         await unregisterPush();

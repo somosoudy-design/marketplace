@@ -22,6 +22,8 @@ function run(cwd, ...args) {
   if (child.error) throw child.error;
   if (child.status !== 0) process.exit(child.status ?? 1);
 }
+run('.', 'tools/design/icon-coverage.mjs');
+run('.', '--test', 'tools/design/google-access.test.cjs');
 run(
   'apps/mobile',
   'node_modules/expo/bin/cli',

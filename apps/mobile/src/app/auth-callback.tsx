@@ -1,18 +1,14 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { EmptyState } from '@/components/ui/States';
+import { AuthScreen } from '@/components/auth/AuthScreen';
+import { Button } from '@/components/ui/Button';
 import { authTarget, useAuthReturn } from '@/lib/auth-navigation';
-import { useTheme } from '@/theme';
 
-// A legacy email link has no locally initiated PKCE proof. Only the explicitly entered OTP signs in.
+// A legacy email link cannot sign in or change a password. Only an explicitly entered code can.
 export default function AuthCallbackScreen() {
-  const t = useTheme();
   const returnTo = useAuthReturn();
   return (
-    <View testID="confirm-invalid" style={{ flex: 1, justifyContent: 'center', backgroundColor: t.colors.background }}>
-      <EmptyState icon="mail" title="Confirma tu correo con un código"
-        body="Inicia sesión y, si falta verificar tu cuenta, te enviaremos un código."
-        action="Iniciar sesión" onAction={() => router.replace(authTarget('/sign-in', returnTo))} />
-    </View>
+    <AuthScreen compact testID="confirm-invalid" title="Confirma tu correo con un código" description="Inicia sesión. Si falta confirmar tu cuenta, te enviaremos un código.">
+      <Button title="Iniciar sesión" size="lg" full onPress={() => router.replace(authTarget('/sign-in', returnTo))} />
+    </AuthScreen>
   );
 }

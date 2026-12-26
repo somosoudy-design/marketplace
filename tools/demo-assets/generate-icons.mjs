@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const nodes = require('lucide-static/icon-nodes.json');
-const WANT = `house search heart shopping-bag user chevron-left chevron-right chevron-down x plus minus check share-2
+const WANT = `house search heart shopping-bag user chevron-left chevron-right chevron-down chevron-up arrow-left x plus minus check share-2
 sliders-horizontal arrow-up-down truck package store map-pin clock shield-check circle-alert info bell copy upload camera
 image receipt credit-card wallet log-out settings trash star sparkles tag box plane ship hourglass refresh-cw message-circle
 lock eye eye-off funnel arrow-right circle-check banknote landmark smartphone coins badge-check cpu headphones sofa paw-print

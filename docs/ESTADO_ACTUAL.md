@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Unificar el acceso de la app y verificar por código sin exponer el correo
+
+Acceso y recuperación local con formulario centrado, alternativa por correo y reenvíos bajo control del comprador. Pasaron 132 recorridos de Expo web, 198 pruebas de integración, 4 casos de interfaz de Google simulada y 230 comprobaciones de iconos. Sin publicación de apps. La verificación de 06071ae en Mac continúa para la tienda. Siguiente paso, aislar las preferencias del comprador por sesión y ofrecer su gestión en la web.
+
 ## 26 diciembre 2026 · Abrir la variante compartida y elegir tienda ante nombres repetidos
 
 Lectura de enlaces compactos en Expo y resolución de vendedores en web y app, sin cargar la portada oculta al entrar por ficha. 146 recorridos web y 116 de Expo web, 300 pruebas de tienda, 216 de core y 187 de API. Sin publicación nativa. Panel publicado en 4d699c08 con 372 recorridos de panel y 8 pruebas de ofertas en la copia aislada. Tienda en 53421cbd, próxima validación de colecciones y enlaces en la copia con ofertas. Sigue acceso, privacidad y preferencias en la app.
