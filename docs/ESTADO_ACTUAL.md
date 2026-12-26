@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Ver el catálogo completo y localizar variantes sin perder cambios
+
+Catálogo paginado y retorno al editor para cada cuenta y tienda. Inventario por SKU, protección de borradores y verificación del producto al escribir. Pasaron 244 recorridos aislados del panel con Chromium y WebKit, 198 pruebas de administración, 38 del panel local, tipos, estilo y exportación estática. Se mantienen en producción las versiones previas mientras se prepara la entrega conjunta de catálogo, configuración y tarifas. Sin datos ni ajustes comerciales reales.
+
 ## 26 diciembre 2026 · Calificar compras entregadas y proteger el texto de la opinión
 
 Opiniones de comprador desde la entrega y la ficha con control de autoría, aceptación vigente, compras anteriores y confirmación de respuesta perdida. Pasaron 104 recorridos de tienda y 68 de app web en Chromium y WebKit, 300 pruebas de tienda, 167 de API, 213 del núcleo, tipos, lint y las exportaciones de prueba iOS/Android. La tienda publicada incluye reclamos hasta 0e3d9c7 y el panel hasta 6af45c2. Opiniones pendientes de la siguiente publicación de tienda con ofertas privadas. Siguiente paso en el panel, catálogo, inventario y configuración.

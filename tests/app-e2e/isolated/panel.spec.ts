@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { intactLabels } from './control-labels';
 import { localPanelOnly, start, fits, origin, id } from './panel-local';
 const product = 'Audífonos inalámbricos con cancelación de ruido';
 localPanelOnly();
@@ -180,6 +181,7 @@ for (const [section, paths] of [
           await expect(page.locator('main h1'), path).toBeVisible();
           await expect(page.locator('main [aria-busy="true"]'), path).toHaveCount(0);
           await page.waitForLoadState('networkidle');
+          await intactLabels(page);
           const state = await page.evaluate(() => ({
             w: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             title: document.querySelector('main h1')?.textContent?.slice(0, 50),

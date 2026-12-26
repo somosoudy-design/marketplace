@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { intactLabels } from './control-labels';
 
 export const origin = 'http://127.0.0.1:3126';
 export const id = '10000000-0000-4000-8000-000000000001';
@@ -19,7 +20,7 @@ export async function start(page: Page, url: string, who = 'both') {
   await expect(page).not.toHaveURL(/\/login/);
 }
 export async function fits(page: Page) {
-  await page.evaluate(() => document.fonts.ready);
+  await intactLabels(page);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
   ).toBeLessThanOrEqual(1);
