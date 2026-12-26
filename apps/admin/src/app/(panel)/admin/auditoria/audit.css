@@ -1,0 +1,130 @@
+.audit-top {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 80px;
+  margin-bottom: 16px;
+  container: audit-top/inline-size;
+}
+.audit-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.audit-find > :is(select, div) {
+  flex: 1 1 215px;
+  min-width: 0;
+}
+.audit-dates:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.audit-dates > div {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 280px;
+}
+.audit-dates :is(input, label) {
+  min-width: 0;
+  width: 100%;
+}
+.audit-record {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.audit-record strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.audit-record p,
+.audit-record details {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+.audit-ref {
+  display: grid;
+  gap: 3px;
+  border-radius: 13px;
+  padding: 12px;
+  background: var(--surface-sunken);
+  margin-block: 12px;
+  user-select: text;
+}
+.audit-ref span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.audit-record code {
+  font-size: 12px;
+  user-select: text;
+}
+.audit-record h3 {
+  font-weight: 650;
+  margin: 18px 0 6px;
+}
+.audit-record dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.audit-record dd {
+  font-weight: 650;
+}
+.audit-record dd > span {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.audit-record summary {
+  cursor: pointer;
+  line-height: 1.4;
+  min-height: 44px;
+  padding-block: 14px;
+  color: var(--brand);
+  font-weight: 600;
+}
+@container panel-data (min-width:760px) {
+  .audit-list .panel-table {
+    table-layout: fixed;
+  }
+  .audit-list .panel-table tr > :first-child {
+    width: 34%;
+  }
+  .audit-list .panel-table tr > :last-child {
+    width: 150px;
+    text-align: right;
+  }
+  .audit-list .panel-table td {
+    overflow-wrap: break-word;
+  }
+}
+@container panel-data (max-width:759px) {
+  .audit-list .panel-table td[data-col='Detalle'] > button {
+    width: 100%;
+  }
+  .audit-list .panel-table td[data-col='Detalle'] > .panel-col-label {
+    display: none;
+  }
+}
+@container audit-top (max-width:550px) {
+  .audit-find > :is(select, div) {
+    flex-basis: 100%;
+  }
+  .audit-find button {
+    padding-inline: 7px;
+    flex: 1 0 auto;
+    font-size: 13px;
+  }
+  .audit-dates > div {
+    max-width: none;
+  }
+}

@@ -132,10 +132,10 @@ export default function ImportPage() {
       />
       <Card className="mb-5">
         <form method="post" onSubmit={submit} className="flex flex-wrap items-end gap-3">
-          <Field label="Enlace del producto" className="min-w-[280px] flex-1">
+          <Field label="Enlace del producto" className="min-w-0 flex-[1_1_280px]">
             <Input type="url" inputMode="url" required placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Enlace del producto" />
           </Field>
-          <Button type="submit" icon={Globe} loading={read.isPending}>Leer página</Button>
+          <Button className="max-sm:w-full" type="submit" icon={Globe} loading={read.isPending}>Leer página</Button>
         </form>
       </Card>
 

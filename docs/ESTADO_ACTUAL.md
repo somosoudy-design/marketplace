@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Consultar la auditoría sin cargar detalles privados en la lista
+
+Auditoría paginada, fechas y detalle individual. Se corrige el ancho del enlace de importación y se comprueba la posición de cada campo en su tarjeta. Pasaron 215 pruebas de administración, 38 de herramientas, tipos, estilo, exportación y 18 recorridos de auditoría y de pantalla. La publicación del panel mantiene su copia fija en 4528390. El bloque siguiente continúa con el importador y contenido.
+
 ## 26 diciembre 2026 · Revisar tarifas y configuración comercial antes de aplicar cambios
 
 Parámetros por grupo, datos de cobro, precisión de vigencia, tarifas de vendedor y administración con revisión, comprobación y detección de cambios parciales. En Windows pasaron 282 recorridos locales en Chromium y WebKit, 211 pruebas de administración y 38 de herramientas, tipos, estilo y exportación estática. No se usaron cuentas, pagos ni escrituras reales. La séptima entrega del panel incluirá también catálogo e inventario, tras comparar las ofertas privadas en la Mac. Quedan la revisión de Auditoría, Recomendaciones, Contenido e Importaciones y los siguientes bloques de tienda y app.

@@ -595,6 +595,55 @@ export function fixture() {
           ]
         : [store];
     const rows = {
+      audit_log: [
+        {
+          id: 704,
+          actor_id: id,
+          actor_role: 'admin',
+          action: 'update',
+          entity: 'payment_methods',
+          entity_id: 'prueba',
+          created_at: now,
+          data: {
+            enabled: { from: false, to: true },
+            instructions: {
+              from: { Titular: 'Referencia privada de ejemplo' },
+              to: { Titular: 'Cambio oculto del ejemplo' },
+            },
+            fee_pct: { from: 0, to: 1.25 },
+          },
+        },
+        {
+          id: 703,
+          actor_id: id,
+          actor_role: 'admin',
+          action: 'moderate',
+          entity: 'product',
+          entity_id: id,
+          created_at: now,
+          data: { status: 'published', note: 'Texto de moderación local' },
+        },
+        {
+          id: 702,
+          actor_id: null,
+          actor_role: null,
+          action: 'batch_step',
+          entity: 'cargo_batch',
+          entity_id: id,
+          created_at: now,
+          data: { step: 'dispatched', updated: 12, skipped: 3 },
+        },
+        {
+          id: 701,
+          actor_id: null,
+          actor_role: 'buyer',
+          action: 'place',
+          entity: 'order',
+          entity_id: id,
+          created_at: now,
+          data: { total: 50, plan: 'full' },
+        },
+      ],
       user_roles: ['admin', 'both'].includes(role) ? [{ role: 'admin', user_id: id }] : [],
       store_members: ['seller', 'both', 'multi'].includes(role)
         ? accessible.map((s) => ({ user_id: id, store_id: s.id, stores: s, role: 'owner' }))
@@ -965,6 +1014,19 @@ export function fixture() {
             .toLowerCase()
             .includes(value.slice(6).replaceAll('%', '').toLowerCase()),
         );
+    }
+    if (table === 'audit_log') {
+      for (const [field, value] of url.searchParams) {
+        if (field === 'entity' && value.startsWith('in.('))
+          out = out.filter((r) => value.slice(4, -1).split(',').includes(r.entity));
+        if (field === 'created_at' && value.startsWith('gte.'))
+          out = out.filter((r) => new Date(r.created_at) >= new Date(value.slice(4)));
+        if (field === 'created_at' && value.startsWith('lt.'))
+          out = out.filter((r) => new Date(r.created_at) < new Date(value.slice(3)));
+        if (field === 'id' && value.startsWith('lt.')) out = out.filter((r) => r.id < Number(value.slice(3)));
+      }
+      const select = url.searchParams.get('select') ?? '*';
+      if (select !== '*') out = out.map((row) => Object.fromEntries(select.split(',').map((key) => [key, row[key]])));
     }
     if (req.headers.accept?.includes('vnd.pgrst.object'))
       return out.length

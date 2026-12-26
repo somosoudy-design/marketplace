@@ -45,7 +45,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
-| [`/admin/auditoria`](../apps/admin/src/app/%28panel%29/admin/auditoria/page.tsx) | Localizar un evento y leer detalles sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/auditoria`](../apps/admin/src/app/%28panel%29/admin/auditoria/page.tsx) | Localizar un evento y leer detalles sin recortes | Paginación por identificador, detalle reservado, traducción, filtros de acción y fechas de Venezuela. Verificado en 320, 768 y 1280 px. |
 | [`/admin/categorias`](../apps/admin/src/app/%28panel%29/admin/categorias/page.tsx) | Orden, visibilidad y nombre de categoría | Búsqueda sin tildes, clasificación y vista previa, enlace duplicado, cambio de dirección y confirmación antes de cambiar la visibilidad. |
 | [`/admin/configuracion`](../apps/admin/src/app/%28panel%29/admin/configuracion/page.tsx) | Identificar ajustes modificables y restricciones | Métodos de pago, cuotas, comisiones y parámetros en 320, 390, 768, 1120 y 1280. Guardado parcial y sesión concurrente ensayados con datos ficticios. |
 | [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -272,3 +272,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Las tarifas se agrupan por zona. El vendedor ve cuándo falta un método o una zona. La edición se limita a la tienda y la activación no convierte una tarifa de muestra en comercial sin revisión. Se probaron los dos roles.
 - Las operaciones se verifican con la misma sesión, con filtros por registro y, cuando existe, por fecha de actualización. En tablas sin versión hay una comprobación antes de escribir y una condición sobre el estado, los importes y el alcance. No hay una transacción conjunta de servidor. Si falla la segunda de dos escrituras, se informa de la primera y se vuelven a consultar los valores.
 - Las pruebas de los formularios usan respuestas locales. La batería histórica que escribe en una base completa queda adaptada a la confirmación adicional y fuera de la verificación de producción.
+
+
+### Auditoría y controles dentro de la tarjeta
+
+- La lista de actividad solicita solo los campos de identificación y fecha. El detalle carga un registro comprobado al abrirlo. La vista de cambios se limita a campos y valores conocidos. No se almacena el cuerpo completo en la caché de la vista.
+- Se agrupan los registros por área en español. Se comprobaron la página siguiente con registros nuevos, el intervalo de fechas en hora de Venezuela, el retorno de foco y un detalle que no correspondía al solicitado.
+- La comprobación de anchos ahora compara los bordes de cada campo y botón con la sección que lo contiene. Falló en los dos motores a 320 px en el campo del importador. Tras corregirlo, se repitieron los recorridos de administración y ventas en móvil y escritorio.
