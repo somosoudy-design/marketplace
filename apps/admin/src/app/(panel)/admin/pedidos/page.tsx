@@ -1,7 +1,9 @@
 'use client';
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '@kora/core';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { useListQuery } from '@/lib/panel-filters';
+import { useOrderFilters } from '@/lib/order-filters';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Card, Empty, ErrorBox, Input, Loading, PageHeader, Select, Table, Td } from '@/components/ui';
@@ -12,14 +14,15 @@ import { db, run } from '@/lib/kora';
 type Row = { id: string; number: string; buyer_id: string; status: string; payment_status: string; total_usd: string; paid_usd: string; refunded_usd: string; plan_code: string; placed_at: string; is_demo: boolean; ship_to: { city?: string; region_code?: string } };
 
 export default function OrdersPage() {
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const [pay, setPay] = useState('');
+  const { filters: { query, status, pay }, change, reset } = useOrderFilters();
+  const [expanded, setExpanded] = useState(() => Boolean(status || pay));
+  const count = Number(!!status) + Number(!!pay);
+  const term = useListQuery(query);
   const q = useQuery({
-    queryKey: ['admin-orders', query, status, pay],
+    queryKey: ['admin-orders', term, status, pay],
     queryFn: () => {
       let r = db('orders').select('id, number, buyer_id, status, payment_status, total_usd, paid_usd, refunded_usd, plan_code, placed_at, is_demo, ship_to');
-      if (query.trim()) r = r.ilike('number', `%${query.trim()}%`);
+      if (term) r = r.ilike('number', `%${term}%`);
       if (status) r = r.eq('status', status);
       if (pay) r = r.eq('payment_status', pay);
       return run<Row[]>(r.order('placed_at', { ascending: false }).limit(200));
@@ -28,23 +31,39 @@ export default function OrdersPage() {
   const name = useProfiles((q.data ?? []).map((o) => o.buyer_id));
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Pedidos" description="Todos los pedidos con su saldo. Abre uno para ver entregas, pagos, cuotas y reembolsos." />
-      <div className="mb-4 flex flex-wrap gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-          <Input aria-label="Buscar pedido" placeholder="Número de pedido (P-100…)" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+      <PageHeader eyebrow="Operación" title="Pedidos" />
+      <div className="order-search mb-4">
+        <div className="relative min-w-0">
+          <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2" />
+          <Input type="search" aria-label="Buscar pedido" placeholder="N.º de pedido" value={query}
+            onChange={e => change({ query: e.target.value })} className="pl-10" />
         </div>
-        <Select aria-label="Estado" value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto">
-          <option value="">Todos los estados</option>
-          {Object.entries(ORDER_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </Select>
-        <Select aria-label="Pago" value={pay} onChange={(e) => setPay(e.target.value)} className="w-auto">
-          <option value="">Todos los pagos</option>
-          {Object.entries(PAYMENT_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </Select>
+        <button className="order-filter-button" type="button" aria-controls="order-filters" aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}>
+          <SlidersHorizontal size={17} aria-hidden /> Filtros{count ? ' · ' + count : ''}
+        </button>
+        <div id="order-filters" data-open={expanded}>
+          <Select aria-label="Estado" value={status} onChange={e => change({ status: e.target.value })}>
+            <option value="">Todos los estados</option>
+            {Object.entries(ORDER_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+          <Select aria-label="Pago" value={pay} onChange={e => change({ pay: e.target.value })}>
+            <option value="">Todos los pagos</option>
+            {Object.entries(PAYMENT_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </div>
+        {(count > 0 || term) && <div className="order-filter-summary">
+          <span className="text-sm text-ink-2" role="status">
+            {status && ORDER_STATUS_LABEL[status]}{status && pay ? ' · ' : ''}{pay && PAYMENT_STATUS_LABEL[pay]}
+            {q.data && !q.isError && !q.isFetching && term === query.trim()
+              ? (count ? ' · ' : '') + (q.data.length === 200 ? 'Primeros 200' : q.data.length + (q.data.length === 1 ? ' pedido' : ' pedidos')) : ''}
+          </span>
+          <button className="min-h-11 font-semibold text-brand" type="button" onClick={reset}>Limpiar filtros</button>
+        </div>}
       </div>
+      {q.data?.length === 200 && <p className="mb-3 text-sm text-ink-2">Se muestran los 200 pedidos más recientes. Busca por número para encontrar uno anterior.</p>}
       <Card padded={false}>
-        {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? <Empty title="Sin pedidos" /> : (
+        {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? <Empty title={count || term ? 'Sin coincidencias' : 'Sin pedidos'} body={count || term ? 'Revisa el número o limpia los filtros.' : 'Los nuevos pedidos aparecerán aquí.'} /> : (
           <Table head={['Pedido', 'Cliente', 'Destino', 'Fecha', 'Estado', 'Pago', 'Total', 'Saldo']}>
             {q.data.map((o) => {
               const due = Number(o.total_usd) - Number(o.refunded_usd ?? 0) - Number(o.paid_usd);

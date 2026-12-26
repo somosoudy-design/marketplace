@@ -1,7 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Card, ErrorBox, Loading, Notice, PageHeader, Stat } from '@/components/ui';
+import { CalendarClock, ChevronRight, CreditCard, MessagesSquare, PackageCheck, RefreshCw, Store, UserMinus } from 'lucide-react';
+import { Button, Card, ErrorBox, Loading, Notice, PageHeader, Stat } from '@/components/ui';
 import { ago, money, RATE_SOURCE_LABEL } from '@/lib/format';
 import { kora } from '@/lib/kora';
 import type { PushHealth } from '@kora/api';
@@ -12,23 +13,42 @@ export default function AdminHome() {
   if (q.isError) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
   const rate = d.rate as { available: boolean; rate?: number; source?: string; observed_at?: string; is_manual?: boolean; is_fallback?: boolean; reason?: string };
+  const tasks = [
+    { title: 'Pagos por verificar', count: d.payments_pending, href: '/admin/pagos', icon: CreditCard },
+    { title: 'Productos por moderar', count: d.products_pending, href: '/admin/productos', icon: PackageCheck },
+    { title: 'Reclamos abiertos', count: d.claims_open, href: '/admin/reclamos', icon: MessagesSquare,
+      urgent: !!d.claims_escalated, note: d.claims_escalated ? d.claims_escalated + (d.claims_escalated === 1 ? ' escalado' : ' escalados') : '' },
+    { title: 'Cuotas vencidas', count: d.overdue_installments, href: '/admin/cuotas', icon: CalendarClock, urgent: !!d.overdue_installments },
+    { title: 'Tiendas por aprobar', count: d.stores_pending, href: '/admin/tiendas?tab=pending', icon: Store },
+    { title: 'Solicitudes de borrado', count: d.deletion_requests, href: '/admin/usuarios?tab=deletions', icon: UserMinus },
+  ].sort((a, b) => Number(!!b.count) - Number(!!a.count));
   return (
     <>
-      <PageHeader eyebrow="Administración" title="Resumen de hoy" />
+      <PageHeader eyebrow="Administración" title="Resumen de hoy" actions={
+        <Button type="button" icon={RefreshCw} variant="secondary" disabled={q.isFetching}
+          onClick={() => void q.refetch()}>{q.isFetching ? 'Actualizando…' : 'Actualizar'}</Button>
+      } />
       {!rate.available ? (
         <div className="mb-5"><Notice tone="danger" title="No hay una tasa USD/VES válida">Los pagos en bolívares están bloqueados hasta que una fuente responda o fijes una tasa manual. <Link className="font-bold underline" href="/admin/tasas">Ir a tasas</Link></Notice></div>
       ) : rate.source === 'demo' ? (
         <div className="mb-5"><Notice tone="warning" title="Usando la tasa de demostración">Esta tasa no es real. En producción desactiva la fuente «demo» y configura BCV o una tasa manual. <Link className="font-bold underline" href="/admin/tasas">Ir a tasas</Link></Notice></div>
       ) : null}
       <h2 className="mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">Requiere atención</h2>
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Pagos por verificar" value={d.payments_pending} tone={d.payments_pending ? 'warning' : 'default'} href="/admin/pagos" />
-        <Stat label="Productos por moderar" value={d.products_pending} tone={d.products_pending ? 'warning' : 'default'} href="/admin/productos" />
-        <Stat label="Reclamos abiertos" value={d.claims_open} hint={d.claims_escalated ? `${d.claims_escalated} escalados` : undefined} tone={d.claims_escalated ? 'danger' : 'default'} href="/admin/reclamos" />
-        <Stat label="Cuotas vencidas" value={d.overdue_installments} tone={d.overdue_installments ? 'danger' : 'default'} href="/admin/cuotas" />
-        <Stat label="Tiendas por aprobar" value={d.stores_pending} href="/admin/tiendas" />
-        <Stat label="Solicitudes de borrado" value={d.deletion_requests} href="/admin/usuarios" />
-      </div>
+      <ul className="mb-7 grid gap-px overflow-hidden rounded-[18px] border border-line bg-line md:grid-cols-2 xl:grid-cols-3">
+        {tasks.map(({ title, count, href, icon: Icon, note, urgent }) => (
+          <li className="min-w-0 bg-surface" key={href}>
+            <Link prefetch={false} href={href}
+              className="flex h-full min-h-[56px] items-center gap-2.5 px-3 py-2 text-sm font-semibold transition-colors hover:bg-sunken focus-visible:-outline-offset-4 sm:min-h-[66px] sm:px-4">
+              <Icon size={18} aria-hidden className={count ? 'shrink-0 text-brand' : 'shrink-0 text-ink-3'} />
+              <span className="min-w-0 flex-1">{title}
+                {note && <span className="block text-xs text-danger">{note}</span>}
+              </span>
+              <span className={`tabular min-w-7 rounded-lg px-1.5 py-1 text-center font-bold ${urgent ? 'bg-danger/10 text-danger' : count ? 'bg-brand/10 text-brand' : 'text-ink-3'}`}>{count}</span>
+              <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-3" />
+            </Link>
+          </li>
+        ))}
+      </ul>
       <h2 className="mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">Negocio</h2>
       <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Stat label="Pedidos hoy" value={d.orders_today} />

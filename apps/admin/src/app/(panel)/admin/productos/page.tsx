@@ -4,18 +4,18 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useListQuery, usePanelTab } from '@/lib/panel-filters';
 import { ProductReview, type ProductRow } from '@/components/ProductReview';
-import { Badge, Card, Empty, ErrorBox, Input, Loading, PageHeader, Select, Table, Tabs, Td, Thumb } from '@/components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageHeader, Select, Table, Tabs, Td, Thumb } from '@/components/ui';
 import { ago, money, moderationTone } from '@/lib/format';
 import { useCategoriesIndex, useStoresIndex } from '@/lib/hooks';
 import { catalogImage, db, run } from '@/lib/kora';
 
 const STATUSES = ['pending', 'in_review', 'published', 'rejected', 'suspended'] as const;
-type Status = (typeof STATUSES)[number];
 const SELECT = 'id, slug, title, subtitle, description, highlights, base_price_usd, compare_at_usd, availability, moderation_status, moderation_note, is_demo, source_url, source_provider, origin, updated_at, store_id, category_id, product_images(path, sort), product_variants(id, title, sku, price_usd, stock, active)';
 
 export default function ProductsPage() {
-  const [status, setStatus] = useState<Status>('pending');
+  const [status, setStatus] = usePanelTab(STATUSES);
   const [query, setQuery] = useState('');
   const [storeId, setStoreId] = useState('');
   const [open, setOpen] = useState<ProductRow | null>(null);
@@ -34,11 +34,12 @@ export default function ProductsPage() {
       return out;
     },
   });
+  const term = useListQuery(query);
   const list = useQuery({
-    queryKey: ['admin-products', status, query, storeId],
+    queryKey: ['admin-products', status, term, storeId],
     queryFn: () => {
       let q = db('products').select(SELECT).eq('moderation_status', status);
-      if (query.trim()) q = q.ilike('title', `%${query.trim()}%`);
+      if (term) q = q.ilike('title', `%${term}%`);
       if (storeId) q = q.eq('store_id', storeId);
       return run<ProductRow[]>(q.order('updated_at', { ascending: status === 'pending' }).limit(200));
     },
@@ -47,7 +48,7 @@ export default function ProductsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Catálogo" title="Productos y moderación" description="Las categorías sensibles y las tiendas nuevas pasan por revisión antes de publicarse. Rechazar o suspender exige un motivo que la tienda verá." />
+      <PageHeader eyebrow="Catálogo" title="Productos y moderación" description="Revisa cada ficha. La tienda verá el motivo si rechazas o suspendes un producto." />
       {counts.isError && <p role="status" className="mb-2 text-sm text-ink-2">
         No pudimos actualizar los totales. <button type="button" className="min-h-11 font-semibold text-brand" onClick={() => counts.refetch()}>Reintentar</button>
       </p>}
@@ -55,7 +56,7 @@ export default function ProductsPage() {
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="relative min-w-[260px] flex-1">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-          <Input aria-label="Buscar productos" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+          <Input aria-label="Buscar productos" type="search" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
         </div>
         <Select aria-label="Tienda" value={storeId} onChange={(e) => setStoreId(e.target.value)} className="w-auto min-w-[200px]">
           <option value="">Todas las tiendas</option>
@@ -64,7 +65,8 @@ export default function ProductsPage() {
       </div>
       <Card padded={false}>
         {list.isPending ? <Loading /> : list.isError ? <ErrorBox error={list.error} onRetry={() => list.refetch()} /> : !list.data.length ? (
-          <Empty title={status === 'pending' ? 'Nada por moderar' : 'Sin productos en este estado'} />
+          <Empty title={term || storeId ? 'Sin coincidencias' : status === 'pending' ? 'Nada por moderar' : 'Sin productos en este estado'}
+            action={term || storeId ? <Button type="button" variant="secondary" onClick={() => { setQuery(''); setStoreId(''); }}>Limpiar filtros</Button> : undefined} />
         ) : (
           <Table head={['Producto', 'Tienda', 'Categoría', 'Precio', 'Disponibilidad', 'Estado', 'Actualizado', 'Ficha']}>
             {list.data.map((p) => {

@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/components/toast';
 import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Table, Tabs, Td, Textarea } from '@/components/ui';
+import { usePanelTab, useListQuery } from '@/lib/panel-filters';
 import { useAuth } from '@/lib/auth';
 import { closureLabel, closureMessage, closureResult, type ClosureResult } from '@/lib/account-closure';
 import { ago, dateTime } from '@/lib/format';
@@ -13,7 +14,7 @@ type U = { id: string; email: string; full_name: string | null; phone: string | 
 type Req = { id: string; user_id: string; reason: string | null; status: string; cleanup_state?: string | null; requested_at: string; processed_at: string | null; notes: string | null };
 
 export default function UsersPage() {
-  const [tab, setTab] = useState<'users' | 'deletions'>('users');
+  const [tab, setTab] = usePanelTab(['users', 'deletions'] as const);
   return (
     <>
       <PageHeader eyebrow="Plataforma" title="Usuarios" description="Busca cuentas, gestiona permisos de administración y atiende solicitudes de eliminación de datos." />
@@ -28,7 +29,8 @@ function Users() {
   const qc = useQueryClient();
   const toast = useToast();
   const [query, setQuery] = useState('');
-  const q = useQuery({ queryKey: ['admin-users', query], queryFn: () => rpc<U[]>('admin_users', { p_query: query || null, p_limit: 100 }) });
+  const term = useListQuery(query);
+  const q = useQuery({ queryKey: ['admin-users', term], queryFn: () => rpc<U[]>('admin_users', { p_query: term || null, p_limit: 100 }) });
   const role = useMutation({
     mutationFn: ({ id, grant }: { id: string; grant: boolean }) => rpc('set_user_role', { p_user_id: id, p_role: 'admin', p_grant: grant }),
     onSuccess: (_, v) => { toast.ok(v.grant ? 'Ahora es administrador. Lo verá en su próxima sesión.' : 'Permiso retirado'); qc.invalidateQueries({ queryKey: ['admin-users'] }); },

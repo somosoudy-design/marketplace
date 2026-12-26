@@ -55,27 +55,27 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/inventario`](../apps/admin/src/app/%28panel%29/admin/inventario/page.tsx) | Identificar la variante correcta y la disponibilidad | Vista en ambos motores y prueba de conflicto al guardar |
 | [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/opiniones`](../apps/admin/src/app/%28panel%29/admin/opiniones/page.tsx) | Acceder a preguntas y moderación pendientes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Prioridad de pendientes y acceso directo a tiendas y solicitudes |
 | [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Entrada directa, pago y saldo en cuatro anchos |
-| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Entrada en cuatro anchos y retorno con filtros sin términos en URL |
+| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Pedido con saldo parcial y regreso a la lista |
 | [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/productos`](../apps/admin/src/app/%28panel%29/admin/productos/page.tsx) | Localizar por nombre, tienda, referencia y estado | Vista, moderación, teclado y retorno de foco en cuatro anchos |
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/recomendaciones`](../apps/admin/src/app/%28panel%29/admin/recomendaciones/page.tsx) | Distinguir sugeridos, productos ausentes y orden | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/tarifas`](../apps/admin/src/app/%28panel%29/admin/tarifas/page.tsx) | Leer reglas de envío y unidades sin ambigüedad | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/tasas`](../apps/admin/src/app/%28panel%29/admin/tasas/page.tsx) | Distinguir tasa disponible, fuente y error | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Filtro desde resumen, cancelación sin escritura, cambio rechazado y sin reenvío |
 | [`/admin/tiendas/perfil`](../apps/admin/src/app/%28panel%29/admin/tiendas/perfil/page.tsx) | Revisar identidad de la tienda y volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/usuarios`](../apps/admin/src/app/%28panel%29/admin/usuarios/page.tsx) | Buscar y distinguir acceso sin exponer datos extra | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/usuarios`](../apps/admin/src/app/%28panel%29/admin/usuarios/page.tsx) | Buscar y distinguir acceso sin exponer datos extra | Entrada desde resumen a solicitudes con el cierre deshabilitado |
 | [`/vendedor/balance`](../apps/admin/src/app/%28panel%29/vendedor/balance/page.tsx) | Separar disponible, por liquidar y movimientos | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/envios`](../apps/admin/src/app/%28panel%29/vendedor/envios/page.tsx) | Encontrar pedidos que requieren despacho | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/opiniones`](../apps/admin/src/app/%28panel%29/vendedor/opiniones/page.tsx) | Contestar consultas pertinentes de la tienda | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Alerta de inventario y acceso al editor desde el resumen |
 | [`/vendedor/pedidos`](../apps/admin/src/app/%28panel%29/vendedor/pedidos/page.tsx) | Conservar pedido, tienda y filtros al volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/productos/editar`](../apps/admin/src/app/%28panel%29/vendedor/productos/editar/page.tsx) | Volver al listado correcto sin perder el contexto | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo con nombre extenso y precio en cuatro anchos |
+| [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo en cuatro anchos, búsqueda de sección y pestaña de inventario |
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |

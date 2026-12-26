@@ -97,6 +97,7 @@ const rpc = {
   admin_users: [],
   rate_status: rate,
   seller_fulfillments: [],
+  account_closure_capabilities: false,
   admin_dashboard: summary,
   seller_dashboard: seller,
   push_health: { devices: 1, sent_24h: 0, confirmed_24h: 0, failed_24h: 0, stuck: 0 },

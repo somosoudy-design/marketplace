@@ -5,8 +5,9 @@ import { Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useListQuery, usePanelTab } from '@/lib/panel-filters';
 import { StockTable } from '@/components/StockTable';
-import { Badge, Card, Empty, ErrorBox, Input, LinkButton, Loading, PageHeader, Table, Tabs, Td, Thumb } from '@/components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Input, LinkButton, Loading, PageHeader, Table, Tabs, Td, Thumb } from '@/components/ui';
 import { ago, money, moderationTone } from '@/lib/format';
 import { catalogImage, db, run } from '@/lib/kora';
 import { useStore } from '@/lib/store';
@@ -19,13 +20,14 @@ type Row = {
 export default function SellerProducts() {
   const { store } = useStore();
   const router = useRouter();
-  const [tab, setTab] = useState<'products' | 'stock'>('products');
+  const [tab, setTab] = usePanelTab(['products', 'stock'] as const);
   const [query, setQuery] = useState('');
+  const term = useListQuery(query);
   const q = useQuery({
-    queryKey: ['seller-products', store!.id, query],
+    queryKey: ['seller-products', store!.id, term],
     queryFn: () => {
       let r = db('products').select('id, title, availability, moderation_status, moderation_note, base_price_usd, updated_at, product_images(path, sort), product_variants(stock, active)').eq('store_id', store!.id);
-      if (query.trim()) r = r.ilike('title', `%${query.trim()}%`);
+      if (term) r = r.ilike('title', `%${term}%`);
       return run<Row[]>(r.order('updated_at', { ascending: false }).limit(300));
     },
     enabled: tab === 'products',
@@ -35,7 +37,7 @@ export default function SellerProducts() {
       <PageHeader
         eyebrow={store!.name}
         title="Productos"
-        description="Los productos de categorías generales se publican al guardar si tu tienda está activa. Los de categorías sensibles pasan por revisión."
+        description="Las categorías sensibles requieren revisión. El resto se publica al guardar si tu tienda está activa."
         actions={<LinkButton href="/vendedor/productos/nuevo" icon={Plus}>Nuevo producto</LinkButton>}
       />
       <Tabs value={tab} onChange={setTab} items={[{ value: 'products', label: 'Catálogo' }, { value: 'stock', label: 'Inventario' }]} />
@@ -43,11 +45,11 @@ export default function SellerProducts() {
         <>
           <div className="relative mb-4 max-w-md">
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-            <Input aria-label="Buscar productos" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+            <Input aria-label="Buscar productos" type="search" placeholder="Buscar por nombre" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
           </div>
           <Card padded={false}>
             {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? (
-              <Empty title={query ? 'Sin resultados' : 'Aún no tienes productos'} body={query ? undefined : 'Crea tu primer producto con fotos propias, variantes e inventario.'} action={query ? undefined : <LinkButton href="/vendedor/productos/nuevo" icon={Plus}>Nuevo producto</LinkButton>} />
+              <Empty title={query ? 'Sin resultados' : 'Aún no tienes productos'} body={query ? undefined : 'Crea tu primer producto con fotos propias, variantes e inventario.'} action={query ? <Button type="button" variant="secondary" onClick={() => setQuery('')}>Limpiar búsqueda</Button> : <LinkButton href="/vendedor/productos/nuevo" icon={Plus}>Nuevo producto</LinkButton>} />
             ) : (
               <Table head={['Producto', 'Precio', 'Disponibilidad', 'Inventario', 'Estado', 'Actualizado']}>
                 {q.data.map((p) => {

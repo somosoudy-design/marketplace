@@ -232,3 +232,90 @@ for (const [section, paths] of [
     });
   }
 }
+
+test('atajos del resumen y confirmación de suspensión sin editar por accidente', async ({ page }) => {
+  const updates: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH') updates.push(request.url());
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await start(page, '/admin', 'admin');
+  await page.getByRole('link', { name: /Tiendas por aprobar/ }).click();
+  await expect(page.getByLabel('Filtrar tiendas por estado')).toHaveValue('pending');
+  await page.getByRole('button', { name: 'Ver todas las tiendas' }).click();
+  const status = page.getByLabel('Estado de Tienda de prueba');
+  await expect(status).toHaveValue('active');
+  await status.selectOption('suspended');
+  const dialog = page.getByRole('dialog', { name: 'Confirmar estado de tienda' });
+  await expect(dialog).toContainText('Tienda de prueba');
+  await expect(dialog).toContainText('dejará de estar visible');
+  await fits(page);
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(status).toHaveValue('active');
+  expect(updates).toEqual([]);
+  await status.selectOption('suspended');
+  const confirm = dialog.getByRole('button', { name: 'Suspender tienda' });
+  await confirm.click();
+  await expect(dialog).toContainText('No pudimos confirmar el cambio');
+  await expect(confirm).toBeDisabled();
+  expect(updates).toHaveLength(1);
+  expect(updates[0]).toContain('status=eq.active');
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(status).toHaveValue('active');
+  await page.goto('/admin');
+  await page.getByRole('link', { name: /Solicitudes de borrado/ }).click();
+  await expect(page.getByRole('tab', { name: 'Solicitudes de eliminación' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText(/El cierre verificable todavía/)).toBeVisible();
+});
+
+test('atajos con teclado, limpieza, foco y aislamiento del vendedor', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await start(page, '/vendedor', 'seller');
+  const low = page.getByRole('link', { name: 'Variantes con stock bajo' });
+  await expect(low).toHaveAttribute('href', '/vendedor/productos?tab=stock');
+  await expect(page.getByRole('link', { name: 'Nuevo producto' })).toHaveAttribute('href', '/vendedor/productos/nuevo');
+  const opener = page.getByRole('button', { name: 'Buscar una sección' });
+  await opener.click();
+  const query = page.getByRole('searchbox', { name: 'Buscar sección' });
+  await expect(query).toBeFocused();
+  await query.fill('dolar');
+  await expect(page.locator('nav a')).toHaveCount(0);
+  await query.press('Escape');
+  await expect(query).toHaveValue('');
+  await query.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(query).toBeFocused();
+  await query.fill('stock');
+  await query.press('Enter');
+  await expect(page.getByRole('tab', { name: 'Inventario', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await fits(page);
+});
+
+test('atajos de escritorio y filtros de pedido conservados solo durante la consulta', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page, '/admin/pedidos', 'admin');
+  const nav = page.getByRole('searchbox', { name: 'Buscar sección' });
+  await nav.fill('dolar');
+  await nav.press('ArrowDown');
+  await expect(page.locator('nav a[href="/admin/tasas"]')).toBeFocused();
+  await nav.fill('');
+  await page.setViewportSize({ width: 390, height: 800 });
+  const query = page.getByRole('searchbox', { name: 'Buscar pedido' });
+  await query.fill('10038');
+  await page.getByRole('button', { name: /Filtros/ }).click();
+  const state = page.getByRole('combobox', { name: 'Estado' });
+  await state.selectOption('in_progress');
+  await expect(page.getByRole('status').filter({ hasText: '1 pedido' })).toBeVisible();
+  await expect(page).not.toHaveURL(/10038/);
+  await page.getByRole('link', { name: 'P-10038' }).click();
+  await expect(page.getByRole('heading', { name: 'Pedido P-10038' })).toBeVisible();
+  await page.locator('main').getByRole('link', { name: 'Pedidos', exact: true }).click();
+  await expect(query).toHaveValue('10038');
+  await expect(state).toHaveValue('in_progress');
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(query).toHaveValue('');
+  await expect(state).toHaveValue('');
+  await fits(page);
+});

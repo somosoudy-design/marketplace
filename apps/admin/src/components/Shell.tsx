@@ -1,7 +1,7 @@
 'use client';
 import {
   BadgeDollarSign, Boxes, ChartLine, ClipboardList, FileClock, FolderTree, Globe, HandCoins, LayoutDashboard, LifeBuoy, LogOut, Megaphone,
-  Package, PackageCheck, Plane, Receipt, Settings, ShieldCheck, Sparkles, Star, Store, Truck, Users, Wallet, X, type LucideIcon,
+  Package, PackageCheck, Plane, Receipt, Search, Settings, ShieldCheck, Sparkles, Star, Store, Truck, Users, Wallet, X, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { cx } from './ui';
 import { StorePicker } from './StorePicker';
 import { BrandMark } from './BrandMark';
+import { sectionHref, sectionMatches } from '@/lib/panel-search';
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const ADMIN: { title: string; items: Item[] }[] = [
@@ -64,15 +65,26 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
   const { email, signOut, isAdmin, isSeller } = useAuth();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const restoreFocus = useRef(false);
   const sidebarHadFocus = useRef(false);
-  const groups = area === 'admin' ? ADMIN : SELLER;
+  const [term, setTerm] = useState('');
+  const searchField = useRef<HTMLInputElement>(null);
+  const scrollMenu = useRef<HTMLDivElement>(null);
+  const focusSearch = useRef(false);
+  const allGroups = area === 'admin' ? ADMIN : SELLER;
+  const groups = term.trim() ? allGroups.map(g => ({ ...g,
+    items: g.items.filter(item => sectionMatches(term, g.title, item)),
+  })).filter(g => g.items.length) : allGroups;
+  const matches = groups.reduce((n, g) => n + g.items.length, 0);
   const active = (href: string) => (href === '/admin' || href === '/vendedor' ? path === href : path === href || path.startsWith(href + '/'));
 
   const closeMenu = useCallback((returnFocus = true) => {
     restoreFocus.current = returnFocus;
+    setTerm('');
     setOpen(false);
   }, []);
 
@@ -86,7 +98,8 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
     if (!open) {
       if (restoreFocus.current) {
         restoreFocus.current = false;
-        menuButton.current?.focus();
+        (opener.current ?? menuButton.current)?.focus();
+        opener.current = null;
       }
       return;
     }
@@ -95,10 +108,18 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    closeButton.current?.focus();
+    if (focusSearch.current) searchField.current?.focus();
+    else closeButton.current?.focus();
+    focusSearch.current = false;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape') {
+        if (event.target === searchField.current && searchField.current?.value) {
+          event.preventDefault();
+          setTerm('');
+          return;
+        }
         event.preventDefault();
         closeMenu();
       } else if (event.key === 'Tab') {
@@ -161,8 +182,22 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
     return () => desktop.removeEventListener('change', onBreakpoint);
   }, [open, closeMenu]);
 
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+        document.querySelector('dialog[open]') ||
+        (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable=true]'))) return;
+      event.preventDefault();
+      if (open || window.matchMedia('(min-width: 1024px)').matches) searchField.current?.focus();
+      else { opener.current = searchButton.current; focusSearch.current = true; setOpen(true); }
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [open]);
+
   const nav = (
-    <nav className="flex flex-col gap-5" aria-label="Secciones">
+    <nav id="panel-sections" className="flex flex-col gap-5" aria-label="Secciones">
       {groups.map((g) => (
         <div key={g.title}>
           <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3">{g.title}</p>
@@ -170,8 +205,9 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
             {g.items.map((i) => (
               <li key={i.href}>
                 <Link
-                  href={i.href}
-                  onClick={() => { if (open) closeMenu(); }}
+                  href={sectionHref(i.href, term)}
+                  prefetch={false}
+                  onClick={() => { if (open) closeMenu(); else setTerm(''); }}
                   aria-current={active(i.href) ? 'page' : undefined}
                   className={cx('flex min-h-[44px] items-center gap-3 rounded-[12px] px-3 py-2 text-[14px] font-semibold transition-colors lg:min-h-0', active(i.href) ? 'bg-brand-soft text-brand' : 'text-ink-2 hover:bg-sunken hover:text-ink')}
                 >
@@ -188,8 +224,9 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
+      <a className="panel-skip sr-only" href="#panel-main" hidden={open}>Ir al contenido</a>
       <aside ref={sidebar} id="panel-navigation" role={open ? 'dialog' : undefined} aria-modal={open || undefined} aria-label={open ? 'Menú de navegación' : undefined} className={cx('fixed inset-y-0 left-0 z-40 flex w-[min(272px,calc(100vw_-_44px))] flex-col border-r border-line bg-surface px-3 py-5 transition-transform motion-reduce:transition-none lg:visible lg:sticky lg:top-0 lg:h-dvh lg:w-[264px] lg:translate-x-0', open ? 'translate-x-0' : 'invisible -translate-x-full')}>
-        <div className="mb-6 flex items-center justify-between gap-1">
+        <div className="mb-3 flex items-center justify-between gap-1">
           <Link href="/" onClick={() => { if (open) closeMenu(); }} className="flex min-h-[44px] min-w-0 items-center gap-2.5 px-3">
             <span className="flex min-w-0 flex-col items-start gap-0.5">
               <BrandMark />
@@ -200,8 +237,39 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        {area === 'seller' ? <div className="mb-5 px-1 [&_select]:min-h-[44px] lg:[&_select]:min-h-0"><StorePicker /></div> : null}
-        <div className="flex-1 overflow-y-auto">{nav}</div>
+        {area === 'seller' ? <div className="mb-3 px-1 [&_select]:min-h-[44px] lg:[&_select]:min-h-0"><StorePicker /></div> : null}
+        <div className="panel-finder">
+          <Search size={16} aria-hidden />
+          <input ref={searchField} value={term} type="search" aria-label="Buscar sección" aria-controls="panel-sections"
+            autoComplete="off" enterKeyHint="go" placeholder="Buscar sección"
+            onChange={event => {
+              setTerm(event.target.value);
+              if (scrollMenu.current) scrollMenu.current.scrollTop = 0;
+            }}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Escape' && term) {
+                event.stopPropagation();
+                event.preventDefault();
+                setTerm('');
+              } else if (event.key === 'ArrowDown' || (event.key === 'Enter' && term.trim())) {
+                event.preventDefault();
+                const first = scrollMenu.current?.querySelector<HTMLAnchorElement>('nav a[href]');
+                if (event.key === 'Enter') first?.click();
+                else first?.focus();
+              }
+            }} />
+          {term && <button type="button" aria-label="Limpiar búsqueda de secciones"
+            onClick={() => { setTerm(''); searchField.current?.focus(); }}>
+            <X size={16} aria-hidden />
+          </button>}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto" ref={scrollMenu}>
+          <div role="status" className={matches ? 'sr-only' : 'px-3 py-4 text-sm text-ink-2'}>
+            {term.trim() && (matches ? (matches === 1 ? 'Una sección' : matches + ' secciones') : 'No encontramos esa sección. Prueba con otra palabra.')}
+          </div>
+          {nav}
+        </div>
         <div className="mt-4 border-t border-line px-3 pt-4">
           {isAdmin && isSeller ? (
             <Link href={area === 'admin' ? '/vendedor' : '/admin'} onClick={(event) => {
@@ -220,11 +288,16 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
       </aside>
       {open ? <button type="button" aria-label="Cerrar menú" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-30 bg-[var(--overlay)] lg:hidden" onClick={() => closeMenu()} /> : null}
       <div className="min-w-0" inert={open}>
-        <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
-          <button ref={menuButton} type="button" aria-expanded={open} aria-controls="panel-navigation" onClick={() => setOpen(true)} className="min-h-[44px] min-w-[44px] rounded-[10px] border border-line-strong px-3 py-1.5 text-sm font-semibold">Menú</button>
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur lg:hidden">
+          <button ref={menuButton} type="button" aria-expanded={open} aria-controls="panel-navigation" onClick={() => { opener.current = menuButton.current; setOpen(true); }} className="min-h-[44px] min-w-[44px] rounded-[10px] border border-line-strong px-3 py-1.5 text-sm font-semibold">Menú</button>
           <BrandMark />
+          <button ref={searchButton} type="button" aria-label="Buscar una sección" aria-controls="panel-navigation" aria-expanded={open}
+            className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-sunken"
+            onClick={() => { opener.current = searchButton.current; focusSearch.current = true; setOpen(true); }}>
+            <Search size={20} aria-hidden />
+          </button>
         </div>
-        <main className="mx-auto w-full max-w-[1240px] px-4 py-7 sm:px-8">{children}</main>
+        <main id="panel-main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] px-4 py-5 sm:px-8 sm:py-7">{children}</main>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 'use client';
-import { ImageOff, LoaderCircle, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, ImageOff, LoaderCircle, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Children, cloneElement, forwardRef, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactElement, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
@@ -40,13 +40,16 @@ export function Stat({ label, value, hint, tone = 'default', href }: { label: st
   const text = typeof value === 'string' || typeof value === 'number' ? String(value) : null;
   const widthEm = text ? Array.from(text).reduce((sum, char) => sum + (/\d/.test(char) ? 0.66 : /[.,\s]/.test(char) ? 0.32 : 0.8), 0) : 0;
   const inner = (
-    <div className={cx('@container h-full rounded-[20px] border border-line bg-surface p-5 transition-colors', href && 'hover:border-line-strong')}>
-      <p className="text-[13px] font-semibold text-ink-3">{label}</p>
+    <div className={cx('@container h-full rounded-[20px] border border-line bg-surface p-3.5 sm:p-5 transition-colors', href && 'hover:border-line-strong')}>
+      <p className="flex items-start justify-between gap-1 text-[13px] font-semibold text-ink-3">
+        <span className="min-w-0 wrap-anywhere">{label}</span>
+        {href && <ChevronRight className="mt-0.5 shrink-0" size={15} aria-hidden />}
+      </p>
       <p className={cx('tabular mt-1 text-[28px] font-bold leading-tight', tone === 'warning' ? 'text-warning' : tone === 'danger' ? 'text-danger' : tone === 'brand' ? 'text-brand' : 'text-ink')} style={widthEm ? { fontSize: `max(16px, min(28px, calc(100cqw / ${widthEm.toFixed(2)})))`, whiteSpace: 'nowrap' } : undefined}>{value}</p>
       {hint ? <p className="mt-1 text-[13px] text-ink-3">{hint}</p> : null}
     </div>
   );
-  return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;
+  return href ? <Link href={href} prefetch={false} className="block h-full min-w-0 rounded-[20px]">{inner}</Link> : inner;
 }
 
 // ---------- controls ----------

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Agilizar el panel, conservar filtros y confirmar cambios de tienda
+
+El resumen y el buscador de secciones llevan a las vistas de trabajo del perfil activo. Los filtros de pedidos se mantienen al volver de un detalle en la misma sesión de consulta. El cambio de estado de tienda muestra el efecto, comprueba el operador y compara el estado previo. En local pasaron 91 pruebas de administración, 38 de herramientas, tipos, lint, exportación y 28 recorridos de navegador, incluidos los dos perfiles a 320 y 1280 px. No se modificaron tiendas reales ni se publicó. Continúa la tienda pública y la integración con las ofertas privadas, que se mantienen fuera de Git.
+
 ## 26 diciembre 2026 · Adaptar las tablas y el acceso de ambos paneles y proteger la edición de inventario
 
 Se probaron las 34 rutas de operación de administración y ventas a 320 y 1280 px en Chromium y WebKit, además de los tres destinos de acceso. Las tablas de celdas simples se leen por registro en espacios pequeños, manteniendo las columnas y los controles en escritorio. El acceso mantiene el identificador de tienda al volver a editar un producto. La moderación muestra ausencia de fotos, historial, errores y un retorno de foco estable. El inventario requiere un cero explícito y la cantidad original antes de actualizar una variante.
