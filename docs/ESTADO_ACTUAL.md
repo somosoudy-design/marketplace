@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Buscar en todo el catálogo del vendedor y proteger los cambios de perfil
+
+Se comparte la comparación del perfil con el panel. Vista previa, deshacer imágenes y confirmación del guardado en la app. Comprobación local con 24 recorridos móviles, 78 del panel, 208 de integración y 267 controles del panel. Sin cambios de permisos, datos reales ni publicación nativa. Siguiente bloque, continuidad en enlaces de tienda, filtros, favoritos y carrito.
+
 ## 26 diciembre 2026 · Proteger los ajustes y la foto de cada cuenta en la app
 
 Estado por sesión, comprobación de versiones y recuperación si se pierde la respuesta. 160 recorridos locales de Expo web, 208 de integración y 230 iconos verificados. Se mantiene el archivo privado si la app no logra confirmar cuál quedó activo. Sin publicación nativa. Siguiente bloque, catálogo y perfil del vendedor móvil.

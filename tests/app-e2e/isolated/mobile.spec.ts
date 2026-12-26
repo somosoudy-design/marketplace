@@ -1,3 +1,4 @@
+import { sellerCatalog, storeEditor } from './store-editor';
 import { avatarFixture, choosePhoto } from './avatar-fixture';
 import { buyerPreferences } from './buyer-preferences';
 import { accessFixture } from './mobile-access';
@@ -1203,6 +1204,171 @@ for (const scenario of [
     expect(local.changes).toBe(2);
     expect(local.active).toBeNull();
     expect(local.folders).toEqual([first]);
+    await checkPage(page);
+  });
+}
+
+for (const width of [320, 412])
+  test('Mis productos por nombre y estado en todo el catálogo · ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await signIn(page, 'seller');
+    const queries = await sellerCatalog(page);
+    await page.goto('/my-store/products');
+    const find = page.getByTestId('seller-find');
+    const items = page.locator('[data-testid^="seller-product-"]:visible');
+    await expect(items).toHaveCount(30);
+    await page.getByTestId('seller-products-more').click();
+    await expect(items).toHaveCount(60);
+    await expect(page.getByTestId('seller-products-more')).toHaveCount(0);
+    expect(queries.some((q) => q.offset === 30)).toBe(true);
+    await page.getByRole('button', { name: 'Volver al buscador' }).click();
+    await expect(find).toBeInViewport();
+    await find.fill('USB-C');
+    await expect(items).toHaveCount(2);
+    await page.getByTestId('seller-status').click();
+    await checkPage(page);
+    await page.getByTestId('seller-filter-rejected').click();
+    await expect(items).toHaveCount(1);
+    await expect(items.first()).toContainText('Falta la foto del conector');
+    await expect(items.first()).toContainText('Sin foto');
+    await find.fill('100%_');
+    await expect.poll(() => queries.at(-1)?.term).toBe('100\\%\\_');
+    await expect(items).toHaveCount(1);
+    await checkPage(page);
+    await find.fill('12345');
+    await expect(page.getByText('Sin coincidencias', { exact: true })).toBeVisible();
+    await expect(page.getByText('Aún no tienes productos', { exact: true })).toHaveCount(0);
+    await page.getByTestId('seller-clear').click();
+    await expect(items).toHaveCount(60); // Keep both previously loaded pages when clearing the filters.
+    await expect(items.first()).toContainText('Producto de prueba 1');
+    await expect(find).toHaveValue('');
+    await find.fill('USB');
+    await expect(items).toHaveCount(2);
+    await page.getByTestId('seller-find-clear').click();
+    await expect(find).toBeFocused();
+    await expect(items).toHaveCount(60);
+  });
+
+for (const scenario of [
+  'perfil',
+  'deshacer',
+  'campo compartido',
+  'otra versión',
+  'llegó tarde',
+  'respuesta perdida',
+  'sin respuesta',
+  'sin acceso',
+  'imágenes',
+] as const) {
+  test('Perfil móvil del vendedor · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await signIn(page, 'seller');
+    const state = await storeEditor(page);
+    await page.goto('/my-store/settings');
+    const id = (key: string) => page.getByTestId('store-' + key);
+    const name = id('name'),
+      save = id('save');
+    await expect(name).toHaveValue('Mundo de prueba');
+    await expect(id('preview-name')).toHaveText('Mundo de prueba');
+    const ok = page.getByText('Perfil guardado. Los datos de tu tienda quedaron actualizados.', { exact: true });
+    await name.fill('Mi nombre');
+    await expect(id('preview-name')).toHaveText('Mi nombre');
+    await expect(save).toBeInViewport();
+    await checkPage(page);
+    if (scenario === 'perfil') {
+      await id('email').fill('mal');
+      await expect(save).toBeDisabled();
+      await id('email').fill('negocio@example.com');
+      await id('accent-plum').click();
+      await expect(id('accent-plum')).toHaveAttribute('aria-pressed', 'true');
+      await id('returns').fill('Días hábiles');
+      state.row.policies.warranty = 'Nueva garantía';
+      state.row.tagline = 'Otra sesión';
+      state.row.updated_at = '2026-12-12T13:20:14.000Z';
+      await save.click();
+      await expect(ok).toBeVisible();
+      expect(state.attempts).toEqual([
+        {
+          name: 'Mi nombre',
+          accent: 'plum',
+          policies: { returns: 'Días hábiles', warranty: 'Nueva garantía', custom: { visible: true } },
+        },
+      ]);
+      await expect(id('tagline')).toHaveValue('Otra sesión');
+      await expect(id('warranty')).toHaveValue('Nueva garantía');
+      await expect(id('dirty')).toHaveCount(0);
+      await page.reload();
+      await expect(name).toHaveValue('Mi nombre');
+      await expect(id('accent-plum')).toHaveAttribute('aria-pressed', 'true');
+      await id('open-public').click();
+      await expect(page).toHaveURL(/\/store\/tienda-de-prueba/);
+      return;
+    }
+    if (scenario === 'deshacer') {
+      await id('discard').click();
+      await page.getByRole('button', { name: 'Seguir editando' }).click();
+      await expect(name).toHaveValue('Mi nombre');
+      await id('discard').click();
+      await id('discard-changes-confirm').click();
+      await expect(name).toHaveValue('Mundo de prueba');
+      await expect(save).toHaveCount(0);
+      expect(state.attempts).toEqual([]);
+      return;
+    }
+    if (scenario === 'campo compartido' || scenario === 'otra versión' || scenario === 'llegó tarde') {
+      await id('tagline').fill('Otra frase');
+      if (scenario === 'llegó tarde') state.late = true;
+      else {
+        state.row.name = 'Del panel';
+        state.row.updated_at = '2026-12-12T13:20:14.000Z';
+      }
+      await save.click();
+      await expect(id('changes')).toBeVisible();
+      await expect(id('choose-name-local')).toContainText('Mi nombre');
+      await expect(id('choose-name-current')).toContainText(state.row.name);
+      expect(state.attempts.length).toBe(scenario === 'llegó tarde' ? 1 : 0);
+      await expect(id('merge')).toBeDisabled();
+      await checkPage(page);
+      const mine = scenario !== 'otra versión';
+      await id(mine ? 'choose-name-local' : 'choose-name-current').click();
+      await id('merge').click();
+      await expect(name).toHaveValue(mine ? 'Mi nombre' : 'Del panel');
+      await save.click();
+      await expect(ok).toBeVisible();
+      expect(state.attempts.at(-1)).toEqual({ ...(mine ? { name: 'Mi nombre' } : {}), tagline: 'Otra frase' });
+      return;
+    }
+    if (scenario === 'sin acceso') {
+      state.allowed = false;
+      await save.click();
+      await expect(page.getByText(/Comprueba el acceso a tu tienda/)).toBeVisible();
+      expect(state.attempts.length).toBe(0);
+      return;
+    }
+    if (scenario === 'imágenes') {
+      await choosePhoto(page, 'store-pick-cover');
+      await id('undo-cover').click();
+      await choosePhoto(page, 'store-pick-logo');
+      await expect(id('undo-logo')).toBeVisible();
+    }
+    state.loss = scenario === 'respuesta perdida';
+    state.down = !state.loss;
+    await save.click();
+    if (state.down) {
+      await expect(page.getByText('Tu borrador sigue aquí', { exact: true })).toBeVisible();
+      await expect(name).toHaveValue('Mi nombre');
+      state.down = false;
+      await save.click();
+    }
+    await expect(ok).toBeVisible();
+    expect(state.attempts).toHaveLength(state.loss ? 1 : 2);
+    if (scenario === 'imágenes') {
+      expect(state.uploads.length).toBe(1);
+      expect(state.attempts[0]).toEqual(state.attempts[1]);
+      expect(state.row.cover_path).toBeNull();
+      expect(state.row.logo_path).toContain('/logo-');
+      await expect.poll(() => state.views.some((path) => path.endsWith('/' + state.row.logo_path))).toBe(true);
+    }
     await checkPage(page);
   });
 }

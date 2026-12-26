@@ -107,8 +107,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Guía, pago, paso explícito, confirmación y sesión en pruebas aisladas de Expo web. |
 | [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Búsqueda y filtros de entregas en Expo web a 320 y 1280 px. |
 | [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Edición y alta locales sin guardar |
-| [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Búsqueda en el catálogo completo, estado de publicación, imágenes ausentes y paginación sin un botón de más al agotar los artículos. Mantiene las páginas recorridas al limpiar. |
+| [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista previa, colores identificados por nombre, cambio y recuperación de logo o portada, guardar y descartar sin salir, combinación de borradores y detección de cambios al guardar. |
 | [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Aviso de reclamo con y sin entrega, filtrado por cuenta, lectura progresiva de 55 avisos, filtro de pendientes sin autolectura y recuperación del historial. Los avisos antiguos de respuestas a opiniones ocultan el contenido privado y conservan los datos de las otras notificaciones. |
 | [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Etiquetas de envío alternativas. Abono confirmado distinto del importe reportado. Un descuento por devolución. Reclamo vinculado al envío y al comprador. Calificación por artículo, borrador y consentimiento. Revisión de cancelación y bloqueo del pago cuando se desconoce el resultado. |
 | [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Lista del comprador con búsqueda, cantidades y pago en revisión, 320 y 390 px. |
@@ -345,3 +345,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - La app diferencia la elección de cada cuenta del permiso del teléfono. Recarga los ajustes al entrar y comprueba la versión antes de guardar. No reenvía una solicitud de eliminación de forma automática.
 - La foto se sustituye solo si sigue siendo la que se mostró. Si no se puede confirmar qué foto quedó activa se conserva el archivo privado. La limpieza de fotos antiguas es de mejor esfuerzo.
 - 160 recorridos en la versión web de la app en Chromium y WebKit con datos ficticios, incluidas las 10 pruebas de foto. 208 pruebas de integración, 230 iconos comprobados. Sin publicación nativa ni cambios en cuentas reales.
+
+
+### Vendedor en la app
+
+- El vendedor puede encontrar y editar artículos que están más allá de la primera página, con filtros de título y estado. Se probó con 60 productos y una coincidencia en el último.
+- La misma comparación de campos se usa en el panel y en la app. Se leen los permisos de la cuenta antes de guardar. Se filtra por tienda y versión y se conserva el borrador si no se puede confirmar el resultado. Los archivos ya subidos se reutilizan al reintentar dentro del editor. La política actual de almacenamiento limita la limpieza de imágenes sin vínculo.
+- 24 recorridos en Chromium y WebKit sobre la compilación local de Expo para web y 208 comprobaciones de integración. Se verificaron conflictos, opciones de descarte, pérdida de respuesta y lectura de la imagen seleccionada con datos de prueba. No se editó una tienda real.

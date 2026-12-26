@@ -613,7 +613,7 @@ const sellerTables = {
       user_id: seller.id,
       role: 'owner',
       store_id: vendor.id,
-      stores: { ...vendor, contact_email: 'seller@example.com' },
+      stores: { ...vendor, updated_at: now, accent: 'jade', contact_email: 'seller@example.com' },
     },
   ],
   user_roles: [],

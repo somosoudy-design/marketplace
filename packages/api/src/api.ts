@@ -653,6 +653,8 @@ export function createApi(client: KoraClient) {
     })),
     updateStore: (storeId: string, fields: SellerStoreInput) =>
       run<Store>(from('stores').update(fields).eq('id', storeId).select('*').single()),
+    updateStoreIfUnchanged: (storeId: string, version: string, fields: Partial<SellerStoreInput>) =>
+      run<Store | null>(from('stores').update(fields).eq('id', storeId).eq('updated_at', version).select('*').maybeSingle()),
     // New immutable paths: the existing Storage policy grants INSERT, not UPDATE or DELETE.
     uploadImage: async (bucket: 'stores' | 'catalog', path: string, bytes: ArrayBuffer, contentType: string) => {
       const { error } = await client.storage.from(bucket).upload(path, bytes, { contentType, upsert: false });
@@ -664,11 +666,15 @@ export function createApi(client: KoraClient) {
     setProductCosts: (productId: string, costs: Partial<Omit<ProductCosts, 'product_id' | 'updated_at'>>, variantCosts: { variant_id: string; cost_usd: number | null }[]) =>
       run<ProductPricing>(rpc('set_product_costs', { p_product_id: productId, p_costs: costs as never, p_variant_costs: variantCosts as never })),
     dashboard: (storeId: string) => run<SellerDashboard>(rpc('seller_dashboard', { p_store_id: storeId })),
-    products: (storeId: string, offset = 0, limit = 30) =>
-      run<SellerProduct[]>(from('products')
+    products: (storeId: string, offset = 0, limit = 30, filter: { title?: string; status?: SellerProduct['moderation_status'] } = {}) => {
+      let query = from('products')
         .select('id, store_id, title, base_price_usd, availability, moderation_status, moderation_note, is_demo, product_images(path, sort)')
-        .eq('store_id', storeId).order('created_at', { ascending: false }).order('id')
-        .range(offset, offset + limit - 1)),
+        .eq('store_id', storeId);
+      const title = filter.title?.trim();
+      if (title) query = query.ilike('title', '%' + title.replace(/[\\%_]/g, (value) => '\\' + value) + '%');
+      if (filter.status) query = query.eq('moderation_status', filter.status);
+      return run<SellerProduct[]>(query.order('created_at', { ascending: false }).order('id').range(offset, offset + limit - 1));
+    },
     fulfillments: (storeId: string, scope: 'open' | 'done' = 'open') =>
       run<SellerFulfillment[]>(rpc('seller_fulfillments', { p_store_id: storeId, p_scope: scope })),
     balance: (storeId: string) => run<Record<string, number>>(rpc('seller_balance', { p_store_id: storeId })),
