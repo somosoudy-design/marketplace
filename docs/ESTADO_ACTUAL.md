@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Categorías: vista previa, controles de edición y símbolos comunes
+
+Se comprobó la edición privada de fichas sobre e0395ee en la copia aislada de la Mac. En Windows, 42 recorridos de panel, 26 de tienda, 18 de Expo web, 99 pruebas del panel, 38 de sus herramientas y 295 de tienda. Próxima acción, verificar y publicar el panel con la integración preservada y contrastar enlaces del catálogo con la indexación.
+
 ## 26 diciembre 2026 · Perfil de tienda: comparar cambios simultáneos y simplificar fotos y navegación
 
 Comprobado en los dos motores el cambio de identidad y de tienda, el uso por teclado, la protección del borrador y un conflicto entre editores de perfil con respuestas locales. Build estático, tipos y lint en verde. La tienda y el panel siguen con las versiones anteriores ya publicadas, sin cambios de datos. Próxima acción, eliminar campos técnicos al organizar las categorías y verificar la integración privada del editor de fichas.

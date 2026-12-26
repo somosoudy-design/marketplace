@@ -10,8 +10,8 @@ const ELEMENTS = { path: Path, circle: Circle, rect: Rect, line: Line, polyline:
 
 /** Resolves any icon name (including ones stored in the database) to a known icon, with a neutral fallback. */
 export function resolveIcon(name: string | null | undefined): IconName {
-  if (name && name in ICONS) return name as IconName;
-  if (name && ALIASES[name]) return ALIASES[name]!;
+  if (name && Object.prototype.hasOwnProperty.call(ICONS, name)) return name as IconName;
+  if (name && Object.prototype.hasOwnProperty.call(ALIASES, name)) return ALIASES[name]!;
   return 'tag';
 }
 

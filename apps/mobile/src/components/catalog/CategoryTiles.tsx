@@ -1,3 +1,4 @@
+import { categorySymbol } from '@kora/design-tokens';
 import type { CategorySummary } from '@kora/api';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -47,6 +48,6 @@ function CategoryImage({ category: c, compact }: { category: CategorySummary; co
   const exhibition = useProductExhibitionPhoto(candidate?.productId, compact && c.icon ? null : c.image_path);
   const uri = catalogImage(c.image_path);
   if (compact && c.icon) return <Icon name={c.icon} size={24} color={t.scheme === 'dark' ? t.colors.text : t.tone(c.tone).dark} />;
-  if (!exhibition && !uri) return <Icon name={c.icon ?? 'tag'} size={26} color={t.scheme === 'dark' ? t.colors.text : t.tone(c.tone).dark} />;
+  if (!exhibition && !uri) return <Icon name={c.icon || categorySymbol(null, c.slug)} size={26} color={t.scheme === 'dark' ? t.colors.text : t.tone(c.tone).dark} />;
   return <Image source={exhibition?.source ?? { uri: uri! }} accessibilityLabel="" style={compact || exhibition ? { width: compact ? COMPACT_SIZE : SIZE, height: compact ? COMPACT_SIZE : SIZE } : { width: SIZE * 1.18, height: SIZE * 1.18 * 1.25, marginTop: SIZE * 0.08 }} contentFit={compact || exhibition ? 'contain' : 'cover'} transition={reduced ? 0 : 150} cachePolicy="memory-disk" accessible={false} />;
 }

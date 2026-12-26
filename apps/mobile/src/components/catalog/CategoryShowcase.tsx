@@ -1,3 +1,4 @@
+import { categorySymbol } from '@kora/design-tokens';
 import type { CategorySummary } from '@kora/api';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -65,7 +66,7 @@ function CategoryTile({ category, width }: { category: CategorySummary; width: n
         <Image testID={`category-art-${category.slug}`} source={art} style={{ width: '100%', aspectRatio: 1 }} contentFit="cover" accessible={false} onError={() => setFailedArt(category.slug)} />
       ) : photo ? <View testID={`category-photo-${category.slug}`}><ProductImage path={photo} tone={category.tone} aspect={1} radius={0} style={{ width: '100%' }} onRemoteError={() => setFailedPhoto(photo)} /></View> : (
         <View testID={`category-fallback-${category.slug}`} style={{ width: '100%', aspectRatio: 1, backgroundColor: t.tone(category.tone).bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={category.icon ?? 'tag'} size={32} color={t.scheme === 'dark' ? t.colors.text : t.tone(category.tone).dark} />
+          <Icon name={category.icon || categorySymbol(null, category.slug)} size={32} color={t.scheme === 'dark' ? t.colors.text : t.tone(category.tone).dark} />
         </View>
       )}
       <View style={{ minHeight: 30, paddingHorizontal: isDentistry ? 3 : 4, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' }}>

@@ -22,7 +22,51 @@ const store = {
   store_members: [],
   products: [{ count: 1 }],
 };
-const category = { id, risk_level: 'low', requires_review: false, name: 'Audio', slug: 'audio', active: true, sort: 1 };
+const category = {
+  id,
+  risk_level: 'low',
+  requires_review: false,
+  name: 'Audio',
+  slug: 'audio',
+  active: true,
+  sort: 1,
+  icon: 'headphones',
+  tone: 'lilac',
+  parent_id: null,
+  created_at: now,
+};
+const sampleCategories = [
+  category,
+  {
+    ...category,
+    id: '10000000-0000-4000-8000-000000000071',
+    name: 'Audífonos',
+    slug: 'audifonos',
+    icon: 'headphones',
+    tone: 'mist',
+    parent_id: id,
+  },
+  {
+    ...category,
+    id: '10000000-0000-4000-8000-000000000072',
+    name: 'Odontología',
+    slug: 'odontologia',
+    icon: 'toothbrush',
+    tone: 'sage',
+    risk_level: 'restricted',
+    sort: 2,
+  },
+  {
+    ...category,
+    id: '10000000-0000-4000-8000-000000000073',
+    name: 'Accesorios',
+    slug: 'accesorios',
+    icon: 'shirt',
+    tone: 'sand',
+    sort: 3,
+    active: false,
+  },
+];
 const product = {
   id,
   slug: 'producto-de-prueba',
@@ -232,7 +276,7 @@ export function fixture() {
         },
       ],
       stores: accessible,
-      categories: [category],
+      categories: sampleCategories,
       products: [product],
       product_variants: [
         { ...product.product_variants[0], price_usd: '29.90', stock: 2, product_id: id, products: product },

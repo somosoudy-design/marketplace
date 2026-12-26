@@ -10,7 +10,7 @@ const status = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page, context }) => {
   const issues: string[] = [];
   status.set(page, issues);
-  page.on('pageerror', (err) => issues.push(err.message.slice(0, 140)));
+  page.on('pageerror', (err) => issues.push(new URL(page.url()).pathname + ' - ' + err.message.slice(0, 140)));
   page.on('response', (r) => {
     if (r.url().startsWith(api) && r.status() >= 400) issues.push(r.status() + ' ' + new URL(r.url()).pathname);
   });
@@ -28,8 +28,23 @@ async function signIn(page: Page, actor = 'buyer') {
   await page.goto('/sign-in');
   await page.getByTestId('sign-in-email').fill(actor + '@example.com');
   await page.getByTestId('sign-in-password').fill('LocalFixture-26');
+  // The app replaces the login route without loading a new document. Wait for the
+  // destination's data before starting the next direct visit, even on a busy WebKit run.
+  const initialCatalog = page.waitForResponse(
+    (r) => r.url() === api + '/rest/v1/rpc/catalog_metadata' && r.request().method() === 'POST',
+    { timeout: 12_000 },
+  );
+  const home = page.waitForResponse(
+    (r) => r.url() === api + '/rest/v1/rpc/home_feed' && r.request().method() === 'POST',
+  );
   await page.getByTestId('sign-in-submit').click();
   await expect(page).not.toHaveURL(/\/sign-in/);
+  await expect(page.getByTestId('home-masthead')).toBeVisible();
+  expect((await home).ok()).toBe(true);
+  await expect(page.getByTestId('home-category-bridge')).toBeVisible();
+  const metadata = await initialCatalog;
+  expect(metadata.ok()).toBe(true);
+  await metadata.finished();
   await page.waitForLoadState('networkidle');
 }
 

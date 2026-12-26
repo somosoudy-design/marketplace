@@ -41,6 +41,7 @@ for (const width of [320, 390, 768, 1280]) {
     if (mobile) {
       await expect(nav.locator('img')).toHaveCount(0);
       await expect(nav.locator('svg.market-category-icon')).toHaveCount(7);
+      await expect(nav.getByRole('link', { name: 'Belleza' }).locator('svg.lucide-brush')).toBeVisible();
     } else {
       await expect(nav.locator('img').first()).toBeVisible();
     }

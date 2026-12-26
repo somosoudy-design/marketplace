@@ -523,3 +523,65 @@ test('perfil protege tienda, identidad, color por teclado y fotos sin subir', as
   expect(writes).toBe(0);
   await fits(page);
 });
+
+for (const width of [320, 1280]) {
+  test(`categorías con icono, enlace, visibilidad y revisión a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/rest/v1/categories') && ['PATCH', 'POST'].includes(r.method())) writes.push(r.url());
+    });
+    await start(page, '/admin/categorias', 'admin');
+    await expect(page.getByRole('button', { name: 'Editar Odontología' })).toBeVisible();
+    const restricted = page.getByRole('row', { name: /Odontología/ });
+    await expect(restricted).toContainText('Siempre');
+    await expect(restricted.getByRole('switch')).toHaveCount(1);
+    const q = page.getByRole('searchbox', { name: 'Buscar categorías' });
+    await q.fill('audifonos');
+    await expect(page.getByRole('button', { name: 'Editar Audífonos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Editar Audio', exact: true })).toHaveCount(0);
+    await q.fill('');
+    const toggle = page.getByRole('switch', { name: 'Mostrar Audio', exact: true });
+    await toggle.click();
+    const prompt = page.getByRole('dialog', { name: 'Ocultar categoría' });
+    await expect(prompt).toContainText('Audio');
+    await prompt.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(toggle).toBeChecked();
+    await page.getByRole('button', { name: 'Nueva categoría' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nueva categoría' });
+    const name = dialog.getByRole('textbox', { name: 'Nombre' });
+    await name.fill('Áudio');
+    await dialog.getByRole('button', { name: 'Guardar categoría' }).click();
+    await expect(dialog.getByText(/Ya existe este enlace/)).toBeVisible();
+    await expect(dialog.getByLabel('Enlace de la categoría')).toBeFocused();
+    await name.fill('Cámaras y vídeo');
+    await dialog.getByLabel('Icono').selectOption({ label: 'Cámara' });
+    await expect(dialog.getByText('mayami.app/buscar?category=camaras-y-video')).toBeVisible();
+    await expect(dialog.locator('svg.lucide-camera')).toHaveCount(1);
+    await dialog.getByLabel('Nivel de riesgo').selectOption('regulated');
+    await expect(dialog.getByText(/requieren revisión/)).toBeVisible();
+    const order = dialog.getByLabel('Orden', { exact: true });
+    await order.fill('3.4');
+    await dialog.getByRole('button', { name: 'Guardar categoría' }).click();
+    await expect(order).toBeFocused();
+    await expect(dialog.getByText(/orden entero/)).toBeVisible();
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.keyboard.press('Escape');
+    await page
+      .getByRole('dialog', { name: '¿Salir sin guardar?' })
+      .getByRole('button', { name: 'Seguir editando' })
+      .click();
+    await expect(name).toHaveValue('Cámaras y vídeo');
+    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await page.getByRole('button', { name: 'Salir sin guardar', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Editar Audio', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Editar Audio' });
+    await expect(editor.getByRole('combobox', { name: 'Ubicación' })).toBeDisabled();
+    await editor.getByLabel('Enlace de la categoría').fill('acustica');
+    await editor.getByRole('button', { name: 'Guardar categoría' }).click();
+    await expect(editor.getByRole('checkbox')).toBeFocused();
+    await fits(page);
+    expect(writes).toEqual([]);
+  });
+}

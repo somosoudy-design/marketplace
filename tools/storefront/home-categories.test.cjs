@@ -21,6 +21,7 @@ let homeCategories = categories;
 let products = [];
 const ports = {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
+  '@kora/design-tokens': require('../../packages/design-tokens/src/index.ts'),
   'react/jsx-runtime': req('react/jsx-runtime'),
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': req('lucide-react'),

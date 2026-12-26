@@ -54,8 +54,8 @@ const categories = ['Tecnología', 'Audio', 'Belleza', 'Hogar', 'Accesorios', 'M
     parent_id: null,
     sort: i + 1,
     active: true,
-    icon: null,
-    tone: '#EFE5FF',
+    icon: name === 'Belleza' ? 'brush' : name === 'Audio' ? 'headphones' : null,
+    tone: 'lilac',
     image_path: null,
   }),
 );

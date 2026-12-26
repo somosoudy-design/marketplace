@@ -32,7 +32,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Reenvío de la ruta por nombre a la ficha de prueba |
 | [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en producción. Tres opciones locales, foto, precio, variante sin imagen y carrito |
 | [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
-| [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Iconos sin originales en pantallas estrechas y fotos en escritorio en las pruebas |
+| [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Símbolo configurable sin originales descargados en pantallas estrechas y fotos en escritorio en pruebas. |
 | [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Detalle con envío pendiente y pago en revisión. Acciones de pago y cancelación ocultas en revisión. |
 | [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Resumen, foto, unidades y búsqueda local. Pago en revisión en lista y detalle, y cancelados sin recordatorio. |
 | [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
@@ -46,7 +46,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
 | [`/admin/auditoria`](../apps/admin/src/app/%28panel%29/admin/auditoria/page.tsx) | Localizar un evento y leer detalles sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/categorias`](../apps/admin/src/app/%28panel%29/admin/categorias/page.tsx) | Orden, visibilidad y nombre de categoría | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/categorias`](../apps/admin/src/app/%28panel%29/admin/categorias/page.tsx) | Orden, visibilidad y nombre de categoría | Búsqueda sin tildes, clasificación y vista previa, enlace duplicado, cambio de dirección y confirmación antes de cambiar la visibilidad. |
 | [`/admin/configuracion`](../apps/admin/src/app/%28panel%29/admin/configuracion/page.tsx) | Identificar ajustes modificables y restricciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -153,3 +153,7 @@ Los catálogos sintéticos simulan datos publicados para probar la presentación
 ### Perfil de vendedor y administración
 
 El perfil valida el tipo y tamaño del archivo antes de la subida y libera las URL de vista previa. Guarda únicamente campos con cambios, exige la versión de tienda revisada y permite comparar conflictos de dos editores sin reintentar automáticamente. Pruebas del panel en Windows con 38 casos en navegador y 95 unitarios, además de los 38 de herramientas. Se simuló el conflicto y la confirmación con respuestas locales. La selección de imagen y el cambio entre tiendas no escribieron en almacenamiento remoto.
+
+### Categorías
+
+Catálogo y símbolos compartidos entre el panel, Inicio y la app. Al editar se mantiene la dirección existente, se detectan duplicados y se evita guardar enlaces cambiados sin confirmación. Los estados de las categorías restringidas conservan la revisión obligatoria. Pruebas locales sin alterar el catálogo, con cuatro casos de categorías en los dos navegadores dentro de los 42 del panel, 26 de tienda y 18 de Expo web. Se verificó el acceso antes y después de cargar los datos de Inicio para evitar interrumpir una consulta al cambiar de página en la prueba.

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
-import { ArrowUp, ArrowUpRight, LayoutGrid, Shirt, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LayoutGrid, Cpu, PlugZap, Cable, BatteryCharging, Headphones, Sparkles, Heart, Sun, Brush, Toothbrush, Scissors, Package, Zap, Lamp, PawPrint, Watch, ShoppingBag, Shirt, House, Camera, Gift, Smartphone, Tag, MonitorSmartphone, type LucideIcon } from 'lucide-react';
+import { categorySymbol, type CategorySymbol } from '@kora/design-tokens';
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
@@ -16,10 +17,32 @@ import { Failure } from '@/components/states';
 import { readDiscovery } from '@/lib/discovery-server';
 import { DiscoveryFeed } from '@/components/discovery-feed';
 import { categoryNavigationMask } from '@/lib/category-navigation-art';
-const categoryIcons = new Map<string, LucideIcon>([
-  ['tecnologia', Laptop], ['audio', Headphones], ['belleza', Sparkles], ['odontologia', Cross],
-  ['hogar', House], ['mascotas', PawPrint], ['accesorios', Shirt],
-]);
+const symbols = {
+  'cpu': Cpu,
+  'plug-zap': PlugZap,
+  'cable': Cable,
+  'battery-charging': BatteryCharging,
+  'headphones': Headphones,
+  'sparkles': Sparkles,
+  'heart': Heart,
+  'sun': Sun,
+  'brush': Brush,
+  'toothbrush': Toothbrush,
+  'scissors': Scissors,
+  'package': Package,
+  'zap': Zap,
+  'lamp': Lamp,
+  'paw-print': PawPrint,
+  'watch': Watch,
+  'shopping-bag': ShoppingBag,
+  'shirt': Shirt,
+  'house': House,
+  'camera': Camera,
+  'gift': Gift,
+  'smartphone': Smartphone,
+  'tag': Tag,
+  'monitor-smartphone': MonitorSmartphone,
+} satisfies Record<CategorySymbol, LucideIcon>;
 
 const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
 
@@ -92,7 +115,7 @@ export default async function Home() {
           </div>
           <nav className="market-category-feature" aria-label="Categorías">
             {categories.map((c) => {
-              const CategoryIcon = categoryIcons.get(c.slug) ?? ShoppingBag;
+              const CategoryIcon = symbols[categorySymbol(c.icon, c.slug)];
               const product = categoryProducts.find((p) => p.image_path && p.category_id === c.id);
               const photoPath =
                 product?.image_path ?? (c.image_path && !c.image_path.startsWith('demo/') ? c.image_path : null);

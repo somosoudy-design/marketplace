@@ -188,3 +188,42 @@ const namedSwatches = new Map([
 export function optionSwatchFill(label: string, tone: keyof typeof swatchTones | null) {
   return tone ? swatchTones[tone] : namedSwatches.get(label.trim().normalize('NFC').toLowerCase()) ?? null;
 }
+
+/** The editor only offers symbols that both the storefront and native app can render. */
+export const categorySymbolLabels = {
+  'cpu': 'Tecnología',
+  'plug-zap': 'Cargador',
+  'cable': 'Cable',
+  'battery-charging': 'Batería',
+  'headphones': 'Audífonos',
+  'sparkles': 'Belleza',
+  'heart': 'Corazón',
+  'sun': 'Sol',
+  'brush': 'Brocha',
+  'toothbrush': 'Cepillo dental',
+  'scissors': 'Tijeras',
+  'package': 'Paquete',
+  'zap': 'Rayo',
+  'lamp': 'Lámpara',
+  'paw-print': 'Mascotas',
+  'watch': 'Reloj',
+  'shopping-bag': 'Compras',
+  'shirt': 'Ropa',
+  'house': 'Hogar',
+  'camera': 'Cámara',
+  'gift': 'Regalo',
+  'smartphone': 'Teléfono',
+  'tag': 'Etiqueta',
+  'monitor-smartphone': 'Dispositivos',
+} as const;
+export type CategorySymbol = keyof typeof categorySymbolLabels;
+export function knownCategorySymbol(value: string | null | undefined): value is CategorySymbol {
+  return !!value && Object.hasOwn(categorySymbolLabels, value);
+}
+const departmentSymbols = new Map<string, CategorySymbol>([
+  ['tecnologia', 'monitor-smartphone'], ['audio', 'headphones'], ['belleza', 'sparkles'],
+  ['odontologia', 'toothbrush'], ['hogar', 'house'], ['mascotas', 'paw-print'], ['accesorios', 'shirt'],
+]);
+export function categorySymbol(icon: string | null | undefined, slug: string): CategorySymbol {
+  return knownCategorySymbol(icon) ? icon : departmentSymbols.get(slug) ?? 'shopping-bag';
+}
