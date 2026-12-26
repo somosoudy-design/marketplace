@@ -31,9 +31,9 @@ export async function koraForActor(actorId: string) {
 }
 
 /** Table access with typed rows; errors become ApiError with Spanish copy. */
-export function db(table: string) {
+export function db(table: string, client: KoraClient = kora().client) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- table names are dynamic here; RLS and the generated types guard the shapes
-  return (kora().client.from as unknown as (t: string) => any)(table);
+  return (client.from as unknown as (t: string) => any)(table);
 }
 
 export function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {

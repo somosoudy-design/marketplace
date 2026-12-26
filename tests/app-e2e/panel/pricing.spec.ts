@@ -24,7 +24,8 @@ test('the admin takes the day\'s gap and a store prices a product from its cost'
     const reviewed = page.getByRole('switch', { name: 'Regla revisada y lista para usar' });
     if ((await reviewed.getAttribute('aria-checked')) !== 'true') await reviewed.click();
     await page.getByTestId('settings-save-pricing').click();
-    await expect(page.getByText('Regla de precios: cambios guardados')).toBeVisible();
+    await page.getByRole('dialog', { name: 'Confirmar parámetros' }).getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Regla de precios · Cambios guardados')).toBeVisible();
 
     // the store records the Amazon cost: 40 + 5 freight + 2 = 47; +30 % = 61,10; × 1,015 -> $62,99 BCV
     const store = await (await browser.newContext({ baseURL, viewport: { width: 1360, height: 900 }, locale: 'es-VE' })).newPage();

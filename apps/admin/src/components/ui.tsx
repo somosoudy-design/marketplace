@@ -26,7 +26,7 @@ export function Card({ id, children, className, title, actions, padded = true }:
     <section id={id} className={cx('min-w-0 rounded-[20px] border border-line bg-surface', className)}>
       {title || actions ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <h2 className="text-[15px] font-bold text-ink">{title}</h2>
+          {title ? <h2 className="text-[15px] font-bold text-ink">{title}</h2> : null}
           {actions}
         </div>
       ) : null}

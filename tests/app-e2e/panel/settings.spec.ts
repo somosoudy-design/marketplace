@@ -24,7 +24,8 @@ test('parameters are edited with forms that explain each value and refuse invali
     await expect(sellers.getByText('Si la tienda no responde en 3 días')).toBeVisible();
     await expect(sellers.getByText('1 cambio sin guardar')).toBeVisible();
     await page.getByTestId('settings-save-sellers').click();
-    await expect(page.getByText('Vendedores y reclamos: cambios guardados')).toBeVisible();
+    await page.getByRole('dialog', { name: 'Confirmar parámetros' }).getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Vendedores y reclamos · Cambios guardados')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('setting-claims')).toHaveValue('72');
 
@@ -64,7 +65,8 @@ test('the importer suggests a price only after the pricing rule is reviewed', as
     await expect(page.getByTestId('pricing-preview')).toContainText('$35,10 en divisas');
     await expect(page.getByTestId('pricing-preview')).toContainText('$35,99');
     await page.getByTestId('settings-save-pricing').click();
-    await expect(page.getByText('Regla de precios: cambios guardados')).toBeVisible();
+    await page.getByRole('dialog', { name: 'Confirmar parámetros' }).getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await expect(page.getByText('Regla de precios · Cambios guardados')).toBeVisible();
 
     await openDraft(2);
     await expect(page.getByTestId('import-suggestion')).toContainText('Escribe el costo');

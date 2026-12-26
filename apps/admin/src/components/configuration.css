@@ -1,0 +1,262 @@
+.config-block {
+  scroll-margin-top: 5rem;
+}
+.config-block > section > div:first-child:has(> h2) {
+  padding: 12px 16px;
+  gap: 8px;
+}
+.config-block > section > div:first-child:has(> h2) h2 {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.config-note {
+  border-top: 1px solid var(--border);
+  padding: 14px 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.config-summary {
+  display: grid;
+  gap: 0;
+  margin-top: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.config-summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  gap: 2px 14px;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.config-summary dt {
+  grid-row: 1/3;
+  color: var(--text-secondary);
+}
+.config-summary dd {
+  grid-column: 2;
+  font-weight: 650;
+  white-space: pre-line;
+}
+.config-summary .config-before {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.config-form,
+.method-form {
+  min-width: 0;
+}
+:is(.config-form, .method-form) :is(div, fieldset, label, select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.config-form label:has(input[type='checkbox']) {
+  cursor: pointer;
+}
+.config-form input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+}
+.config-form :is(input, textarea, select):focus {
+  scroll-margin: 24px;
+}
+.config-actions,
+.config-switch,
+.config-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.config-actions {
+  flex-direction: column;
+  gap: 3px;
+}
+.config-actions > button {
+  min-width: 100px;
+}
+.config-switch {
+  gap: 6px;
+  line-height: 1.2;
+  font-size: 13px;
+}
+.config-switch > span {
+  min-width: 50px;
+}
+.config-search {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.config-search label {
+  position: relative;
+  width: min(100%, 390px);
+}
+.config-search label svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.config-data .panel-table td :is(p, small) {
+  display: block;
+  line-height: 1.4;
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+.config-data .panel-table small {
+  font-size: 12px;
+}
+@container panel-data (min-width:760px) {
+  .config-data .panel-table {
+    table-layout: fixed;
+  }
+  .config-data .panel-table tr > :is(td, th) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    padding: 12px 7px;
+  }
+  .config-data .panel-table tr > :first-child {
+    width: 21%;
+    padding-left: 16px;
+  }
+  .config-data .panel-table tr > :last-child {
+    width: 136px;
+    padding-right: 13px;
+    text-align: center;
+  }
+  .config-data .panel-table tr:has(> :nth-child(7)) > :first-child {
+    width: 17%;
+  }
+  .config-data .panel-table td code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    max-width: 100%;
+  }
+}
+@container panel-data (max-width:759px) {
+  .config-data .panel-table tr > td[data-col='Acciones'] {
+    grid-column: 1/-1;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .config-data .panel-table tr > td[data-col='Acciones'] > .panel-col-label {
+    display: none;
+  }
+  .config-data .config-actions {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .config-data .config-actions > button:only-child {
+    width: 100%;
+  }
+}
+.method-info {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 18px;
+}
+.method-info > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.method-info dt {
+  color: var(--text-secondary);
+}
+.method-info dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.method-instruction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  gap: 9px;
+  align-items: end;
+}
+.method-instruction label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.method-instruction input {
+  color: var(--text);
+}
+.method-instruction [aria-label^='Quitar'] {
+  color: var(--danger);
+}
+@media (max-width: 650px) {
+  .config-tabs .panel-tabs:has(> button:nth-child(6):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .config-tabs .panel-tabs button {
+    border-radius: 13px;
+    min-height: 48px;
+    padding-inline: 6px;
+  }
+  .method-instruction {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    border: 1px solid var(--border);
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+  }
+  .method-instruction label:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .method-instruction button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 430px) {
+  .config-block > section > div:first-child:has(> h2:has(+ button)) {
+    padding: 12px;
+  }
+  .config-block > section > div:first-child:has(> h2) button {
+    flex: 1 1 120px;
+    padding-inline: 10px;
+  }
+  .config-summary > div {
+    display: block;
+  }
+  .config-summary dd {
+    margin-top: 3px;
+  }
+  .config-summary dt {
+    font-size: 13px;
+  }
+}
+
+.config-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+.config-jump select {
+  max-width: min(100%, 330px);
+}
+.settings-destination {
+  scroll-margin-top: 80px;
+  outline: none;
+  min-width: 0;
+}
+.settings-destination:focus-visible > section {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
