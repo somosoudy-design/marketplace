@@ -12,3 +12,4 @@ export * from './google-web-ports';
 export * from './ugc';
 export * from './ugc-state';
 export * from './claim-ugc';
+export * from './buyer-claims';

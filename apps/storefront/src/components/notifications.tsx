@@ -6,6 +6,8 @@ import { Bell, Check, ChevronLeft, ChevronRight, Package, CreditCard, Truck, Sto
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Notification } from '@kora/api';
 import { browser } from '@/lib/browser';
+import { captureBuyerApi } from '@/lib/actor-api';
+import { caseFromNotification, type BuyerSession } from '@kora/api';
 import { productSharePath } from '@/lib/product-link';
 import { useAccount } from '@/lib/providers';
 import { QueryError } from './buyer';
@@ -63,18 +65,23 @@ const date = (value: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
-async function destination(n: Notification): Promise<string | null> {
+async function destination(n: Notification, session?: BuyerSession, buyerId?: string): Promise<string | null> {
   const d = (n.data ?? {}) as Record<string, unknown>;
   if (uuid(d.question_id) && uuid(d.product_id)) {
-    const product = await browser().api.catalog.product(d.product_id);
+    const product = await (session?.api ?? browser().api).catalog.product(d.product_id);
     if (product?.slug) return productSharePath(product.slug, undefined, d.product_id) + '?section=preguntas';
     throw new Error('Este producto ya no está disponible.');
   }
   // Store notices must never open another buyer's order in the buyer surface.
   if (d.audience === 'store') return null;
+  if (n.kind === 'claim_update' && uuid(d.claim_id)) {
+    if (!session || !buyerId) throw new Error('Comprueba tu cuenta antes de abrir el reclamo.');
+    const claim = await caseFromNotification(session, buyerId, d.claim_id);
+    return '/pedidos/' + claim.order_id + '#reclamo-' + claim.id;
+  }
   if (uuid(d.order_id)) return `/pedidos/${d.order_id}`;
   if (uuid(d.product_id)) {
-    const product = await browser().api.catalog.product(d.product_id);
+    const product = await (session?.api ?? browser().api).catalog.product(d.product_id);
     if (product?.slug) return productSharePath(product.slug, undefined, d.product_id);
     throw new Error('Este producto ya no está disponible.');
   }
@@ -106,13 +113,19 @@ export function Notifications({ buyerId }: { buyerId: string }) {
     [q.data],
   );
   const ids = notices.filter((n) => !n.read_at).map((n) => n.id);
-  const visible = onlyUnread ? notices.filter(n => !n.read_at) : notices;
+  const visible = onlyUnread ? notices.filter((n) => !n.read_at) : notices;
   const paused = q.fetchStatus === 'paused';
   const mark = useMutation({
+    networkMode: 'always',
+    retry: false,
     mutationFn: async ({ ids, open }: { ids: string[]; open?: Notification }) => {
       // Resolve the public product first: a broken link must keep its notice unread.
-      const href = open ? await destination(open) : null;
-      if (ids.length) await browser().api.account.markNotificationsRead(ids);
+      const bound = await captureBuyerApi(buyerId);
+      const href = open ? await destination(open, bound, buyerId) : null;
+      await bound.assertCurrent();
+      if (!alive.current) return null;
+      if (ids.length) await bound.api.account.markNotificationsRead(ids);
+      await bound.assertCurrent();
       return href;
     },
     onSuccess: async (href, variables) => {
@@ -128,8 +141,14 @@ export function Notifications({ buyerId }: { buyerId: string }) {
   return (
     <div className="wrap commerce-page notifications-page">
       <nav className="inbox-nav" aria-label="Accesos de cuenta">
-        <Link href="/cuenta" prefetch={false}><ChevronLeft size={17} aria-hidden="true" />Mi cuenta</Link>
-        <Link href="/pedidos" prefetch={false}><Package size={17} aria-hidden="true" />Mis pedidos</Link>
+        <Link href="/cuenta" prefetch={false}>
+          <ChevronLeft size={17} aria-hidden="true" />
+          Mi cuenta
+        </Link>
+        <Link href="/pedidos" prefetch={false}>
+          <Package size={17} aria-hidden="true" />
+          Mis pedidos
+        </Link>
       </nav>
       <div className="section-heading">
         <div>
@@ -149,16 +168,21 @@ export function Notifications({ buyerId }: { buyerId: string }) {
             q.refetch();
             unread.refetch();
           }}
-          disabled={q.isFetching || paused} aria-busy={q.isFetching}
+          disabled={q.isFetching || paused}
+          aria-busy={q.isFetching}
           aria-label="Actualizar notificaciones"
         >
           <RefreshCw size={17} aria-hidden="true" />
           <span>Actualizar</span>
         </button>
       </div>
-      {(paused || mark.isPaused) && <p className="notice" role="status">
-        {mark.isPaused ? 'Sin conexión. Tu acción está pendiente.' : 'Sin conexión. Actualizaremos tus avisos al reconectar.'}
-      </p>}
+      {(paused || mark.isPaused) && (
+        <p className="notice" role="status">
+          {mark.isPaused
+            ? 'Sin conexión. Revisa tus avisos al volver a conectarte.'
+            : 'Sin conexión. Actualizaremos tus avisos al reconectar.'}
+        </p>
+      )}
       {q.isPending && !paused && <p role="status">Cargando notificaciones…</p>}
       {q.isError && (
         <QueryError error={q.error} retry={() => (q.isFetchNextPageError ? q.fetchNextPage() : q.refetch())} />
@@ -170,8 +194,12 @@ export function Notifications({ buyerId }: { buyerId: string }) {
       {notices.length > 0 && (
         <div className="inbox-tools">
           <div className="inbox-view" role="group" aria-label="Mostrar notificaciones">
-            <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Todas</button>
-            <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Sin leer ({ids.length})</button>
+            <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
+              Todas
+            </button>
+            <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
+              Sin leer ({ids.length})
+            </button>
           </div>
           <button
             className="text-link"
@@ -195,7 +223,9 @@ export function Notifications({ buyerId }: { buyerId: string }) {
       )}
       {onlyUnread && !!notices.length && !visible.length && !paused && !q.isError && (
         <p className="inbox-clear" role="status">
-          {q.hasNextPage ? 'No hay avisos sin leer en esta página. Puedes cargar más abajo.' : 'Ya leíste todos tus avisos.'}
+          {q.hasNextPage
+            ? 'No hay avisos sin leer en esta página. Puedes cargar más abajo.'
+            : 'Ya leíste todos tus avisos.'}
         </p>
       )}
       <div className="inbox-list" aria-busy={mark.isPending}>
@@ -203,7 +233,8 @@ export function Notifications({ buyerId }: { buyerId: string }) {
           const d = (n.data ?? {}) as Record<string, unknown>;
           const store = d.audience === 'store';
           const question = uuid(d.question_id) && uuid(d.product_id);
-          const actionable = question || (!store && (uuid(d.order_id) || uuid(d.product_id)));
+          const claimLink = !store && n.kind === 'claim_update' && uuid(d.claim_id);
+          const actionable = question || claimLink || (!store && (uuid(d.order_id) || uuid(d.product_id)));
           return (
             <article
               className={`inbox-row ${!n.read_at ? 'inbox-unread' : ''}`}
@@ -234,7 +265,15 @@ export function Notifications({ buyerId }: { buyerId: string }) {
                     disabled={mark.isPending || paused}
                     onClick={() => mark.mutate({ ids: n.read_at ? [] : [n.id], open: n })}
                   >
-                    {mark.isPending && mark.variables.open?.id === n.id ? 'Abriendo…' : question ? 'Ver preguntas' : uuid(d.order_id) ? 'Ver pedido' : 'Ver producto'}
+                    {mark.isPending && mark.variables.open?.id === n.id
+                      ? 'Abriendo…'
+                      : question
+                        ? 'Ver preguntas'
+                        : claimLink
+                          ? 'Ver reclamo'
+                          : uuid(d.order_id)
+                            ? 'Ver pedido'
+                            : 'Ver producto'}
                     <ChevronRight size={16} />
                   </button>
                 ) : (

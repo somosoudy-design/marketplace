@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Atender problemas de una entrega desde la compra y los avisos
+
+La tienda abre el historial desde la entrega o un aviso de la cuenta, distingue destinatarios y contrasta el resultado de envíos inciertos. Las funciones compartidas comprueban el comprador, estado, vigencia, consentimiento y mensajes. Pasaron 84 recorridos en Chromium y WebKit, 300 pruebas de tienda, 159 de API, tipos, lint y compilación. Se estabilizó el momento de medición del panel y sus ocho recorridos generales pasaron. Solo pruebas locales, sin pedidos ni mensajes reales. Siguiente paso, unificar la experiencia de posventa de la app.
+
 ## 26 diciembre 2026 · Distinguir opiniones y respuestas y verificar el contenido antes de moderar
 
 El resumen de la tienda deja visible la primera acción a 320 px. Se muestran el producto y el alcance del motivo y se protege el texto al salir. Las acciones contrastan la versión visible de la reseña, su respuesta y su denuncia. Se conserva la audiencia de los mensajes de reclamo. En Windows pasaron 216 recorridos de panel en Chromium y WebKit, 198 pruebas de panel y 38 de herramientas, tipos, lint y exportación. Solo cuentas y datos ficticios. Siguiente paso, acceso del comprador a la conversación desde Mis pedidos y los avisos.

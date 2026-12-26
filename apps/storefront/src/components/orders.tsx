@@ -23,6 +23,7 @@ import { QueryError } from './buyer';
 import { Empty } from './states';
 import { ReviewLine } from './review-line';
 import { PurchaseHelp } from './offer';
+import { BuyerCaseAccess } from './buyer-claim';
 export const ownOrderKey = (buyerId: string, id: string) => ['order', buyerId, id] as const;
 export function useOwnOrder(buyerId: string, id: string) {
   return useQuery({
@@ -272,6 +273,14 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
                     ))}
                 </ol>
               )}
+              <BuyerCaseAccess
+                key={buyerId + f.id}
+                buyerId={buyerId}
+                orderId={id}
+                orderStatus={o.status}
+                deliveryId={f.id}
+                deliveryStatus={f.status}
+              />
             </section>
           ))}
           <section className="payment-schedule">

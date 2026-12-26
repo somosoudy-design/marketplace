@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { addresses, version } from './address-fixture';
+import { buyerSupport, claimKey } from './buyer-claim-fixture';
 
 const shop = 'http://127.0.0.1:3226';
 const api = 'http://127.0.0.1:54832';
@@ -772,3 +773,151 @@ test('dirección nueva, conservar los campos al tocar otra sección por error', 
   await page.getByRole('button', { name: 'Descartar', exact: true }).click();
   await expect(page).toHaveURL(shop + '/cuenta');
 });
+
+for (const width of [320, 1280]) {
+  test('posventa · nueva consulta, consentimiento y protección del texto a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 760 });
+    const { state, calls, order, delivery } = await buyerSupport(page);
+    state.accepted = false;
+    await signIn(page);
+    await page.goto('/pedidos/' + order);
+    await page.getByRole('button', { name: 'Reportar un problema' }).click();
+    const panel = page.getByRole('dialog');
+    const radio = panel.getByRole('radio', { name: 'Llegó dañado' });
+    await expect(radio).not.toBeChecked();
+    await radio.check();
+    const send = panel.getByRole('button', { name: 'Enviar reclamo' });
+    const box = panel.getByRole('textbox', { name: 'Describe el problema' });
+    await box.fill('Falta');
+    await expect(send).toBeDisabled();
+    const detail = 'El artículo llegó con una pieza rota.';
+    await box.fill(detail);
+    await expect(send).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await panel.getByRole('button', { name: 'Seguir aquí' }).click();
+    await expect(box).toHaveValue(detail);
+    await panel.getByRole('checkbox', { name: /He leído y acepto/ }).check();
+    await expect(send).toBeEnabled();
+    await fits(page);
+    await send.click();
+    await expect(
+      panel.getByRole('region', { name: 'Historial del reclamo' }).getByText(detail, { exact: true }),
+    ).toBeVisible();
+    expect(calls.map((e) => e.method)).toEqual(['ugc_accept_policy', 'open_claim']);
+    expect(calls[1]?.payload).toMatchObject({ p_reason: 'damaged', p_description: detail, p_fulfillment_id: delivery });
+    await panel.getByRole('button', { name: 'Cerrar ayuda' }).click();
+    await expect(page.getByRole('button', { name: /Reclamo R-2026/ })).toBeVisible();
+  });
+  test('posventa · historial, intervención y bloqueo de mensajes directos a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 760 });
+    const { state, calls, order, claim } = await buyerSupport(page, true);
+    state.history = true;
+    await signIn(page);
+    await page.goto('/pedidos/' + order + '#reclamo-' + claim);
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByText('Ya revisamos el empaque.')).toBeVisible();
+    await expect(panel.getByText('Mensaje retirado por moderación')).toBeVisible();
+    await expect(panel.getByText(/Texto retirado|Privado del vendedor/)).toHaveCount(0);
+    await panel.getByRole('combobox').selectOption(claimKey(829));
+    await expect(panel.getByText('La primera consulta quedó resuelta.', { exact: false })).toBeVisible();
+    await expect(panel.getByRole('textbox')).toHaveCount(0);
+    await panel.getByRole('combobox').selectOption(claim);
+    await panel.getByRole('button', { name: 'Pedir que MAYAMI intervenga' }).click();
+    await expect(panel.getByText(/El equipo de MAYAMI revisará/)).toBeVisible();
+    expect(calls).toHaveLength(0);
+    await panel.getByRole('button', { name: 'Pedir intervención' }).click();
+    await expect(panel.getByText(/está revisando tu caso/)).toBeVisible();
+    await panel.getByText('Opciones de contacto', { exact: true }).click();
+    await panel.getByRole('button', { name: 'Bloquear contacto' }).click();
+    await panel.getByRole('button', { name: 'Bloquear', exact: true }).click();
+    await expect(panel.getByText(/Solo MAYAMI recibirá/)).toBeVisible();
+    await panel.getByRole('textbox', { name: 'Mensaje para MAYAMI' }).fill('Mensaje de prueba para soporte');
+    await panel.getByRole('button', { name: 'Enviar mensaje' }).click();
+    await expect(
+      panel
+        .getByRole('region', { name: 'Historial del reclamo' })
+        .getByText('Mensaje de prueba para soporte', { exact: true }),
+    ).toBeVisible();
+    expect(calls.map((e) => e.method)).toEqual(['escalate_claim', 'claim_ugc_set_block', 'post_claim_message']);
+    expect(calls.at(-1)?.payload).toMatchObject({ p_claim_id: claim, p_body: 'Mensaje de prueba para soporte' });
+    await fits(page);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(page).toHaveURL(shop + '/pedidos/' + order);
+  });
+}
+for (const existing of [false, true])
+  test(
+    'posventa · pérdida de respuesta al ' + (existing ? 'responder' : 'abrir') + ' sin duplicar',
+    async ({ page }) => {
+      const { state, calls, order, claim } = await buyerSupport(page, existing);
+      state.fail = existing ? 'post_claim_message' : 'open_claim';
+      await signIn(page);
+      await page.goto('/pedidos/' + order + (existing ? '#reclamo-' + claim : ''));
+      const panel = page.getByRole('dialog');
+      if (!existing) {
+        await page.getByRole('button', { name: 'Reportar un problema' }).click();
+        await panel.getByRole('radio', { name: 'Producto equivocado' }).check();
+      }
+      const text = 'Recibí un producto diferente al solicitado.';
+      await panel.getByRole('textbox').fill(text);
+      await panel.getByRole('button', { name: /^Enviar / }).click();
+      await expect(panel.getByRole('alert')).toContainText('No se pudo confirmar');
+      await expect(panel.getByRole('button', { name: /^Enviar / })).toBeDisabled();
+      await expect(panel.getByRole('textbox')).toHaveValue(text);
+      await panel.getByRole('button', { name: 'Revisar estado' }).click();
+      await expect(panel.getByText(/Tu mensaje ya figura/)).toBeVisible();
+      await expect(panel.getByText(text, { exact: true })).toHaveCount(1);
+      await expect(panel.getByRole('textbox')).toHaveValue('');
+      expect(calls).toHaveLength(1);
+    },
+  );
+test('posventa · al cambiar el destinatario conserva el borrador y exige revisar', async ({ page }) => {
+  const { state, calls, order, claim } = await buyerSupport(page, true);
+  await signIn(page);
+  await page.goto('/pedidos/' + order + '#reclamo-' + claim);
+  const panel = page.getByRole('dialog');
+  const text = 'Esta parte va dirigida a la tienda.';
+  await panel.getByRole('textbox', { name: 'Tu mensaje' }).fill(text);
+  state.blocked = true;
+  await panel.getByRole('button', { name: 'Enviar mensaje' }).click();
+  await expect(panel.getByRole('alert')).toContainText('Hay cambios');
+  await panel.getByRole('button', { name: 'Revisar estado' }).click();
+  await expect(panel.getByRole('textbox', { name: 'Mensaje para MAYAMI' })).toHaveValue(text);
+  expect(calls).toHaveLength(0);
+});
+for (const foreign of [false, true])
+  test('posventa · notificación con solo número interno ' + (foreign ? 'ajeno' : 'propio'), async ({ page }) => {
+    const { state, calls, order, claim } = await buyerSupport(page, true);
+    state.foreign = foreign;
+    await page.route(api + '/rest/v1/notifications?**', (r) =>
+      r.request().method() === 'HEAD'
+        ? r.fulfill({ headers: { 'Content-Range': '0-0/1', 'Access-Control-Expose-Headers': 'Content-Range' } })
+        : r.fulfill({
+            json: [
+              {
+                id: claimKey(997),
+                user_id: claimKey(990),
+                kind: 'claim_update',
+                title: 'Reclamo de prueba',
+                body: 'Hay una respuesta.',
+                data: { claim_id: claim },
+                created_at: '2026-12-20T10:00:00Z',
+                read_at: null,
+              },
+            ],
+          }),
+    );
+    await signIn(page);
+    await page.goto('/notificaciones');
+    await page.getByRole('button', { name: 'Ver reclamo' }).click();
+    if (foreign) {
+      await expect(page.getByText(/No encontramos esta entrega/)).toBeVisible();
+      await expect(page).toHaveURL(shop + '/notificaciones');
+      expect(calls).toHaveLength(0);
+    } else {
+      await expect(page.getByRole('dialog').getByText('Ya revisamos el empaque.')).toBeVisible();
+      await expect(page).toHaveURL(shop + '/pedidos/' + order + '#reclamo-' + claim);
+      expect(calls.map((e) => e.method)).toEqual(['mark_notifications_read']);
+    }
+  });

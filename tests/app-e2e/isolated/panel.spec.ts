@@ -176,6 +176,9 @@ for (const [section, paths] of [
                 ? '?id=' + id
                 : '';
           await page.goto(path + query);
+          // A static shell can be network-idle while the signed-in route still resolves its role.
+          await expect(page.locator('main h1'), path).toBeVisible();
+          await expect(page.locator('main [aria-busy="true"]'), path).toHaveCount(0);
           await page.waitForLoadState('networkidle');
           const state = await page.evaluate(() => ({
             w: document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -336,6 +336,8 @@ const order = {
       id: id(782),
       seq: 1,
       status: 'pending',
+      store_id: vendor.id,
+      stores: { name: vendor.name },
       flow: 'local_stock',
       store_name: vendor.name,
       shipping_method_name: shipping[0].name,
@@ -395,7 +397,63 @@ function cart(p) {
     line_count: 1,
   };
 }
+// Orders with a completed delivery for the private support flow. These do not
+// alter the order used by the cart, payments or the normal history fixture.
+const supportOrder = (n, f) => ({
+  ...order,
+  id: id(n),
+  number: 'PR-' + n,
+  status: 'completed',
+  payment_status: 'paid',
+  paid_usd: 33.9,
+  payment_obligations: [{ ...order.payment_obligations[0], status: 'paid', paid_usd: 33.9 }],
+  order_items: [{ ...sampleLine, order_id: id(n), fulfillment_id: id(f), store_id: vendor.id }],
+  fulfillments: [
+    {
+      ...order.fulfillments[0],
+      order_id: id(n),
+      id: id(f),
+      store_id: vendor.id,
+      stores: { name: vendor.name },
+      status: 'delivered',
+    },
+  ],
+});
+const supportOrders = [supportOrder(802, 786), supportOrder(803, 787)];
+const exampleCase = {
+  id: id(830),
+  number: 'R-2026',
+  order_id: id(803),
+  buyer_id: user.id,
+  fulfillment_id: id(787),
+  store_id: vendor.id,
+  status: 'seller_responded',
+  reason: 'missing_parts',
+  resolution: null,
+  created_at: now,
+  updated_at: now,
+};
+const exampleChat = [
+  { id: 1, author_role: 'buyer', body: 'Al pedido le falta el cable para cargar los audífonos.' },
+  { id: 2, author_role: 'seller', body: 'Estamos revisando el empaque con el equipo de despacho.' },
+].map((msg) => ({
+  ...msg,
+  claim_id: exampleCase.id,
+  created_at: now,
+  hidden: false,
+  content_version: 1,
+  audience: 'participants',
+}));
 const privateData = {
+  ugc_status: () => ({
+    enabled: true,
+    accepted: true,
+    version: 'local',
+    blocks: [],
+    policy: { title: 'Normas de la comunidad', paragraphs: ['Usa un lenguaje respetuoso y protege tus datos.'] },
+  }),
+  claim_ugc_status: () => ({ actor_role: 'buyer', enabled: true, blocked: false, own_block: false }),
+
   cart_summary_reviewed: cart,
   cart_summary: cart,
   checkout_preview_reviewed: cart,
@@ -432,7 +490,8 @@ const account = {
   store_follows: [],
   stock_alerts: [],
   reviews: [],
-  claims: [],
+  claims: [exampleCase],
+  claim_messages: exampleChat,
   account_deletion_requests: [],
 };
 
@@ -590,8 +649,12 @@ export function storefrontFixture() {
                 : null;
         if (rows) {
           let out = rows;
+          if (signedIn && key === 'orders' && (url.searchParams.has('fulfillments.id') || url.searchParams.has('id')))
+            out = [order, ...supportOrders];
           for (const [key, filter] of url.searchParams) {
-            if (filter.startsWith('eq.')) out = out.filter((row) => String(row[key]) === filter.slice(3));
+            if (key === 'fulfillments.id' && filter.startsWith('eq.'))
+              out = out.filter((row) => row.fulfillments.some((f) => f.id === filter.slice(3)));
+            else if (filter.startsWith('eq.')) out = out.filter((row) => String(row[key]) === filter.slice(3));
             if (filter.startsWith('in.('))
               out = out.filter((row) => filter.slice(4, -1).split(',').includes(String(row[key])));
           }

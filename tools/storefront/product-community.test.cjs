@@ -155,7 +155,7 @@ test('questions: guest return URL keeps variant and section without a rejected h
 
 function destinationFixture(product = { slug: 'prueba /?á#' }) {
   const calls = [];
-  const ports = { '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'), './inbox.css': {}, react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
+  const ports = { '@kora/api':{caseFromNotification:async(session,buyer,id)=>session.resolve(buyer,id)},'@/lib/actor-api':{}, '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'), './inbox.css': {}, react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
   return { calls, destination: load('notifications', ports, '\nexport { destination as testDestination };').testDestination };
 }
 
@@ -187,4 +187,15 @@ test('notifications: malformed ids never become deep links or trigger a product 
   const f = destinationFixture();
   assert.equal(await f.destination({ data: { audience: 'store', question_id: 'bad', product_id: productId } }), null);
   assert.equal(await f.destination({ data: { question_id: questionId, product_id: '../../account', order_id: 'bad' } }), null); assert.equal(f.calls.length, 0);
+});
+
+test('claims open only from a resolved buyer notification, never a seller notice or a foreign link', async () => {
+  const { destination } = destinationFixture();
+  const n = { kind: 'claim_update',data:{claim_id:questionId,order_id:productId} };
+  let reads = 0;
+  const session = { resolve:async(actor,claim) => { reads++;assert.equal(actor,'buyer');assert.equal(claim,questionId);return {id:claim,order_id:orderId}; } };
+  assert.equal(await destination(n,session,'buyer'),'/pedidos/'+orderId+'#reclamo-'+questionId);
+  assert.equal(await destination({...n,data:{...n.data,audience:'store'}},session,'buyer'),null);
+  assert.equal(reads,1);
+  await assert.rejects(destination(n,{resolve:async()=>{throw Error('cuenta incorrecta')}},'different'),/cuenta incorrecta/);
 });
