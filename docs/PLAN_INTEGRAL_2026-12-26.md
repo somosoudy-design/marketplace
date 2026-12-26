@@ -98,7 +98,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Nueva dirección seleccionada al volver, edición y nueva elección de envío con datos simulados. |
-| [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Formulario de reclamo, envío desactivado en vacío |
+| [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Entrega propia, motivo explícito, destinatario, plazo, intervención y conservación del texto. Sesiones con entrega en espera, entregada, caso previo y conversación activa. |
 | [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
 | [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
@@ -108,8 +108,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Edición y alta locales sin guardar |
 | [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Etiquetas de envío alternativas. Abono confirmado distinto del importe reportado. Un descuento por devolución. |
+| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Aviso de reclamo con y sin entrega, filtrado por cuenta, lectura progresiva de 55 avisos, filtro de pendientes sin autolectura y recuperación del historial. |
+| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Etiquetas de envío alternativas. Abono confirmado distinto del importe reportado. Un descuento por devolución. Reclamo vinculado al envío y al comprador. |
 | [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Lista del comprador con búsqueda, cantidades y pago en revisión, 320 y 390 px. |
 | [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Saldo por cobrar y pago sin métodos. Los pedidos cancelados no se pueden volver a pagar desde un enlace antiguo. |
@@ -244,3 +244,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Los avisos que solo traen un identificador de reclamo se contrastan con la cuenta, pedido y entrega. El historial conserva los mensajes dirigidos a la persona compradora y excluye los destinados solo al equipo de la tienda.
 - Si se corta la respuesta, el texto sigue disponible. Revisar estado consulta de nuevo sin repetir la acción y distingue un mensaje nuevo de otro anterior idéntico. Se cubrieron el cambio de destinatario, las conversaciones anteriores, el bloqueo y la intervención.
 - La revisión general del panel espera a que cada página muestre su encabezado y termine de cargar el contenido antes de medirla. Se repitieron los ocho recorridos del panel en móvil y escritorio.
+
+### Reclamos y avisos en la app
+
+- El acceso desde un pedido, un aviso o el enlace de una notificación comprueba la cuenta y la entrega. Las entregas pendientes no abren el formulario. Se eligió mantener el motivo vacío al inicio y pedir confirmación al abandonar el texto.
+- La lectura automática sigue limitada a avisos visibles en Todos. En Sin leer el contenido se mantiene hasta abrirlo o marcarlo. La prueba con 55 avisos dejó cinco pendientes al marcar los primeros 50. Un aviso de reclamo sin acceso no abrió datos ni se marcó al pulsarlo.
+- Se probaron el estado sin sesión, el permiso de envío, la confirmación perdida, el historial y la intervención en Expo web. Se exportaron los dos paquetes nativos de prueba. Esto no verifica notificaciones reales en un teléfono.

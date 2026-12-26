@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Unificar los reclamos y los avisos del comprador en la app
+
+La app muestra el pedido, entrega y destinatario, separa problemas de bloqueos, mantiene el borrador si falla el envío y protege el regreso. La bandeja filtra pendientes y abre avisos con solo el número interno del reclamo en la cuenta correcta. Pasaron 56 recorridos aislados de Expo web, lint y tipos. Se exportaron los paquetes de prueba para Android e iOS sin instalación ni publicación. Siguiente paso, calificar artículos desde pedidos y fichas con las normas vigentes.
+
 ## 26 diciembre 2026 · Atender problemas de una entrega desde la compra y los avisos
 
 La tienda abre el historial desde la entrega o un aviso de la cuenta, distingue destinatarios y contrasta el resultado de envíos inciertos. Las funciones compartidas comprueban el comprador, estado, vigencia, consentimiento y mensajes. Pasaron 84 recorridos en Chromium y WebKit, 300 pruebas de tienda, 159 de API, tipos, lint y compilación. Se estabilizó el momento de medición del panel y sus ocho recorridos generales pasaron. Solo pruebas locales, sin pedidos ni mensajes reales. Siguiente paso, unificar la experiencia de posventa de la app.

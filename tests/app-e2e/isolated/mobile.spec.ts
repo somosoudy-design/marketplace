@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addresses, version } from './address-fixture';
+import { buyerSupport } from './buyer-claim-fixture';
+import { noticeTarget } from '../../../apps/mobile/src/lib/notice-target';
 import { optionPreviousPrice } from '../../../apps/mobile/src/lib/option-price';
 import { redirectSystemPath } from '../../../apps/mobile/src/app/+native-intent';
 
@@ -124,7 +126,7 @@ test('Compra, pago sin método, pedidos, entrega sin etiquetas y reclamo sin env
   await expect(page.getByTestId('fulfillment-status-0')).toHaveText('Entrega por coordinar');
   await visit(page, [
     ['/pay/' + uuid(801), /No hay métodos disponibles/],
-    ['/claim/' + uuid(782), 'claim-form'],
+    ['/claim/' + uuid(786), 'claim-form'],
   ]);
   await expect(page.getByTestId('claim-submit')).toBeDisabled();
 });
@@ -448,4 +450,199 @@ test('direcciones de la app, enlace ajeno o borrado nunca abre un formulario nue
   await expect(page.getByText('Dirección no disponible', { exact: true })).toBeVisible();
   await expect(page.getByTestId('addr-save')).toHaveCount(0);
   await expect(page.getByTestId('addr-delete')).toHaveCount(0);
+});
+
+test('posventa · motivo explícito y normas desde la entrega', async ({ page }) => {
+  const { state, calls, order, delivery } = await buyerSupport(page);
+  state.accepted = false;
+  await signIn(page);
+  await visit(page, [['/orders/' + order, 'claim-open-' + delivery]]);
+  await page.getByTestId('claim-open-' + delivery).click();
+  await expect(page.getByTestId('claim-form')).toBeVisible();
+  await expect(page.getByTestId('claim-reason-not_received')).toHaveAttribute('aria-checked', 'false');
+  await page.getByTestId('claim-description').fill('Falta un cable de los dos que incluye.');
+  await page.getByTestId('claim-reason-missing_parts').click();
+  const send = page.getByTestId('claim-submit');
+  await expect(send).toBeDisabled();
+  await page.getByTestId('community-agree').click();
+  await expect(send).toBeEnabled();
+  await checkPage(page);
+  await send.click();
+  await expect(page.getByTestId('claim-thread')).toBeVisible();
+  await expect(page.getByTestId('claim-status')).toHaveText('Esperando a la tienda');
+  await expect(page.getByTestId('claim-msg-11')).toContainText('Falta un cable');
+  expect(calls.map((c) => c.method)).toEqual(['ugc_accept_policy', 'open_claim']);
+  expect(calls[1]?.payload).toMatchObject({ p_fulfillment_id: delivery, p_reason: 'missing_parts' });
+  await checkPage(page);
+});
+test('posventa · sin acceso y entrega pendiente no se puede presentar un reclamo', async ({ page }) => {
+  const { calls, delivery } = await buyerSupport(page);
+  await visit(page, [['/claim/' + delivery, /Inicia sesión para ver tus reclamos/]]);
+  await signIn(page);
+  await visit(page, [['/claim/' + uuid(782), 'claim-unavailable']]);
+  await expect(page.getByTestId('claim-submit')).toHaveCount(0);
+  expect(calls).toHaveLength(0);
+});
+test('posventa · conversación, audiencia e intervención', async ({ page }) => {
+  const { calls, state, delivery } = await buyerSupport(page, true);
+  state.history = true;
+  await signIn(page);
+  await visit(page, [['/claim/' + delivery, 'claim-thread']]);
+  await expect(page.getByText(/Ya revisamos el empaque/)).toBeVisible();
+  await expect(page.getByText(/Texto retirado|Privado del vendedor/)).toHaveCount(0);
+  await expect(page.getByText('Mensaje retirado por moderación')).toBeVisible();
+  await page.getByText('Cambiar de conversación').click();
+  await page.getByText('R-2025', { exact: true }).click();
+  await expect(page.getByText('La primera consulta quedó resuelta.')).toBeVisible();
+  await expect(page.getByTestId('claim-send')).toHaveCount(0);
+  await page.getByText('Ver reclamo más reciente').click();
+  await page.getByTestId('claim-escalate').click();
+  await expect(page.getByTestId('claim-escalate-confirm')).toBeVisible();
+  expect(calls).toHaveLength(0);
+  await page.getByTestId('claim-escalate-confirm').click();
+  await expect(page.getByTestId('claim-status')).toContainText('En revisión');
+  await page.getByTestId('claim-options').click();
+  await page.getByTestId('claim-block').click();
+  await page.getByTestId('claim-contact-confirm').click();
+  await expect(page.getByText(/Solo MAYAMI recibirá/)).toBeVisible();
+  await page.getByTestId('claim-message').fill('Este detalle va al equipo de MAYAMI.');
+  await page.getByTestId('claim-send').click();
+  await expect(page.getByText('Solo tú y MAYAMI')).toBeVisible();
+  expect(calls.map((c) => c.method)).toEqual(['escalate_claim', 'claim_ugc_set_block', 'post_claim_message']);
+  await checkPage(page);
+});
+for (const existing of [false, true])
+  test('posventa · sin reenvíos al perder confirmación de ' + (existing ? 'mensaje' : 'reclamo'), async ({ page }) => {
+    const { state, calls, delivery } = await buyerSupport(page, existing);
+    state.fail = existing ? 'post_claim_message' : 'open_claim';
+    await signIn(page);
+    await visit(page, [['/claim/' + delivery, existing ? 'claim-thread' : 'claim-form']]);
+    if (!existing) await page.getByTestId('claim-reason-wrong_item').click();
+    const draft = page.getByTestId(existing ? 'claim-message' : 'claim-description');
+    const summary = 'El color que llegó no es el que pedí.';
+    await draft.fill(summary);
+    const send = page.getByTestId(existing ? 'claim-send' : 'claim-submit');
+    await send.click();
+    await expect(page.getByTestId('claim-recover')).toBeVisible();
+    await expect(draft).toHaveValue(summary);
+    await expect(send).toBeDisabled();
+    await page.getByTestId('claim-recover').click();
+    await expect(page.getByText(/Tu mensaje ya figura/)).toBeVisible();
+    await expect(page.getByTestId('claim-message')).toHaveValue('');
+    expect(calls).toHaveLength(1);
+    await checkPage(page);
+  });
+for (const foreign of [true, false])
+  test('posventa · aviso vinculado al reclamo ' + (foreign ? 'ajeno' : 'propio'), async ({ page }) => {
+    const { state, claim, delivery, calls } = await buyerSupport(page, true);
+    state.foreign = foreign;
+    const notice = {
+      id: uuid(997),
+      user_id: uuid(990),
+      kind: 'claim_update',
+      title: 'Tu tienda respondió en el reclamo del paquete de audífonos',
+      body: 'Hay una respuesta de la tienda a tu consulta.',
+      data: { claim_id: claim },
+      created_at: '2026-12-20T10:00:00Z',
+      read_at: null,
+    };
+    await page.route(api + '/rest/v1/notifications?**', (r) =>
+      r.request().method() === 'HEAD'
+        ? r.fulfill({ headers: { 'Content-Range': '0-0/1', 'Access-Control-Expose-Headers': 'Content-Range' } })
+        : r.fulfill({
+            json: [notice, { ...notice, id: uuid(998), user_id: uuid(999), title: 'Aviso de otra cuenta' }],
+          }),
+    );
+    await signIn(page);
+    await visit(page, [['/notifications', 'notification-' + notice.id]]);
+    await expect(page.getByText('Aviso de otra cuenta')).toHaveCount(0);
+    await page.getByText('Sin leer', { exact: true }).click();
+    await page.getByTestId('notification-' + notice.id).click();
+    if (foreign) {
+      await expect(page.getByText(/No pudimos abrir este aviso/)).toBeVisible();
+      expect(calls).toHaveLength(0);
+      await expect(page).toHaveURL(base + '/notifications');
+    } else {
+      await expect(page.getByText(/Ya revisamos el empaque/)).toBeVisible();
+      expect(page.url()).toContain('/claim/' + delivery);
+      expect(calls.map((c) => c.method)).toEqual(['mark_notifications_read']);
+      expect(calls[0]?.payload.p_ids).toEqual([notice.id]);
+    }
+    await checkPage(page);
+  });
+test('posventa · enlaces desde avisos de sistema, incluso si se abre la app desde cero', async ({ page }) => {
+  const { claim } = await buyerSupport(page, true);
+  const to = noticeTarget('claim_update', { claim_id: claim });
+  expect(to).toEqual({ pathname: '/claim/[fulfillmentId]', params: { fulfillmentId: 'aviso', claimId: claim } });
+  expect(noticeTarget('claim_update', { claim_id: claim, audience: 'store' })).toBeNull();
+  expect(noticeTarget('claim_update', { claim_id: '../otro', order_id: 1 })).toBeNull();
+  await signIn(page);
+  await visit(page, [['/claim/aviso?claimId=' + claim, 'claim-thread']]);
+  await expect(page.getByText(/Ya revisamos el empaque/)).toBeVisible();
+});
+
+test('avisos por páginas · sin marcar las siguientes páginas ni los que quedan fuera de vista', async ({ page }) => {
+  const rows = Array.from({ length: 55 }, (_, i) => ({
+    id: uuid(3010 + i),
+    user_id: uuid(990),
+    kind: 'system',
+    title: 'Aviso de tu compra ' + i,
+    body: 'Hay actualizaciones disponibles en los pedidos que estás siguiendo.',
+    data: {},
+    read_at: null as string | null,
+    created_at: new Date(Date.UTC(2026, 11, 25, 12, -i)).toISOString(),
+  }));
+  const writes: string[][] = [];
+  const requests: string[] = [];
+  await page.route(api + '/rest/v1/notifications?**', (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    requests.push(q.get('user_id') ?? '');
+    if (r.request().method() === 'HEAD')
+      return r.fulfill({
+        headers: {
+          'Content-Range': '*/' + rows.filter((n) => !n.read_at).length,
+          'Access-Control-Expose-Headers': 'Content-Range',
+        },
+      });
+    const i = Number(q.get('offset') ?? '0');
+    return r.fulfill({ json: rows.slice(i, i + Number(q.get('limit') ?? '51')) });
+  });
+  await page.route(api + '/rest/v1/rpc/mark_notifications_read', (r) => {
+    const ids: string[] = r.request().postDataJSON().p_ids;
+    writes.push(ids);
+    for (const n of rows) if (ids.includes(n.id)) n.read_at = new Date().toISOString();
+    return r.fulfill({ json: ids.length });
+  });
+  await signIn(page);
+  await visit(page, [['/notifications', 'notifications-list']]);
+  await expect.poll(() => writes.length).toBeGreaterThan(0);
+  const first = rows.filter((n) => n.read_at).length;
+  expect(first).toBeGreaterThan(0);
+  expect(first).toBeLessThan(20);
+  await page.getByText('Sin leer', { exact: true }).click();
+  await page.getByTestId('notifications-mark-loaded').click();
+  await expect.poll(() => rows.filter((n) => !n.read_at).length).toBe(5);
+  await page.getByTestId('notifications-more').click();
+  await expect(page.getByTestId('notification-' + uuid(3064))).toBeVisible();
+  expect(rows.filter((n) => !n.read_at)).toHaveLength(5);
+  expect(requests.every((v) => v === 'eq.' + uuid(990))).toBe(true);
+  expect(writes.flat().length).toBe(50);
+  expect(new Set(writes.flat()).size).toBe(50);
+  await checkPage(page);
+});
+test('posventa · volver con un mensaje sin enviar permite seguir escribiendo', async ({ page }) => {
+  const { delivery, order, calls } = await buyerSupport(page);
+  await signIn(page);
+  await visit(page, [['/orders/' + order, 'claim-open-' + delivery]]);
+  await page.getByTestId('claim-open-' + delivery).click();
+  await page.getByTestId('claim-reason-damaged').click();
+  const field = page.getByTestId('claim-description');
+  await field.fill('Prueba de conservación.');
+  await page.getByRole('link', { name: /back/i }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Seguir aquí' }).click();
+  await expect(field).toHaveValue('Prueba de conservación.');
+  await page.getByRole('link', { name: /back/i }).filter({ visible: true }).first().click();
+  await page.getByTestId('claim-discard-confirm').click();
+  await expect(page.getByTestId('claim-open-' + delivery)).toBeVisible();
+  expect(calls).toHaveLength(0);
 });

@@ -1,4 +1,5 @@
-import type { Claim, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
+import {buyerCaseIndex, canReportDelivery, currentBuyerCase} from '@kora/api';
+import type { BuyerCase, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
 import { D, orderBalanceUsd, nextBuyerPayment, obligationBalanceUsd, paymentRecordAmount, OBLIGATION_STATUS_LABEL, buyerDeliveryLabel, buyerOrderSummary, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -21,7 +22,8 @@ import { paymentRecordTone, paymentTone, shortDate, shortDateTime } from '@/lib/
 import { useFulfillmentSteps, useOrder } from '@/lib/hooks';
 import { CLAIM_STATUS } from '@/lib/claims';
 import { qk } from '@/lib/query';
-import { api } from '@/lib/supabase';
+import { api,apiForActor } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 import { ScreenErrorBoundary } from '@/components/ErrorBoundary';
 
@@ -29,6 +31,12 @@ export const ErrorBoundary = ScreenErrorBoundary;
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+ const {user,ready}=useAuth();
+ if(!ready)return <Skeleton height={96}/>;
+ if(!user)return <EmptyState icon="receipt" title="Inicia sesión para ver tu pedido" action="Iniciar sesión" onAction={()=>router.push('/sign-in')}/>;
+ return <OwnedOrder key={user.id+'/'+id} id={id} buyer={user.id}/>;
+}
+function OwnedOrder({id,buyer}:{id:string;buyer:string}){
   const t = useTheme();
   const qc = useQueryClient();
   const order = useOrder(id);
@@ -38,7 +46,7 @@ export default function OrderScreen() {
   const myReviews = useQuery({ queryKey: qk.myReviews(id), queryFn: () => api.reviews.mine(itemIds), enabled: delivered && itemIds.length > 0 });
   const [reviewing, setReviewing] = useState<OrderItem | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const claims = useQuery({ queryKey: ['claims', 'list'], queryFn: api.claims.list, enabled: !!order.data });
+  const claims = useQuery({ queryKey: ['delivery-cases',buyer,id], queryFn: async()=>buyerCaseIndex(await apiForActor(buyer),buyer,id), enabled: order.data?.buyer_id===buyer, retry:false, staleTime:15_000,gcTime:0 });
   const cancel = useMutation({
     mutationFn: () => api.orders.cancel(id, 'Cancelado por el comprador desde la app'),
     onSuccess: () => {
@@ -52,7 +60,7 @@ export default function OrderScreen() {
   if (waitingForNetwork(order)) return <OfflineState />;
   const o = order.data;
   if (order.isLoading) return <View style={{ padding: 16, gap: 12, flex: 1, backgroundColor: t.colors.background }}>{[100, 180, 240].map((h, i) => <Skeleton key={i} height={h} radius={t.radii.lg} />)}</View>;
-  if (!o) return <EmptyState icon="receipt" title="No encontramos este pedido" />;
+  if (!o||o.buyer_id!==buyer) return <EmptyState icon="receipt" title="No encontramos este pedido" />;
 
   const outstanding = orderBalanceUsd(o);
   const {review:pendingPayment,payment:paymentLabel} = buyerOrderSummary(o);
@@ -143,7 +151,9 @@ export default function OrderScreen() {
           steps={(steps.data ?? []).filter((s) => s.flow === f.flow)}
           reviews={myReviews.data ?? []}
           onReview={setReviewing}
-          claim={(claims.data ?? []).find((c) => c.fulfillment_id === f.id)}
+          claim={currentBuyerCase(claims.data ?? [],f.id)??undefined}
+          canClaim={canReportDelivery(f.status,o.status)}
+          claimError={claims.isError}
         />
       ))}
 
@@ -180,13 +190,12 @@ export default function OrderScreen() {
   );
 }
 
-function FulfillmentCard({ f, index, total, items, steps, loadingSteps, reviews, onReview, claim, voided }: { loadingSteps: boolean; f: Fulfillment & { fulfillment_events: FulfillmentEvent[] }; index: number; total: number; items: OrderItem[]; steps: FulfillmentStep[]; reviews: MyReview[]; onReview: (item: OrderItem) => void; claim?: Claim; voided: boolean }) {
+function FulfillmentCard({ f, index, total, items, steps, loadingSteps, reviews, onReview, claim, voided, canClaim,claimError }: { loadingSteps: boolean; f: Fulfillment & { fulfillment_events: FulfillmentEvent[] }; index: number; total: number; items: OrderItem[]; steps: FulfillmentStep[]; reviews: MyReview[]; onReview: (item: OrderItem) => void; claim?: BuyerCase; canClaim:boolean;claimError:boolean; voided: boolean }) {
   const t = useTheme();
   const reached = new Map<string, string>();
   f.fulfillment_events.filter((e) => e.visible_to_buyer).forEach((e) => reached.set(e.step_code, e.created_at));
   const current = steps.find((s) => s.code === f.status);
   const visibleSteps = steps.filter((s) => !s.is_terminal || s.code === f.status || s.code === 'delivered');
-  const canClaim = ['delivered', 'dispatched', 'in_transit', 'out_for_delivery', 'ready_for_pickup'].includes(f.status);
   return (
     <Card padded={false} style={{ overflow: 'hidden' }}>
       <View style={{ padding: 16, gap: 6, backgroundColor: t.colors.surfaceSunken }}>
@@ -261,9 +270,9 @@ function FulfillmentCard({ f, index, total, items, steps, loadingSteps, reviews,
             onPress={() => router.push({ pathname: '/claim/[fulfillmentId]', params: { fulfillmentId: f.id } })}
           />
         </>
-      ) : canClaim ? (
+      ) : canClaim||claimError ? (
         <View style={{ padding: 14, paddingTop: 0 }}>
-          <Button testID={`claim-open-${f.id}`} title="Reportar un problema" variant="secondary" size="sm" icon="message-circle" onPress={() => router.push({ pathname: '/claim/[fulfillmentId]', params: { fulfillmentId: f.id } })} />
+          <Button testID={`claim-open-${f.id}`} title={claimError?"Consultar reclamos":"Reportar un problema"} variant="secondary" size="sm" icon="message-circle" onPress={() => router.push({ pathname: '/claim/[fulfillmentId]', params: { fulfillmentId: f.id } })} />
         </View>
       ) : null}
     </Card>
