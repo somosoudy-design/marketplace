@@ -81,6 +81,11 @@ body {
 .panel-col-label { display: none; }
 .panel-table { font-variant-numeric: tabular-nums; }
 .panel-data, .panel-data table { overflow-wrap: anywhere; }
+/* Let long references wrap, but keep the words in actions intact. */
+.panel-data td :is(button, .panel-badge) { overflow-wrap: normal; word-break: normal; }
+@container panel-data (min-width: 760px) and (max-width: 1023px) {
+  .panel-table tr > :is(td, th):not(:first-child, :last-child) { padding-inline: 10px; }
+}
 .panel-table tbody tr:focus-within { background: color-mix(in srgb, var(--brand) 5%, transparent); }
 .panel-heading { overflow-wrap: anywhere; }
 .panel-heading > div { max-width: 100%; }

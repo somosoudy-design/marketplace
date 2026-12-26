@@ -578,15 +578,22 @@ export function createApi(client: KoraClient) {
   const admin = {
     dashboard: () => run<Record<string, any>>(rpc('admin_dashboard')),
     pushHealth: () => run<PushHealth>(rpc('push_health')),
-    reviewPayment: (paymentId: string, approve: boolean, opts: { amountReceived?: number; reason?: string } = {}) =>
-      run<{ status: 'confirmed' | 'rejected'; usd_recognized?: number }>(
+    reviewPayment: async (paymentId: string, approve: boolean, opts: { amountReceived?: number; reason?: string } = {}) => {
+      // JSON turns NaN and Infinity into null. The RPC reserves null for a full payment.
+      const amount = opts.amountReceived;
+      if (Object.hasOwn(opts, 'amountReceived') && (
+        !approve || typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 ||
+        !Number.isSafeInteger(Math.round(amount * 100)) || Math.round(amount * 100) / 100 !== amount
+      )) throw new Error('Revisa el monto recibido. Usa un valor mayor que cero y hasta dos decimales.');
+      return run<{ status: 'confirmed' | 'rejected'; usd_recognized?: number }>(
         rpc('review_payment', {
           p_payment_id: paymentId,
           p_approve: approve,
-          p_amount_received: opts.amountReceived ?? null,
+          p_amount_received: amount ?? null,
           p_reason: opts.reason ?? null,
         }),
-      ),
+      );
+    },
     pendingPayments: () =>
       run<(Payment & { orders: Pick<Order, 'number' | 'total_usd' | 'paid_usd'> })[]>(
         from('payments').select('*, orders(number, total_usd, paid_usd)').eq('status', 'pending_verification').order('created_at'),

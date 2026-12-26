@@ -585,3 +585,221 @@ for (const width of [320, 1280]) {
     expect(writes).toEqual([]);
   });
 }
+
+const localPayments = 'http://127.0.0.1:54831/rest/v1/';
+const checkPay = '10000000-0000-4000-8000-000000000050';
+const localReview = localPayments + 'rpc/review_payment';
+async function payments(page: Page, width: number) {
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+  await start(page, '/admin/pagos', 'admin');
+  await expect(page.getByRole('button', { name: 'Revisar pago PG-2000' })).toBeVisible();
+  await fits(page);
+}
+async function paymentReview(page: Page) {
+  await page.getByRole('button', { name: 'Revisar pago PG-2000' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('REF-1090');
+  await expect(dialog).toContainText('2.490,90');
+  return dialog;
+}
+
+test('pagos, filtro local y cambio entre nota interna y mensaje al comprador', async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route(localReview, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ json: { status: 'rejected' } });
+  });
+  await payments(page, 320);
+  const tabs = page.getByRole('tablist');
+  expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const filter = page.getByRole('searchbox', { name: /Filtrar pagos/ });
+  await filter.fill('Maria');
+  await expect(page.getByRole('button', { name: /Revisar pago/ })).toHaveCount(2);
+  await filter.fill('REF-1090');
+  await expect(page.getByRole('button', { name: /Revisar pago/ })).toHaveCount(1);
+  expect(page.url()).not.toContain('REF-');
+  const d = await paymentReview(page);
+  const button = (name: string) => d.getByRole('button', { name, exact: true });
+  await button('Abono parcial').click();
+  await d.getByLabel('Nota interna').fill('Privado del equipo');
+  const amount = d.getByRole('textbox', { name: 'Monto recibido en VES' });
+  for (const bad of ['abc', '0', '-1', '1,999', '9e2', '2490,90', '2490,91', 'Infinity', ' ', '1.2.3']) {
+    await amount.fill(bad);
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(button('Registrar abono')).toBeDisabled();
+  }
+  await amount.fill('12,30');
+  await expect(button('Registrar abono')).toBeEnabled();
+  await button('Volver').click();
+  await button('Rechazar').click();
+  const reason = d.getByRole('textbox', { name: 'Motivo del rechazo' });
+  await expect(reason).toHaveValue('');
+  await expect(d).not.toContainText('Privado del equipo');
+  await expect(button('Rechazar pago')).toBeDisabled();
+  await reason.fill('Revisa el número de referencia');
+  await button('Volver').click();
+  await button('Abono parcial').click();
+  await expect(d.getByLabel('Nota interna')).toHaveValue('Privado del equipo');
+  await button('Volver').click();
+  await button('Rechazar').click();
+  expect(sent).toHaveLength(0);
+  await button('Rechazar pago').click();
+  await expect(d).toHaveCount(0);
+  expect(sent).toEqual([
+    { p_payment_id: checkPay, p_approve: false, p_amount_received: null, p_reason: 'Revisa el número de referencia' },
+  ]);
+  await page.getByRole('tab', { name: 'Confirmados' }).click();
+  await expect(page.getByRole('button', { name: 'Ver pago PG-2003' })).toBeVisible();
+  await expect(filter).toHaveValue('');
+  await expect(page).toHaveURL(/tab=confirmed/);
+  await page.getByRole('tab', { name: 'Rechazados' }).click();
+  await page.getByRole('button', { name: 'Ver pago PG-2004' }).click();
+  await expect(d).toContainText('Revisa la referencia de prueba');
+  await expect(button('Monto completo')).toHaveCount(0);
+  await fits(page);
+});
+for (const mode of ['parcial', 'total']) {
+  test('pagos, verificación ' + mode + ' explícita y sin doble envío', async ({ page }) => {
+    const sent: unknown[] = [];
+    let release!: () => void;
+    const waitForTest = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(localReview, async (route) => {
+      sent.push(route.request().postDataJSON());
+      await waitForTest;
+      await route.fulfill({ json: { status: 'confirmed' } });
+    });
+    await payments(page, mode === 'total' ? 1280 : 390);
+    const d = await paymentReview(page);
+    const button = (name: string) => d.getByRole('button', { name, exact: true });
+    await button('Abono parcial').click();
+    const amount = d.getByRole('textbox', { name: 'Monto recibido en VES' });
+    await amount.fill('1.200,50');
+    await expect(button('Registrar abono')).toBeDisabled();
+    await d.getByLabel('Nota interna').fill('Abono de prueba');
+    await expect(d).toContainText('Vas a registrar Bs. 1.200,50');
+    if (mode === 'total') {
+      await button('Volver').click();
+      await button('Monto completo').click();
+      await expect(d).not.toContainText('Abono de prueba');
+      await expect(d).toContainText('se actualizará el saldo');
+    }
+    expect(sent).toHaveLength(0);
+    const send = button(mode === 'total' ? 'Confirmar total' : 'Registrar abono');
+    try {
+      await send.click();
+      await expect.poll(() => sent.length).toBe(1);
+      await expect(d).toHaveAttribute('aria-busy', 'true');
+      await expect(button('Volver')).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(d).toBeVisible();
+    } finally {
+      release();
+    }
+    await expect(d).toHaveCount(0);
+    expect(sent).toEqual([
+      {
+        p_payment_id: checkPay,
+        p_approve: true,
+        p_amount_received: mode === 'parcial' ? 1200.5 : null,
+        p_reason: mode === 'parcial' ? 'Abono de prueba' : null,
+      },
+    ]);
+    await fits(page);
+  });
+}
+test('pagos, bloquea una decisión sobre un registro cambiado mientras se revisaba', async ({ page }) => {
+  let requests = 0,
+    checks = 0;
+  await page.route(localReview, (route) => {
+    requests++;
+    return route.abort();
+  });
+  await page.route(localPayments + 'payments?**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('id') !== 'eq.' + checkPay) return route.continue();
+    checks++;
+    const pay = await route.fetch();
+    const latest = await pay.json();
+    const update = { ...(Array.isArray(latest) ? latest[0] : latest), status: 'confirmed' };
+    return route.fulfill({ json: Array.isArray(latest) ? [update] : update });
+  });
+  await payments(page, 320);
+  const d = await paymentReview(page);
+  await d.getByRole('button', { name: 'Monto completo' }).click();
+  await d.getByRole('button', { name: 'Confirmar total' }).click();
+  await expect(d.getByRole('alert')).toContainText('El pago cambió');
+  await expect(d.getByRole('button', { name: 'Confirmar total' })).toHaveCount(0);
+  expect(checks).toBe(1);
+  expect(requests).toBe(0);
+});
+test('pagos, no reintenta una decisión con resultado incierto', async ({ page }) => {
+  let requests = 0;
+  await page.route(localReview, (route) => {
+    requests++;
+    return route.fulfill({ status: 503, json: { message: 'Respuesta interrumpida' } });
+  });
+  await payments(page, 1280);
+  const d = await paymentReview(page);
+  await d.getByRole('button', { name: 'Monto completo' }).click();
+  await d.getByRole('button', { name: 'Confirmar total' }).click();
+  await expect(d.getByRole('alert')).toContainText('No pudimos comprobar el resultado');
+  await d.getByRole('button', { name: 'Volver a la lista' }).click();
+  await expect(d).toHaveCount(0);
+  expect(requests).toBe(1);
+});
+
+test('pagos, el historial se recorre sin perder los registros del límite de página', async ({ page }) => {
+  const calls: number[] = [];
+  await page.route(localPayments + 'payments?**', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const offset = Number(params.get('offset'));
+    const limit = Number(params.get('limit'));
+    const response = await route.fetch();
+    const sample = (await response.json())[0];
+    calls.push(offset);
+    const all = Array.from({ length: 201 }, (_, i) => ({
+      ...sample,
+      id: '90000000-0000-4000-8000-' + String(i).padStart(12, '0'),
+      number: 'PG-' + (2000 + i),
+    }));
+    await route.fulfill({ json: all.slice(offset, offset + limit) });
+  });
+  await payments(page, 320);
+  const next = page.getByRole('button', { name: 'Siguiente', exact: true });
+  const prior = page.getByRole('button', { name: 'Anterior', exact: true });
+  const rows = page.getByRole('button', { name: /Revisar pago/ });
+  await expect(rows).toHaveCount(100);
+  await expect(rows.last()).toHaveAccessibleName('Revisar pago PG-2099');
+  await expect(page.getByRole('status').filter({ hasText: '100 pagos en esta página' })).toBeVisible();
+  await next.click();
+  await expect(rows.first()).toHaveAccessibleName('Revisar pago PG-2100');
+  await expect(rows.last()).toHaveAccessibleName('Revisar pago PG-2199');
+  await fits(page);
+  await next.click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAccessibleName('Revisar pago PG-2200');
+  await expect(next).toHaveCount(0);
+  await prior.click();
+  await expect(rows.first()).toHaveAccessibleName('Revisar pago PG-2100');
+  expect(calls).toEqual(expect.arrayContaining([0, 100, 200]));
+});
+
+test('pagos, botones legibles y columnas completas en portátiles y escritorio', async ({ page }) => {
+  await payments(page, 1280);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1080, 1140, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 720 });
+    await fits(page);
+    const list = page.locator('.payment-list');
+    const layout = await list.evaluate((el) => ({
+      overflow: el.scrollWidth - el.clientWidth,
+      heights: [...el.querySelectorAll('button')].map((btn) => btn.getBoundingClientRect().height),
+      truncated: [...el.querySelectorAll('td')].filter((td) => td.scrollWidth - td.clientWidth > 1).length,
+    }));
+    expect(layout.overflow, 'pagos ' + width).toBeLessThanOrEqual(1);
+    expect(layout.truncated, 'celdas ' + width).toBe(0);
+    expect(layout.heights, 'acciones ' + width).toHaveLength(3);
+    expect(Math.max(...layout.heights), 'botones ' + width).toBeLessThanOrEqual(46);
+  }
+});

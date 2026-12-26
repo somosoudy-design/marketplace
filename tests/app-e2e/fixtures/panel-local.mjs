@@ -5,6 +5,40 @@ import { pathToFileURL } from 'node:url';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const now = new Date().toISOString();
+const samplePayments = ['pending_verification', 'processing', 'pending_verification', 'confirmed', 'rejected'].map(
+  (status, i) => ({
+    id: '10000000-0000-4000-8000-00000000005' + i,
+    number: 'PG-200' + i,
+    order_id: id,
+    buyer_id: id,
+    quote_id: id,
+    status,
+    method_code: i === 1 ? 'pasarela' : 'pago_movil',
+    currency: i === 1 ? 'USD' : 'VES',
+    amount: i === 1 ? '42.00' : '2490.90',
+    amount_received: i === 3 ? '2490.90' : null,
+    rate_applied: i === 1 ? '1' : '50',
+    base_usd: i === 1 ? '42.00' : '49.82',
+    fee_usd: '0',
+    usd_recognized: i === 3 ? '49.82' : null,
+    reference:
+      i === 1 ? null : i === 2 ? 'PRUEBA-REFERENCIA-SIN-ESPACIOS-123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'REF-109' + i,
+    proof_path: null,
+    payer_name: i === 1 ? null : 'María de prueba',
+    payer_bank: 'Banco de prueba',
+    payer_phone: null,
+    declared_paid_at: now,
+    provider: i === 1 ? 'pasarela' : null,
+    verified_at: i > 2 ? now : null,
+    rejection_reason: i === 4 ? 'Revisa la referencia de prueba' : null,
+    created_at: now,
+    updated_at: now,
+    orders: { number: 'P-10038', total_usd: '69.90', paid_usd: '20' },
+    payment_methods:
+      i === 1 ? { name: 'Pasarela de prueba', kind: 'automated' } : { name: 'Pago móvil', kind: 'manual' },
+    payment_quotes: { rate_source: 'manual', rate_observed_at: now, issued_at: now, expires_at: now },
+  }),
+);
 const store = {
   id,
   name: 'Tienda de prueba',
@@ -250,6 +284,7 @@ export function fixture() {
           updated_at: now,
         },
       ],
+      payments: samplePayments,
       profiles: [{ id, full_name: 'Prueba local' }],
       orders: [
         {
@@ -288,6 +323,8 @@ export function fixture() {
         out = out.filter(
           (row) => String(field.split('.').reduce((data, name) => data?.[name], row)) === value.slice(3),
         );
+      if (field === 'status' && value.startsWith('in.('))
+        out = out.filter((row) => value.slice(4, -1).split(',').includes(row.status));
       if (value.startsWith('ilike.'))
         out = out.filter((row) =>
           String(row[field]).toLowerCase().includes(value.slice(6).replaceAll('%', '').toLowerCase()),

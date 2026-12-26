@@ -30,7 +30,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Ruta histórica del producto probado y variante con HTTP 308 en producción. Recorrido local y apertura por identificador. |
-| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Ficha, envío, zoom y compra visibles a 1024, 1280 y 1440. Sesión en 320 y 390, color agotado, navegación por teclado y opción sin foto en los dos motores. |
+| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Ficha, envío, zoom y compra visibles a 1024, 1280 y 1440. Sesión en 320 y 390, color agotado, navegación por teclado y opción sin foto en los dos motores. Ficha real verificada en móvil y portátil tras publicar. |
 | [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
 | [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Símbolo configurable sin originales descargados en pantallas estrechas y fotos en escritorio en pruebas. |
 | [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Detalle con envío pendiente y pago en revisión. Acciones de pago y cancelación ocultas en revisión. |
@@ -56,7 +56,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/opiniones`](../apps/admin/src/app/%28panel%29/admin/opiniones/page.tsx) | Acceder a preguntas y moderación pendientes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Prioridad de pendientes y acceso directo a tiendas y solicitudes |
-| [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Abono y rechazo separados, revisión previa y resultado incierto. Historial con 201 registros ficticios. Prueba de lectura y botones entre 320 y 1920 px. |
 | [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Entrada en cuatro anchos y retorno con filtros sin términos en URL |
 | [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Pedido con saldo parcial y regreso a la lista |
 | [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Ficha con tienda indicada, guardado bloqueado por errores y salida con confirmación en escritorio |
@@ -171,3 +171,12 @@ Con sesión, la cabecera de 320 px pasa de dos filas a una sin reducir las área
 ### Segunda publicación de administración y vendedor
 
 Se comprobó en Marketplace que la marca de tiempo cambia antes de cada actualización de tienda. La versión de 0f2cd47 se publicó en el panel tras pasar 42 pruebas de navegador y controles adicionales con ofertas. Verificados el acceso anónimo y la privacidad de las rutas internas.
+
+
+### Verificación de pagos
+
+Los datos del abono y la respuesta al cliente se capturan por separado. Se validan el monto y la precisión antes de enviarlos, además de volver a comprobar el pago y la sesión antes de una decisión. El formulario no repite automáticamente una operación con respuesta incierta. El filtro local indica cuándo solo afecta la página actual y la búsqueda no lleva referencias de clientes a la URL. Los recorridos cubren las transiciones con respuestas simuladas, referencias largas y el límite de 100 filas. La carga anticipada del enlace de Tasas en el resumen provocó solicitudes interrumpidas al navegar en WebKit y se cambió a carga bajo demanda.
+
+### Tercera publicación de tienda web
+
+La versión de 04584d2 recibió todo el tráfico. Verificados la ficha real y sus controles en móvil de 390 px y portátil de 1280 × 720. La compra del caso de prueba se hizo exclusivamente en local.

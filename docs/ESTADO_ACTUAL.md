@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Separar decisiones de pago y validar el abono antes de confirmar
+
+Publicada y verificada la tienda de 04584d2. En el panel, la revisión del pago contrasta la sesión y la última versión, separa el motivo al cliente de la nota de abono y evita repetir una decisión incierta. El historial ahora es paginado y los botones se conservan legibles. Pruebas locales con 56 recorridos en dos motores, 124 de panel, 38 de herramientas, 135 de API y 298 de tienda. Tipos, compilación del panel y revisión de estilo correctos. Sin cambios de servidor ni escrituras reales. Falta integrar esta revisión del panel con ofertas y comprobar la publicación. Sigue la revisión de saldos, liquidaciones y ventas.
+
 ## 26 diciembre 2026 · Adapta la ficha a portátiles y móviles y facilita elegir otra opción
 
 Se ajustaron cabecera, foto, entrega, disponibilidad, cambio de variante y visibilidad de la compra. Compilación y lint correctos, 298 unitarias y 44 recorridos web en Chromium y WebKit con datos locales. Publicación de panel 0f2cd47 verificada. Continúa la revisión de pagos del panel con registros ficticios.

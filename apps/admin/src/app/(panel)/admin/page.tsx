@@ -29,9 +29,9 @@ export default function AdminHome() {
           onClick={() => void q.refetch()}>{q.isFetching ? 'Actualizando…' : 'Actualizar'}</Button>
       } />
       {!rate.available ? (
-        <div className="mb-5"><Notice tone="danger" title="No hay una tasa USD/VES válida">Los pagos en bolívares están bloqueados hasta que una fuente responda o fijes una tasa manual. <Link className="font-bold underline" href="/admin/tasas">Ir a tasas</Link></Notice></div>
+        <div className="mb-5"><Notice tone="danger" title="No hay una tasa USD/VES válida">Los pagos en bolívares están bloqueados hasta que una fuente responda o fijes una tasa manual. <Link className="font-bold underline" prefetch={false} href="/admin/tasas">Ir a tasas</Link></Notice></div>
       ) : rate.source === 'demo' ? (
-        <div className="mb-5"><Notice tone="warning" title="Usando la tasa de demostración">Esta tasa no es real. En producción desactiva la fuente «demo» y configura BCV o una tasa manual. <Link className="font-bold underline" href="/admin/tasas">Ir a tasas</Link></Notice></div>
+        <div className="mb-5"><Notice tone="warning" title="Usando la tasa de demostración">Esta tasa no es real. En producción desactiva la fuente «demo» y configura BCV o una tasa manual. <Link className="font-bold underline" prefetch={false} href="/admin/tasas">Ir a tasas</Link></Notice></div>
       ) : null}
       <h2 className="mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">Requiere atención</h2>
       <ul className="mb-7 grid gap-px overflow-hidden rounded-[18px] border border-line bg-line md:grid-cols-2 xl:grid-cols-3">
@@ -59,7 +59,7 @@ export default function AdminHome() {
         <div className="col-span-2 min-[520px]:col-span-1"><Stat label="Por pagar a vendedores" value={money(d.seller_payable_usd, 'USD')} href="/admin/liquidaciones" /></div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <Card title="Tasa USD/VES en uso" actions={<Link href="/admin/tasas" className="text-sm font-bold text-brand">Gestionar</Link>}>
+        <Card title="Tasa USD/VES en uso" actions={<Link prefetch={false} href="/admin/tasas" className="text-sm font-bold text-brand">Gestionar</Link>}>
           {rate.available ? (
             <div>
               <p className="tabular font-display text-4xl font-semibold">{money(rate.rate, 'VES')}</p>
