@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * Check individual word rectangles. Multi-word labels may wrap between words. */
 export async function intactLabels(scope: Page | Locator) {
   const issues = await scope
-    .locator('button, a, [role="button"], [role="link"], [role="tab"], summary')
+    .locator('button, a, [role="button"], [role="link"], [role="tab"], summary, .import-review dt, .import-review dd')
     .evaluateAll(async (controls) => {
       await document.fonts.ready;
       const list = new Set<string>();

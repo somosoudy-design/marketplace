@@ -51,7 +51,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vencidas y por vencer con el mismo corte diario del panel. Saldo neto, consulta por número, 161 filas y enlace a la sección Saldo. |
 | [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Lotes y entregas por páginas. Asignación explícita, revisión de etapa, pagos y notas públicas, resultados parciales y pérdida de respuesta con simulación local. |
-| [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Historial por estado, variantes completas, permisos por foto y confirmación de costos. Probado en los dos motores a seis anchos. |
 | [`/admin/inventario`](../apps/admin/src/app/%28panel%29/admin/inventario/page.tsx) | Identificar la variante correcta y la disponibilidad | Vista en ambos motores y prueba de conflicto al guardar. Búsqueda después de 500 variantes, borradores y edición comprobada con producto, versión y existencias. |
 | [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Saldo libre por tienda, confirmaciones, importes exactos, historial y respuesta interrumpida con pagos simulados. |
 | [`/admin/opiniones`](../apps/admin/src/app/%28panel%29/admin/opiniones/page.tsx) | Acceder a preguntas y moderación pendientes | Se distinguen respuesta y opinión, motivos visibles y efectos en la puntuación. Pruebas de evidencia modificada, denuncia ya resuelta, recuperación y falta de respuesta. |
@@ -279,3 +279,11 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - La lista de actividad solicita solo los campos de identificación y fecha. El detalle carga un registro comprobado al abrirlo. La vista de cambios se limita a campos y valores conocidos. No se almacena el cuerpo completo en la caché de la vista.
 - Se agrupan los registros por área en español. Se comprobaron la página siguiente con registros nuevos, el intervalo de fechas en hora de Venezuela, el retorno de foco y un detalle que no correspondía al solicitado.
 - La comprobación de anchos ahora compara los bordes de cada campo y botón con la sección que lo contiene. Falló en los dos motores a 320 px en el campo del importador. Tras corregirlo, se repitieron los recorridos de administración y ventas en móvil y escritorio.
+
+
+### Importación de fichas y control de costos
+
+- Corregido el nombre de variante reducido a unos pocos píxeles y el código fuera del área útil. El historial ya pasa de las últimas 30 importaciones y enlaza a la ficha creada.
+- Un costo de referencia no activa por sí solo el guardado interno ni el ajuste automático. Las dos opciones se muestran por separado y quedan en el resumen. El precio automático requiere precios coherentes y condiciones vigentes.
+- Se distinguen la creación en moderación, la carga de fotos, la falta de confirmación y el guardado posterior de costos. Se vuelve a consultar el origen y se evita repetir la creación cuando ya está acreditada. Los pasos son operaciones separadas en el servicio existente.
+- 32 recorridos locales en Chromium y WebKit con controles a 320–1280 px, archivos sintéticos, estados concurrentes y pérdida de respuesta. Ninguna importación real. La séptima entrega del panel (19341770) ya sirve catálogo, inventario, configuración y tarifas. Este cambio posterior sigue en pruebas para su propia publicación.

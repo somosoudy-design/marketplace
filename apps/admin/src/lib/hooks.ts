@@ -33,7 +33,7 @@ export function useCategoriesIndex() {
     staleTime: 60_000,
   });
   const map = new Map((q.data ?? []).map((c) => [c.id, c]));
-  return { list: q.data ?? [], name: (id: string | null | undefined) => (id ? map.get(id)?.name ?? '—' : '—') };
+  return { list: q.data ?? [], isPending: q.isPending, error: q.error, refetch: q.refetch, name: (id: string | null | undefined) => (id ? map.get(id)?.name ?? '—' : '—') };
 }
 
 /**

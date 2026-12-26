@@ -22,6 +22,7 @@ test('admin completes a manual import: rights confirmation is required and the p
 
   await page.getByLabel('Confirmo derechos de uso').check();
   await create.click();
+  await page.getByRole('button',{name:'Enviar a moderación'}).click();
   await expect(page.getByText('Producto creado y enviado a moderación')).toBeVisible();
   await expect(page.getByRole('row', { name: /amazon\.com/ }).first().getByText('Producto creado')).toBeVisible();
 

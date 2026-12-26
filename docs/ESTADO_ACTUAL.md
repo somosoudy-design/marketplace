@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Importar con variantes legibles, revisión de derechos y costo explícito
+
+Panel publicado hasta 4528390 al 100 % (19341770). Se conserva el parche privado. Este cambio añade historial paginado, revisión de origen, tienda, categoría y precio, borradores y recuperación si el costo falla después de crear la ficha. Pasan 219 pruebas del panel, 38 de herramientas y 32 recorridos del importador en ambos motores. Sin importaciones, cambios de precio ni llamadas a proveedores reales. Próximo bloque de tienda y app, protección de cancelación de pedidos.
+
 ## 26 diciembre 2026 · Consultar la auditoría sin cargar detalles privados en la lista
 
 Auditoría paginada, fechas y detalle individual. Se corrige el ancho del enlace de importación y se comprueba la posición de cada campo en su tarjeta. Pasaron 215 pruebas de administración, 38 de herramientas, tipos, estilo, exportación y 18 recorridos de auditoría y de pantalla. La publicación del panel mantiene su copia fija en 4528390. El bloque siguiente continúa con el importador y contenido.

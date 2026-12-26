@@ -595,6 +595,50 @@ export function fixture() {
           ]
         : [store];
     const rows = {
+      url_imports: [
+        {
+          id,
+          url: 'https://example.com/catalogo/audifonos-de-prueba',
+          provider: 'generic',
+          status: 'extracted',
+          extracted: {
+            title: 'Audífonos inalámbricos de prueba',
+            currency: 'USD',
+            price: 15.5,
+            description: 'Datos del fabricante de muestra.',
+            brand: 'Ejemplo',
+            sku: null,
+            variants: [
+              { title: 'Negro', price: null, sku: 'AUD-01' },
+              { title: 'Azul', price: null, sku: 'AUD-02' },
+            ],
+            images: [],
+          },
+          message: null,
+          product_id: null,
+          created_at: now,
+        },
+        {
+          id: '10000000-0000-4000-8000-000000000021',
+          url: 'https://example.com/accesorios/iluminacion',
+          provider: 'generic',
+          status: 'manual_required',
+          extracted: null,
+          message: 'Completa los datos de esta ficha.',
+          product_id: null,
+          created_at: now,
+        },
+        {
+          id: '10000000-0000-4000-8000-000000000022',
+          url: 'https://example.com/catalogo/ejemplo',
+          provider: 'generic',
+          status: 'published',
+          extracted: null,
+          message: null,
+          product_id: id,
+          created_at: now,
+        },
+      ],
       audit_log: [
         {
           id: 704,
@@ -837,7 +881,7 @@ export function fixture() {
           bcv_source: 'bcv_official',
           usdt_source: 'binance_p2p',
           taken_at: now,
-          valid_until: new Date(Date.now() + 7200_000).toISOString(),
+          valid_until: new Date(Date.parse(now) + 7200_000).toISOString(),
           gap_pct: 1.5,
         },
       ],
