@@ -1,7 +1,8 @@
 'use client';
+import { ArrowLeft, ArrowUpRight, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Button, Field, Input, Notice } from '@/components/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Input, Notice } from '@/components/ui';
 import { authErrorMessage, useAuth } from '@/lib/auth';
 import { safePanelReturn } from '@/lib/panel-navigation';
 import { isConfigured } from '@/lib/env';
@@ -12,46 +13,126 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
 
   useEffect(() => {
-    if (ready && session) router.replace(safePanelReturn(new URLSearchParams(window.location.search).get('returnTo')) ?? '/');
+    if (ready && session)
+      router.replace(safePanelReturn(new URLSearchParams(window.location.search).get('returnTo')) ?? '/');
   }, [ready, session, router]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current || !isConfigured || session || !ready) return;
+    submitting.current = true;
     setBusy(true);
+    setShow(false);
     setError(null);
     try {
       await signIn(email, password);
     } catch (err) {
       setError(authErrorMessage(err));
-    } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
   return (
-    <div className="grid min-h-dvh place-items-center px-4">
-      <form method="post" onSubmit={submit} className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-6 sm:p-8">
-        <span className="mb-6 block"><BrandMark access /></span>
-        <h1 className="font-display text-[24px] font-semibold">Accede a tu panel</h1>
-        <p className="mt-1 mb-6 text-[15px] text-ink-2">Administración y vendedores. Usa tu cuenta del marketplace.</p>
-        {!isConfigured ? (
-          <Notice tone="warning" title="Falta configuración">Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY en apps/admin/.env.local.</Notice>
-        ) : null}
-        <div className="flex flex-col gap-4">
-          {error ? <Notice tone="danger">{error}</Notice> : null}
-          <Field label="Correo">
-            <Input name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <Field label="Contraseña">
-            <Input name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Button type="submit" loading={busy} className="mt-2">Entrar</Button>
+    <main className="panel-access">
+      <div className="w-full max-w-[424px]">
+        <form method="post" onSubmit={submit} aria-labelledby="panel-title" className="panel-access-form">
+          <header className="text-center">
+            <BrandMark access />
+            <h1 id="panel-title" className="font-display mt-4 text-[26px] leading-tight">
+              Accede a tu panel
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-2">Para administradores y vendedores</p>
+          </header>
+          {!isConfigured && (
+            <Notice tone="warning" title="Acceso no disponible">
+              El panel aún no está conectado. Intenta más tarde.
+            </Notice>
+          )}
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold" htmlFor="panel-email">
+              Correo
+            </label>
+            <Input
+              id="panel-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              inputMode="email"
+              spellCheck={false}
+              required
+              value={email}
+              readOnly={busy}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(null);
+              }}
+            />
+          </div>
+          <div className="grid gap-2">
+            <label className="text-sm font-semibold" htmlFor="panel-password">
+              Contraseña
+            </label>
+            <div className="relative">
+              <Input
+                id="panel-password"
+                name="password"
+                type={show ? 'text' : 'password'}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                readOnly={busy}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+              />
+              <button
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-ink-2 hover:text-brand"
+                type="button"
+                aria-controls="panel-password"
+                aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                disabled={busy}
+                onClick={() => setShow((s) => !s)}
+              >
+                {show ? <EyeOff aria-hidden size={19} /> : <Eye aria-hidden size={19} />}
+              </button>
+            </div>
+            <a
+              href="https://mayami.app/recuperar"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="-my-2 inline-flex min-h-11 items-center justify-self-end gap-1 text-sm font-semibold text-brand hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+              <ArrowUpRight size={15} aria-hidden />
+              <span className="sr-only">Abre la recuperación de MAYAMI en otra pestaña</span>
+            </a>
+          </div>
+          {error && <Notice tone="danger">{error}</Notice>}
+          <Button type="submit" loading={busy} disabled={!isConfigured || !!session} className="w-full">
+            {busy ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+        <div className="mt-3 text-center">
+          <a
+            href="https://mayami.app"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-2 hover:text-brand"
+          >
+            <ArrowLeft size={16} aria-hidden />
+            Ir a la tienda
+          </a>
         </div>
-      </form>
-    </div>
+      </div>
+    </main>
   );
 }

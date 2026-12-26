@@ -109,8 +109,12 @@ export function ProductReview({ product: p, storeName, category, onClose }: {
           {deleteError ? <Notice tone="danger" title="No se pudo eliminar">{deleteError}</Notice> : null}
         </div>
       ) : <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-        <div className="flex flex-col gap-2">
-          {images.length ? images.slice(0, 4).map((i) => <Thumb key={i.path} src={catalogImage(i.path)} alt={p.title} size={220} />) : <Thumb src={null} alt="" size={220} />}
+        <div className="flex min-w-0 flex-wrap gap-2 md:flex-col">
+          {images.length ? images.slice(0, 4).map((i, index) => (
+            <div key={i.path} className="w-[calc(25%-6px)] max-md:[&_img]:h-auto! max-md:[&_img]:w-full! md:w-auto">
+              <Thumb src={catalogImage(i.path)} alt={p.title + ' · ' + (index + 1)} size={220} />
+            </div>
+          )) : <p className="flex w-full items-center gap-2 rounded-xl bg-sunken px-3 py-2 text-[13px] font-semibold text-ink-2">Sin fotos del producto</p>}
         </div>
         <div className="flex min-w-0 flex-col gap-4 text-sm">
           <div className="flex flex-wrap gap-2">
@@ -124,7 +128,7 @@ export function ProductReview({ product: p, storeName, category, onClose }: {
             <div><dt className="text-[12px] font-semibold text-ink-3">Tienda</dt><dd>{storeName}</dd></div>
             <div><dt className="text-[12px] font-semibold text-ink-3">Categoría</dt><dd>{category?.name ?? '—'}{category?.requires_review ? ' · revisión obligatoria' : ''}</dd></div>
             <div><dt className="text-[12px] font-semibold text-ink-3">Precio de referencia</dt><dd className="tabular">{money(p.base_price_usd, 'USD')}{p.compare_at_usd ? ` · antes ${money(p.compare_at_usd, 'USD')}` : ''}</dd></div>
-            <div><dt className="text-[12px] font-semibold text-ink-3">Origen</dt><dd>{ORIGIN_LABEL[p.origin] ?? p.origin}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-ink-3">Origen</dt><dd>{ORIGIN_LABEL[p.origin] ?? p.origin ?? 'Sin especificar'}</dd></div>
             {p.source_url ? (
               <div className="col-span-2"><dt className="text-[12px] font-semibold text-ink-3">Fuente</dt>
                 <dd><a className="inline-flex items-center gap-1 break-all font-semibold text-brand" href={p.source_url} target="_blank" rel="noreferrer noopener">{p.source_url}<ExternalLink size={13} /></a></dd>
@@ -139,7 +143,7 @@ export function ProductReview({ product: p, storeName, category, onClose }: {
               {p.product_variants.map((v) => (
                 <tr key={v.id}>
                   <Td>{v.title ?? 'Única'}</Td><Td className="font-mono text-[12px]">{v.sku ?? '—'}</Td>
-                  <Td className="tabular">{money(v.price_usd, 'USD')}</Td><Td className="tabular">{v.stock ?? 'Sin límite'}</Td>
+                  <Td className="tabular">{v.price_usd != null ? money(v.price_usd, 'USD') : 'Sin precio'}</Td><Td className="tabular">{v.stock ?? 'Sin límite'}</Td>
                   <Td>{v.active ? null : <Badge>Inactiva</Badge>}</Td>
                 </tr>
               ))}
@@ -152,6 +156,9 @@ export function ProductReview({ product: p, storeName, category, onClose }: {
           ) : null}
           <div>
             <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Historial</p>
+            {history.isPending ? <p role="status" className="text-sm text-ink-2">Cargando historial…</p>
+              : history.isError ? <p role="alert" className="text-sm text-ink-2">No se pudo cargar el historial. <button type="button" className="min-h-11 font-semibold text-brand" onClick={() => history.refetch()}>Reintentar</button></p>
+              : !history.data.length ? <p className="text-sm text-ink-2">Aún no hay cambios de estado.</p> : null}
             <ol className="flex flex-col gap-1.5">
               {(history.data ?? []).map((h) => (
                 <li key={h.id} className="text-[13px] text-ink-2">

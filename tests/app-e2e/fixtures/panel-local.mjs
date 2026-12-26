@@ -1,0 +1,228 @@
+// Loopback-only simulator for reviewing an exported panel without touching customer data.
+// No upstream service, production key, saved accounts or write operations.
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+const id = '10000000-0000-4000-8000-000000000001';
+const now = new Date().toISOString();
+const store = {
+  id,
+  name: 'Tienda de prueba',
+  slug: 'tienda-local',
+  kind: 'seller',
+  status: 'active',
+  contact_email: 'tienda@example.com',
+  is_demo: true,
+  rating_avg: null,
+  rating_count: 0,
+  policies: {},
+  created_at: now,
+  store_members: [],
+  products: [{ count: 1 }],
+};
+const category = { id, risk_level: 'low', requires_review: false, name: 'Audio', slug: 'audio', active: true, sort: 1 };
+const product = {
+  id,
+  slug: 'producto-de-prueba',
+  title: 'Audífonos inalámbricos con cancelación de ruido',
+  origin: 'local',
+  availability: 'available',
+  base_price_usd: 29.9,
+  compare_at_usd: null,
+  is_demo: true,
+  moderation_status: 'pending',
+  description: 'Artículo de prueba para la revisión local.',
+  updated_at: now,
+  created_at: now,
+  highlights: [],
+  moderation_events: [],
+  weight_kg: 1,
+  max_per_order: 10,
+  option_names: [],
+  store_id: id,
+  category_id: id,
+  product_images: [],
+  product_variants: [{ id, sku: 'AUDIO-TEST', title: 'Negro', stock: 5, active: true, price_usd: '29.90' }],
+};
+const rate = { available: true, rate: 10, source: 'manual', observed_at: now, is_manual: true };
+const summary = {
+  rate,
+  payments_pending: 3,
+  products_pending: 1,
+  claims_open: 0,
+  claims_escalated: 0,
+  overdue_installments: 1,
+  stores_pending: 0,
+  deletion_requests: 0,
+  orders_today: 5,
+  orders_open: 7,
+  gmv_30d_usd: 1240,
+  collected_30d_usd: 950,
+  platform_revenue_usd: 55,
+  seller_payable_usd: 295,
+  refunds_due_usd: 0,
+};
+const seller = {
+  balance: { available_usd: 220, pending_usd: 10 },
+  to_prepare: 3,
+  in_transit: 1,
+  sales_30d_usd: 870,
+  units_30d: 12,
+  products: { published: 4, pending: 1 },
+  low_stock: 0,
+  claims_open: 0,
+};
+const rpc = {
+  ugc_status: {
+    version: 'local',
+    enabled: true,
+    accepted: true,
+    blocks: [],
+    policy: { title: 'Reglas de prueba', paragraphs: [] },
+  },
+  claim_ugc_reports: { items: [], total: 0 },
+  ugc_staff_reviews_page: { items: [], total: 0 },
+  ugc_reports: [],
+  catalog_metadata: [
+    { product_id: id, updated_at: now, condition: null, colors: [], general_images: [], variants: [] },
+  ],
+  seller_product_editor_reviewed: {
+    product,
+    revision: 'v1-local',
+    pricing: { product_id: id, weight_kg: 1, costs: null, rule: {}, snapshot: null, variants: [] },
+  },
+  recommendation_metrics: { from: now, ranking: {}, events: 0, demo_events: 0, slots: [], top_clicked: [] },
+  seller_balance: { ...seller.balance, scheduled_usd: 0, paid_usd: 0, commissions_usd: 0 },
+  seller_sales: [],
+  admin_users: [],
+  rate_status: rate,
+  seller_fulfillments: [],
+  admin_dashboard: summary,
+  seller_dashboard: seller,
+  push_health: { devices: 1, sent_24h: 0, confirmed_24h: 0, failed_24h: 0, stuck: 0 },
+};
+export function fixture() {
+  return createServer(async (req, res) => {
+    if (req.url === '/health' && req.method === 'GET') return res.writeHead(200).end('local panel');
+    const origin = req.headers.origin;
+    if (!origin || !/^http:\/\/127\.0\.0\.1:(?:31[0-9]{2}|3226|8089)$/.test(origin)) return res.writeHead(403).end();
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS, POST, PATCH');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] ?? 'content-type');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Range');
+    res.setHeader('Cache-Control', 'no-store');
+    const reply = (data, status = 200) => {
+      if (Array.isArray(data)) res.setHeader('Content-Range', '*/' + data.length);
+      res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    };
+    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const path = url.pathname;
+    if (path === '/auth/v1/token' && req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) return reply({}, 413);
+      }
+      let data;
+      try {
+        data = JSON.parse(body);
+      } catch {
+        return reply({}, 400);
+      }
+      const name = /^(admin|vendedor|seller|both|buyer)@example\.com$/.exec(data.email)?.[1];
+      const role = name === 'vendedor' ? 'seller' : name;
+      if (!role || !['LocalFixture-26', 'Demo-1234'].includes(data.password))
+        return reply({ message: 'Invalid login credentials' }, 400);
+      return reply({
+        user: { id, email: data.email, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: now },
+        access_token: 'local-test-' + role,
+        refresh_token: 'local-only',
+        token_type: 'bearer',
+        expires_in: 7200,
+      });
+    }
+    if (path === '/auth/v1/logout') return reply({});
+    const role = /^Bearer local-test-(admin|seller|both|buyer)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!role) return reply({}, 401);
+    if (path.startsWith('/rest/v1/rpc/')) {
+      const method = path.slice('/rest/v1/rpc/'.length);
+      return Object.hasOwn(rpc, method) ? reply(rpc[method]) : reply({ message: 'Solo lectura local' }, 403);
+    }
+    if (!path.startsWith('/rest/v1/') || !['GET', 'HEAD'].includes(req.method)) return reply({}, 405);
+    const table = path.slice('/rest/v1/'.length);
+    const rows = {
+      user_roles: ['admin', 'both'].includes(role) ? [{ role: 'admin', user_id: id }] : [],
+      store_members: ['seller', 'both'].includes(role)
+        ? [{ user_id: id, store_id: id, stores: store, role: 'owner' }]
+        : [],
+      app_settings: [
+        { key: 'commission.default_pct', value: 0, updated_at: now },
+        { key: 'ranking', value: {}, updated_at: now },
+      ],
+      rate_policies: [
+        {
+          pair: 'USD/VES',
+          primary_source: 'manual',
+          fallback_sources: [],
+          margin_pct: 0,
+          max_age_minutes: 120,
+          rounding_decimals: 2,
+          manual_rate: '10',
+          manual_valid_until: null,
+          manual_note: null,
+          enabled: true,
+          updated_at: now,
+        },
+      ],
+      profiles: [{ id, full_name: 'Prueba local' }],
+      orders: [
+        {
+          id,
+          order_items: [],
+          fulfillments: [],
+          payment_obligations: [],
+          payments: [],
+          refunds: [],
+          number: 'P-10038',
+          buyer_id: id,
+          placed_at: now,
+          status: 'in_progress',
+          payment_status: 'partially_paid',
+          items_usd: '69.90',
+          shipping_usd: '0',
+          financing_usd: '0',
+          total_usd: '69.90',
+          paid_usd: '20.00',
+          refunded_usd: '0',
+          plan_code: 'full',
+          ship_to: { city: 'Valencia' },
+          is_demo: true,
+        },
+      ],
+      stores: [store],
+      categories: [category],
+      products: [product],
+      product_variants: [
+        { ...product.product_variants[0], price_usd: '29.90', stock: 2, product_id: id, products: product },
+      ],
+    };
+    let out = Object.hasOwn(rows, table) ? rows[table] : [];
+    for (const [field, value] of url.searchParams) {
+      if (value.startsWith('eq.'))
+        out = out.filter(
+          (row) => String(field.split('.').reduce((data, name) => data?.[name], row)) === value.slice(3),
+        );
+      if (value.startsWith('ilike.'))
+        out = out.filter((row) =>
+          String(row[field]).toLowerCase().includes(value.slice(6).replaceAll('%', '').toLowerCase()),
+        );
+    }
+    if (req.headers.accept?.includes('vnd.pgrst.object'))
+      return out.length
+        ? reply(out[0])
+        : reply({ code: 'PGRST116', message: 'No rows', details: 'The result contains 0 rows' }, 406);
+    return reply(out);
+  });
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href) fixture().listen(54831, '127.0.0.1');

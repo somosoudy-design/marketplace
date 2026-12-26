@@ -44,3 +44,139 @@ body {
 .font-display { font-weight: 700; letter-spacing: -0.02em; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 ::selection { background: var(--brand-soft); }
+
+/* The guest entry point also serves deep links to seller and administrator tasks. */
+.panel-access {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100dvh;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--brand) 9%, transparent), transparent 68%);
+}
+.panel-access-form {
+  display: grid;
+  gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: clamp(20px, 6vw, 36px);
+  border-radius: 24px;
+  box-shadow: 0 12px 40px -20px rgb(47 27 98 / 18%);
+}
+.panel-access input { min-height: 48px; font-size: 16px; }
+.panel-access input[name="password"] { padding-right: 48px; }
+.panel-access button[type="submit"] { min-height: 48px; font-size: 16px; }
+@media (max-height: 630px), (max-width: 360px) {
+  .panel-access { padding: 12px; }
+  .panel-access-form { padding: 18px; gap: 14px; border-radius: 18px; }
+  .panel-access h1 { font-size: 22px; margin-top: 8px; }
+  .panel-access header p { font-size: 13px; }
+}
+
+/* Reflow single-record rows according to the space actually available in a
+   page, a card or a dialog. Keep column headers for screen readers. */
+.panel-data { container: panel-data / inline-size; }
+.panel-col-label { display: none; }
+.panel-table { font-variant-numeric: tabular-nums; }
+.panel-data, .panel-data table { overflow-wrap: anywhere; }
+.panel-table tbody tr:focus-within { background: color-mix(in srgb, var(--brand) 5%, transparent); }
+.panel-heading { overflow-wrap: anywhere; }
+.panel-heading > div { max-width: 100%; }
+.panel-dialog-body > :first-child { flex-shrink: 0; }
+.panel-dialog-body > :first-child h2 { max-height: min(22dvh, 5.5em); overflow: auto; overflow-wrap: anywhere; }
+.panel-dialog-body > :nth-child(2) { overscroll-behavior: contain; }
+@container panel-data (max-width: 759px) {
+  .panel-table, .panel-table tbody { display: block; width: 100%; }
+  .panel-table > thead {
+    position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%);
+    overflow: hidden; white-space: nowrap;
+  }
+  .panel-table tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 11px;
+    padding: 16px;
+  }
+  .panel-table tbody > tr > td {
+    min-width: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .panel-table td:first-child, .panel-table td[data-col=""], .panel-table td[data-col="Ficha"],
+  .panel-table td[data-col="Detalle"], .panel-table td[data-col="Nota"], .panel-table td[data-col="Motivo"] {
+    grid-column: 1 / -1;
+  }
+  .panel-table td:not(:first-child) > .panel-col-label {
+    display: block; margin-bottom: 3px;
+    font-size: 12px; line-height: 1.35;
+    color: var(--text-secondary); font-weight: 500;
+    text-align: left;
+  }
+  .panel-table td[data-col="Ficha"] > .panel-col-label { display: none; }
+  .panel-table td[data-col="Ficha"] > a {
+    justify-content: center;
+    width: 100%;
+    border-radius: 12px;
+    background: var(--brand-soft);
+  }
+  .panel-table tbody > tr > td:first-child { font-size: 15px; font-weight: 600; align-self: center; }
+  .panel-table td:first-child :is(button,a) { min-height: 44px; display: inline-flex; align-items: center; }
+  .panel-table td:first-child > .panel-col-label { display: none; }
+  .panel-table .truncate, .panel-table .panel-badge, .panel-table td :is(div, span, a, button) {
+    min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  }
+  .panel-table .truncate { overflow: visible; }
+  .panel-table td div.flex { flex-wrap: wrap; }
+  .panel-table td div.flex:has(> img, > [aria-hidden="true"]) { flex-wrap: nowrap; }
+  .panel-table td[data-col="Inventario"]:has(input) + td:last-child { grid-column: auto; align-self: end; }
+  .panel-table td[data-col="Inventario"]:has(input) { grid-column: 1; }
+  .panel-table td[data-col="Inventario"] > div { max-width: 100%; }
+  .panel-table td:empty { display: none; }
+  .panel-table td input { max-width: 100%; }
+}
+@container panel-data (min-width: 515px) and (max-width: 759px) {
+  .panel-table tbody > tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel-table td[data-col="Inventario"]:has(input) { grid-column: 1 / span 2; }
+}
+@container panel-data (max-width: 235px) {
+  .panel-table tbody > tr { display: flex; flex-direction: column; padding: 12px; }
+  .panel-table tbody > tr > td { width: 100%; }
+}
+@media (max-width: 767px) {
+  .panel-heading { margin-bottom: 16px; gap: 12px; align-items: center; }
+  .panel-heading h1 { font-size: 24px; }
+  .panel-heading h1 + p { font-size: 14px; line-height: 1.5; }
+  .panel-tabs {
+    margin-inline: -4px;
+    padding: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 4px;
+    scrollbar-width: thin;
+  }
+  .panel-tabs.mb-5 { margin-bottom: 10px; }
+  .panel-tabs button { padding-inline: 13px; }
+  :where(main, dialog) :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size: 16px; }
+  .panel-dialog-body > :first-child h2 { font-size: 18px; }
+  .panel-dialog-body > :nth-child(3) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+  .panel-dialog-body > :nth-child(3) > button { flex: 1 1 40%; padding-inline: 8px; }
+}
+@media (max-height: 490px) {
+  .panel-dialog-body { max-height: 92dvh; display: block; overflow-y: auto; }
+  .panel-dialog-body > :first-child h2 { max-height: none; }
+  .panel-dialog-body > :nth-child(2) { overflow-y: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse { animation: none; }
+}

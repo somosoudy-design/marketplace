@@ -27,7 +27,8 @@ export default function ProductsPage() {
     queryFn: async () => {
       const out: Record<string, number> = {};
       await Promise.all(STATUSES.map(async (s) => {
-        const { count } = await db('products').select('id', { count: 'exact', head: true }).eq('moderation_status', s);
+        const { count, error } = await db('products').select('id', { count: 'exact', head: true }).eq('moderation_status', s);
+        if (error) throw error;
         out[s] = count ?? 0;
       }));
       return out;
@@ -47,7 +48,10 @@ export default function ProductsPage() {
   return (
     <>
       <PageHeader eyebrow="Catálogo" title="Productos y moderación" description="Las categorías sensibles y las tiendas nuevas pasan por revisión antes de publicarse. Rechazar o suspender exige un motivo que la tienda verá." />
-      <Tabs value={status} onChange={setStatus} items={STATUSES.map((s) => ({ value: s, label: MODERATION_LABEL[s]!, count: counts.data?.[s] }))} />
+      {counts.isError && <p role="status" className="mb-2 text-sm text-ink-2">
+        No pudimos actualizar los totales. <button type="button" className="min-h-11 font-semibold text-brand" onClick={() => counts.refetch()}>Reintentar</button>
+      </p>}
+      <Tabs value={status} onChange={setStatus} items={STATUSES.map((s) => ({ value: s, label: MODERATION_LABEL[s]!, count: counts.isError ? undefined : counts.data?.[s] }))} />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="relative min-w-[260px] flex-1">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
@@ -67,7 +71,10 @@ export default function ProductsPage() {
               const img = [...p.product_images].sort((a, b) => a.sort - b.sort)[0];
               const c = cat(p.category_id);
               return (
-                <tr key={p.id} className="cursor-pointer hover:bg-sunken/50" onClick={() => setOpen(p)}>
+                <tr key={p.id} className="cursor-pointer hover:bg-sunken/50" onClick={event => {
+                  event.currentTarget.querySelector('button')?.focus({ preventScroll: true });
+                  setOpen(p);
+                }}>
                   <Td>
                     <div className="flex items-center gap-3">
                       <Thumb src={catalogImage(img?.path)} alt={p.title} size={36} />

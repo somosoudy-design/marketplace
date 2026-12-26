@@ -13,8 +13,12 @@ export function safePanelReturn(raw: string | null): string | null {
   if (url.searchParams.has('id') && (url.searchParams.getAll('id').length !== 1 || !validStoreId(url.searchParams.get('id')))) {
     return '/sin-acceso';
   }
+  const editor = url.pathname.replace(/\/$/, '') === '/admin/productos/editar';
+  if (editor && url.searchParams.has('store') &&
+    (url.searchParams.getAll('store').length !== 1 || !validStoreId(url.searchParams.get('store')))) return '/sin-acceso';
   for (const [name, value] of url.searchParams) {
     if (name === 'id' && validStoreId(value)) result.set(name, value);
+    else if (editor && name === 'store' && validStoreId(value)) result.set(name, value);
     else if (name === 'tab' && /^[a-z0-9-]{1,40}$/.test(value)) result.set(name, value);
   }
   return url.pathname + (result.size ? '?' + result : '');

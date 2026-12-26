@@ -1,7 +1,7 @@
 'use client';
-import { LoaderCircle, type LucideIcon } from 'lucide-react';
+import { ImageOff, LoaderCircle, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { cloneElement, forwardRef, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactElement, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Children, cloneElement, forwardRef, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactElement, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -10,7 +10,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 // ---------- layout ----------
 export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="panel-heading mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow ? <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-brand">{eyebrow}</p> : null}
         <h1 className="font-display text-[30px] leading-tight font-semibold text-ink">{title}</h1>
@@ -133,15 +133,46 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 }
 
 export function Tabs<T extends string>({ value, onChange, items, flush }: { value: T; onChange: (v: T) => void; items: { value: T; label: string; count?: number }[]; flush?: boolean }) {
+  const strip = useRef<HTMLDivElement>(null);
+  function choose(item: T, button: HTMLButtonElement) {
+    onChange(item);
+    const list = strip.current;
+    if (!list) return;
+    const edge = list.getBoundingClientRect();
+    const bounds = button.getBoundingClientRect();
+    if (bounds.left < edge.left) list.scrollLeft -= edge.left - bounds.left + 6;
+    else if (bounds.right > edge.right) list.scrollLeft += bounds.right - edge.right + 6;
+  }
+  useEffect(() => {
+    const list = strip.current;
+    const current = list?.querySelector<HTMLElement>('[aria-selected=true]');
+    if (list && current && list.scrollWidth > list.clientWidth) {
+      const bounds = current.getBoundingClientRect();
+      const edge = list.getBoundingClientRect();
+      if (bounds.left < edge.left || bounds.right > edge.right)
+        list.scrollLeft += bounds.left - edge.left - 4;
+    }
+  }, [value]);
   return (
-    <div role="tablist" className={cx('flex flex-wrap gap-1.5', !flush && 'mb-5')}>
-      {items.map((i) => (
+    <div ref={strip} role="tablist" className={cx('panel-tabs flex flex-wrap gap-1.5', !flush && 'mb-5')}>
+      {items.map((i, index) => (
         <button
           key={i.value}
+          type="button"
           role="tab"
           aria-selected={value === i.value}
-          onClick={() => onChange(i.value)}
-          className={cx('inline-flex h-9 min-h-[44px] min-w-[44px] items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold transition-colors motion-reduce:transition-none', value === i.value ? 'border-ink bg-ink text-surface' : 'border-line-strong bg-surface text-ink hover:bg-sunken')}
+          tabIndex={value === i.value ? 0 : -1}
+          onClick={event => choose(i.value, event.currentTarget)}
+          onKeyDown={event => {
+            const at = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+              : event.key === 'ArrowLeft' ? (index + items.length - 1) % items.length
+              : event.key === 'ArrowRight' ? (index + 1) % items.length : -1;
+            if (at < 0) return;
+            event.preventDefault();
+            const next = strip.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[at];
+            if (next) { next.focus({ preventScroll: true }); choose(items[at]!.value, next); }
+          }}
+          className={cx('inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-[13.5px] font-semibold transition-colors motion-reduce:transition-none', value === i.value ? 'border-ink bg-ink text-surface' : 'border-line-strong bg-surface text-ink hover:bg-sunken')}
         >
           {i.label}
           {i.count != null ? <span className={cx('tabular rounded-full px-1.5 text-[12px]', value === i.value ? 'bg-surface/20' : 'bg-sunken')}>{i.count}</span> : null}
@@ -163,7 +194,7 @@ const toneClass: Record<Tone, string> = {
   editorial: 'bg-editorial-soft text-editorial',
 };
 export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: Tone; className?: string }) {
-  return <span className={cx('inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-bold', toneClass[tone], className)}>{children}</span>;
+  return <span className={cx('panel-badge inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-bold', toneClass[tone], className)}>{children}</span>;
 }
 
 export function Notice({ tone = 'info', title, children }: { tone?: Tone; title?: string; children?: ReactNode }) {
@@ -207,12 +238,32 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
 }
 
 // ---------- table ----------
+// Keep the table, controls and their focus intact at every width. A complex row
+// (spans, components, non-text headings) keeps its original scrolling layout.
+function responsiveRows(head: ReactNode[], children: ReactNode) {
+  if (!head.length || !head.every((value): value is string => typeof value === 'string')) return null;
+  const rows = [];
+  for (const row of Children.toArray(children)) {
+    if (!isValidElement<{ children: ReactNode; role?: string }>(row) || row.type !== 'tr') return null;
+    const cells = Children.toArray(row.props.children);
+    if (cells.length !== head.length) return null;
+    const labelled = [];
+    for (const [index, cell] of cells.entries()) {
+      if (!isValidElement<TdProps>(cell) || cell.type !== Td || cell.props.colSpan || cell.props.rowSpan) return null;
+      labelled.push(cloneElement(cell, { column: head[index] }));
+    }
+    rows.push(cloneElement(row, { role: 'row' }, labelled));
+  }
+  return rows;
+}
+
 export function Table({ head, children, className }: { head: ReactNode[]; children: ReactNode; className?: string }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLParagraphElement>(null);
   const previousRef = useRef<HTMLSpanElement>(null);
   const nextRef = useRef<HTMLSpanElement>(null);
   const hintId = useId();
+  const rows = responsiveRows(head, children);
   const columns = head.filter((cell): cell is string => typeof cell === 'string' && !!cell.trim()).slice(0, 2).join(', ');
   const regionLabel = columns ? `Tabla: ${columns}` : 'Tabla de datos';
 
@@ -269,29 +320,36 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
   }, [hintId, regionLabel]);
 
   return (
-    <div className="min-w-0">
+    <div className="panel-data min-w-0">
       <p ref={hintRef} id={hintId} hidden className="border-b border-line px-5 py-2 text-right text-xs text-ink-2">
         <span ref={previousRef} hidden aria-hidden="true" className="mr-1 text-brand">←</span>
         Desliza o usa las flechas para ver las columnas
         <span ref={nextRef} hidden aria-hidden="true" className="ml-1 text-brand">→</span>
       </p>
       <div ref={scrollerRef} className={cx('overflow-x-auto', className)}>
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-[12px] uppercase tracking-wide text-ink-3">
+        <table role={rows ? 'table' : undefined} className={cx('w-full border-collapse text-left text-sm', rows && 'panel-table')}>
+          <thead role={rows ? 'rowgroup' : undefined}>
+            <tr role={rows ? 'row' : undefined} className="border-b border-line text-[12px] uppercase tracking-wide text-ink-3">
               {head.map((h, i) => (
-                <th key={i} className="whitespace-nowrap px-4 py-2.5 font-bold first:pl-5 last:pr-5">{h}</th>
+                <th key={i} role={rows ? 'columnheader' : undefined} scope="col" className="whitespace-nowrap px-4 py-2.5 font-bold first:pl-5 last:pr-5">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="[&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-0">{children}</tbody>
+          <tbody role={rows ? 'rowgroup' : undefined} className="[&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-0">{rows ?? children}</tbody>
         </table>
       </div>
     </div>
   );
 }
-export function Td({ children, className, ...rest }: { children?: ReactNode; className?: string } & React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td {...rest} className={cx('px-4 py-3 align-middle first:pl-5 last:pr-5', className)}>{children}</td>;
+type TdProps = { column?: string } & React.TdHTMLAttributes<HTMLTableCellElement>;
+export function Td({ children, column, className, ...rest }: TdProps) {
+  return (
+    <td {...rest} role={column === undefined ? undefined : 'cell'} data-col={column}
+      className={cx('px-4 py-3 align-middle first:pl-5 last:pr-5', className)}>
+      {column && <span aria-hidden="true" className="panel-col-label">{column}</span>}
+      {children}
+    </td>
+  );
 }
 
 // ---------- dialog ----------
@@ -300,24 +358,30 @@ export function Dialog({ open, onClose, title, children, footer, wide, busy = fa
   const titleId = useId();
   useEffect(() => {
     const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (!d || !open) return;
+    const origin = document.activeElement;
+    if (!d.open) d.showModal();
+    return () => {
+      if (d.open) d.close();
+      if (origin instanceof HTMLElement && origin.isConnected &&
+        (document.activeElement === document.body || d.contains(document.activeElement))) {
+        origin.focus({ preventScroll: true });
+      }
+    };
   }, [open]);
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       aria-busy={busy || undefined}
-      onClose={onClose}
       onCancel={(e) => { e.preventDefault(); if (!busy) onClose(); }}
       className={cx('m-auto w-[min(94vw,520px)] rounded-[24px] border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-[var(--overlay)]', wide && 'w-[min(94vw,860px)]')}
     >
       {open ? (
-        <div className="flex max-h-[86vh] flex-col">
+        <div className="panel-dialog-body flex max-h-[86dvh] flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
             <h2 id={titleId} className="min-w-0 break-words font-display text-xl font-semibold">{title}</h2>
-            <button type="button" disabled={busy} onClick={onClose} aria-label="Cerrar" className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full text-2xl leading-none text-ink-3 hover:text-ink">×</button>
+            <button type="button" disabled={busy} onClick={onClose} aria-label="Cerrar" className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full text-2xl leading-none text-ink-3 hover:text-ink"><X size={20} aria-hidden /></button>
           </div>
           <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
           {footer ? <div className="flex shrink-0 flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6 sm:py-4">{footer}</div> : null}
@@ -331,6 +395,6 @@ export function Thumb({ src, alt, size = 44 }: { src: string | null | undefined;
   return src ? (
     <img src={src} alt={alt} width={size} height={size * 1.25} className="shrink-0 rounded-[10px] bg-sunken object-cover" style={{ width: size, height: size * 1.25 }} />
   ) : (
-    <div className="shrink-0 rounded-[10px] bg-sunken" style={{ width: size, height: size * 1.25 }} />
+    <div aria-hidden="true" className="grid shrink-0 place-items-center rounded-[10px] bg-sunken text-ink-3" style={{ width: size, height: size * 1.25 }}><ImageOff size={Math.min(20, size / 2)} /></div>
   );
 }

@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Adaptar las tablas y el acceso de ambos paneles y proteger la edición de inventario
+
+Se probaron las 34 rutas de operación de administración y ventas a 320 y 1280 px en Chromium y WebKit, además de los tres destinos de acceso. Las tablas de celdas simples se leen por registro en espacios pequeños, manteniendo las columnas y los controles en escritorio. El acceso mantiene el identificador de tienda al volver a editar un producto. La moderación muestra ausencia de fotos, historial, errores y un retorno de foco estable. El inventario requiere un cero explícito y la cantidad original antes de actualizar una variante.
+
+Pruebas locales. Compilación, lint, 88 pruebas unitarias y 14 recorridos específicos en dos motores. Se verificó el aviso por conflicto sin cambios reales. La [matriz](PLAN_INTEGRAL_2026-12-26.md) incluye las instrucciones para repetir las vistas con datos de prueba. Sigue pendiente comparar la versión privada de ofertas en la Mac antes de sustituir los servicios publicados. Próxima acción, acortar navegación y filtros para las tareas de mayor uso y avanzar en tienda y app.
+
 ## 26 diciembre 2026 · Inventariar recorridos y habilitar las pruebas completas del panel en Windows
 
 Oliver retoma las mejoras en tienda, administración, vendedores y app. [Plan y cobertura](PLAN_INTEGRAL_2026-12-26.md). Al inicio, Cloudflare sirve la tienda 041f0704 y el panel e9866bfe. La Mac no está conectada al entorno. Mantener las ofertas activas en ambos servicios. Una lectura pública verificó portada con productos, referencia válida, Monstera y mapa con 173 URL. Se capturaron las vistas públicas de teléfono y el acceso al panel en escritorio.

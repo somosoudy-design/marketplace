@@ -13,6 +13,15 @@ describe('panel navigation', () => {
       expect(safePanelReturn(login.searchParams.get('returnTo'))).toBe(path + search);
     }
   });
+  it('restores the product and store together only in the admin editor', () => {
+    const pathname = '/admin/productos/editar';
+    const search = '?id=' + a + '&store=' + b;
+    const login = new URL(panelLoginPath({ pathname, search: search + '&email=private' }), 'https://panel.mayami.app');
+    expect(safePanelReturn(login.searchParams.get('returnTo'))).toBe(pathname + search);
+    expect(safePanelReturn(pathname + search + '&store=' + a)).toBe('/sin-acceso');
+    expect(safePanelReturn(pathname + '?id=' + a + '&store=invalid')).toBe('/sin-acceso');
+    expect(safePanelReturn('/vendedor/productos/editar' + search)).toBe('/vendedor/productos/editar?id=' + a);
+  });
   it('only preserves recognized panel URLs and parameters', () => {
     for (const raw of ['//other.example', 'https://other.example', '/admin/../login', '/login', '/vendedor#session']) {
       expect(safePanelReturn(raw)).toBeNull();
