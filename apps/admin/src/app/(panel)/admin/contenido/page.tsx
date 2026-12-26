@@ -1,311 +1,403 @@
 'use client';
-import { photoTones, type PhotoTone } from '@kora/design-tokens';
-import { MODERATION_LABEL } from '@kora/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Plus, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { photoTones } from '@kora/design-tokens';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/toast';
-import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Thumb, Toggle, cx } from '@/components/ui';
-import { date, money } from '@/lib/format';
-import { catalogImage, db, run } from '@/lib/kora';
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorBox,
+  Field,
+  Input,
+  Loading,
+  Notice,
+  PageHeader,
+  Toggle,
+} from '@/components/ui';
+import { useLeaveForm, useUnsavedDraft } from '@/components/DraftBoundary';
+import { EditorialProducts, MoveButtons } from '@/components/EditorialProducts';
+import { EditorialReview, NewCollection, ToneField } from '@/components/EditorialReview';
+import { useAuth } from '@/lib/auth';
+import {
+  type EditorialCard,
+  type EditorialDraft,
+  type Collection,
+  emptyDraft,
+  inspectDraft,
+  sectionState,
+  visibleCard,
+} from '@/lib/editorial';
+import { readSections, readMembers, readCards } from '@/lib/editorial-data';
+import { moveCatalogPage } from '@/lib/product-filters';
+import './editorial.css';
 
-interface Collection {
-  id: string;
-  slug: string;
-  title: string;
-  subtitle: string | null;
-  tone: PhotoTone;
-  sort: number;
-  active: boolean;
-  starts_at: string | null;
-  ends_at: string | null;
-  collection_products: { product_id: string; sort: number }[];
-}
-interface ProductCard {
-  id: string;
-  title: string;
-  store_name: string;
-  image_path: string | null;
-  price_usd: string;
-  moderation_status: string;
-  store_status: string;
-}
-
-const TONE_LABEL: Record<PhotoTone, string> = { sand: 'Arena', sage: 'Salvia', blush: 'Rubor', mist: 'Bruma', clay: 'Arcilla', lilac: 'Lila', night: 'Noche' };
-const TONES = Object.keys(photoTones) as PhotoTone[];
-
-const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-const toLocalInput = (v: string | null) => (v ? new Date(new Date(v).getTime() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
-const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
-
-function live(c: Collection) {
-  const now = Date.now();
-  if (!c.active) return { label: 'Oculta', tone: 'neutral' as const };
-  if (c.starts_at && new Date(c.starts_at).getTime() > now) return { label: `Desde ${date(c.starts_at)}`, tone: 'info' as const };
-  if (c.ends_at && new Date(c.ends_at).getTime() <= now) return { label: 'Finalizada', tone: 'neutral' as const };
-  return { label: 'Visible', tone: 'success' as const };
-}
-
+type Working = { draft: EditorialDraft; cards: EditorialCard[] };
+type Mode = 'save' | 'delete';
+const countOf = (row: Collection) => row.collection_products[0]?.count ?? 0;
 export default function ContentPage() {
-  const qc = useQueryClient();
+  const { userId } = useAuth();
+  return userId ? <Workspace key={userId} actor={userId} /> : <Loading />;
+}
+function Workspace({ actor }: { actor: string }) {
   const toast = useToast();
-  const [chosen, setSelected] = useState<string | null>(null);
+  const leave = useLeaveForm();
+  const [chosen, setChosen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-
-  const list = useQuery({
-    queryKey: ['collections'],
-    queryFn: () => run<Collection[]>(db('collections').select('id, slug, title, subtitle, tone, sort, active, starts_at, ends_at, collection_products(product_id, sort)').order('sort').order('created_at')),
+  const [editing, setEditing] = useState<Working | null>(null);
+  const [review, setReview] = useState<Mode | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+  const top = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState('');
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+  const list = useQuery({ queryKey: ['collections', actor], queryFn: ({ signal }) => readSections(signal) });
+  const rows = editing?.draft.base ?? list.data ?? [];
+  const selected = editing?.draft.section.id ?? chosen ?? rows[0]?.id;
+  const section = rows.find((c) => c.id === selected);
+  const members = useQuery({
+    queryKey: ['collection-members', actor, selected],
+    enabled: !!section,
+    queryFn: ({ signal }) => readMembers(selected!, signal),
   });
-  // the first collection is open until the editor picks another
-  const selected = chosen ?? list.data?.[0]?.id ?? null;
-
-  const reorder = useMutation({
-    mutationFn: async ({ from, to }: { from: number; to: number }) => {
-      const rows = [...(list.data ?? [])];
-      const [moved] = rows.splice(from, 1);
-      rows.splice(to, 0, moved!);
-      await Promise.all(rows.map((r, i) => (r.sort === i + 1 ? null : run(db('collections').update({ sort: i + 1 }).eq('id', r.id)))));
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['collections'] }),
-    onError: toast.error,
+  const memberIds = members.data?.map((p) => p.product_id) ?? [];
+  const products = useQuery({
+    queryKey: ['collection-products', actor, selected, memberIds],
+    enabled: !!section && !!memberIds.length,
+    queryFn: ({ signal }) => readCards(memberIds, signal),
   });
-  const toggle = useMutation({
-    mutationFn: (c: Collection) => run(db('collections').update({ active: !c.active }).eq('id', c.id)),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['collections'] }),
-    onError: toast.error,
-  });
-
-  const current = list.data?.find((c) => c.id === selected) ?? null;
-  const firstVisible = list.data?.find((c) => live(c).tone === 'success');
+  const idsMatch = !!section && members.data?.length === countOf(section);
+  const unavailable = list.isError || members.isError || (memberIds.length && products.isError);
+  const ready = section && members.data && idsMatch && !unavailable && (!memberIds.length || products.data);
+  const view =
+    editing ?? (ready ? { draft: emptyDraft(rows, section!, members.data!), cards: products.data ?? [] } : null);
+  const d = view?.draft;
+  const check = d && inspectDraft(d);
+  const dirty = !!check?.dirty;
+  useUnsavedDraft(dirty && !locked);
+  const clear = () => {
+    setLocked(false);
+    setReview(null);
+    setEditing(null);
+    setRevision((n) => n + 1);
+    setPosition('');
+  };
+  function update(change: Partial<EditorialDraft>, extra?: EditorialCard) {
+    if (!view || locked || review) return;
+    const next = { ...view.draft, ...change };
+    const cards = extra ? [...view.cards.filter((c) => c.id !== extra.id), extra] : view.cards;
+    setEditing(inspectDraft(next).dirty ? { draft: next, cards } : null);
+  }
+  const select = (id: string) => {
+    const pick = () => {
+      if (id !== selected) {
+        clear();
+        setChosen(id);
+      }
+      requestAnimationFrame(() => moveCatalogPage(detail.current, () => {}));
+    };
+    if (id === selected) pick();
+    else if (!locked) leave(pick);
+  };
+  const create = () =>
+    leave(() => {
+      clear();
+      setCreating(true);
+    });
+  const reload = () => {
+    clear();
+    void list.refetch();
+    if (section) void members.refetch();
+    if (memberIds.length) void products.refetch();
+  };
+  const reviewChanges = (mode: Mode) => {
+    if (!view || locked || review) return;
+    setEditing(view);
+    setReview(mode);
+  };
+  const byId = new Map(rows.map((c) => [c.id, c]));
+  const positions = d?.order ?? rows.map((c) => c.id);
+  const visibleCount = view ? view.cards.filter((c) => d?.ids.includes(c.id) && visibleCard(c)).length : 0;
+  const cannotActivate = !!d?.active && !d.section.active && !visibleCount;
+  const pending = list.isFetching || members.isFetching || products.isFetching;
+  const current = d && check ? sectionState({ ...d.section, ...check.values }, clock) : null;
 
   return (
-    <>
+    <div className="editorial">
       <PageHeader
         eyebrow="Catálogo"
         title="Contenido editorial"
-        description="Las colecciones arman el inicio de la app. La primera visible aparece destacada; las demás, como carruseles en el orden que definas. Solo se muestran productos publicados de tiendas activas."
-        actions={<Button icon={Plus} onClick={() => setCreating(true)}>Nueva colección</Button>}
+        description="Organiza las colecciones, sus productos y las fechas en que se mostrarán."
+        actions={
+          <Button disabled={locked || list.isPending || list.isError} icon={Plus} onClick={create}>
+            Nueva colección
+          </Button>
+        }
       />
-      {list.isPending ? <Loading /> : list.isError ? <ErrorBox error={list.error} onRetry={() => list.refetch()} /> : !list.data.length ? (
-        <Card><Empty title="Sin colecciones" body="Crea la primera para darle forma al inicio de la app." action={<Button icon={Plus} onClick={() => setCreating(true)}>Nueva colección</Button>} /></Card>
+      {list.isError && <ErrorBox error={list.error} onRetry={() => list.refetch()} />}
+      {!editing && list.isPending ? (
+        <Loading />
+      ) : !rows.length && !list.isError ? (
+        <Card>
+          <Empty
+            title="Sin colecciones"
+            body="Crea una selección de productos. Empezará oculta hasta que decidas activarla."
+          />
+        </Card>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <Card padded={false}>
-            <ul className="divide-y divide-line">
-              {list.data.map((c, i) => {
-                const st = live(c);
-                return (
-                  <li key={c.id} className={cx('grid min-w-0 gap-1 px-4 py-3 first:rounded-t-[20px] last:rounded-b-[20px]', c.id === selected && 'bg-brand-soft/60')}>
-                    <button className="flex min-h-[44px] min-w-0 items-center gap-3 text-left" onClick={() => setSelected(c.id)} aria-current={c.id === selected ? 'true' : undefined}>
-                      <span className="size-9 shrink-0 rounded-[10px] border border-line" style={{ background: photoTones[c.tone]?.bg }} aria-hidden />
-                      <span className="min-w-0 break-words font-semibold text-ink">{c.title}</span>
-                    </button>
-                    <div className="flex flex-wrap items-center justify-between gap-x-2">
-                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-3">
-                        <Badge tone={st.tone}>{st.label}</Badge>
-                        <span>{c.collection_products.length} productos{firstVisible?.id === c.id ? ' · destacada' : ''}</span>
-                      </span>
-                      <div className="flex shrink-0 items-center">
-                        <button aria-label={`Subir ${c.title}`} disabled={i === 0 || reorder.isPending} onClick={() => reorder.mutate({ from: i, to: i - 1 })} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-ink-3 hover:bg-sunken hover:text-ink disabled:opacity-30"><ArrowUp size={18} /></button>
-                        <button aria-label={`Bajar ${c.title}`} disabled={i === list.data.length - 1 || reorder.isPending} onClick={() => reorder.mutate({ from: i, to: i + 1 })} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-ink-3 hover:bg-sunken hover:text-ink disabled:opacity-30"><ArrowDown size={18} /></button>
-                        <Toggle checked={c.active} label={`Mostrar ${c.title}`} onChange={() => toggle.mutate(c)} />
+        !!rows.length && (
+          <>
+            <div className="editorial-columns">
+              <div ref={top} tabIndex={-1} className="editorial-anchor">
+                <Card title="Colecciones" padded={false}>
+                  <ol className="editorial-sections">
+                    {positions.map((id, index) => {
+                      const row = byId.get(id)!;
+                      const open = id === selected;
+                      const state = (open && current) || sectionState(row, clock);
+                      const count = open && d ? d.ids.length : countOf(row);
+                      return (
+                        <li key={row.id} data-selected={open}>
+                          <button
+                            type="button"
+                            className="editorial-pick"
+                            aria-current={open ? 'true' : undefined}
+                            disabled={locked}
+                            onClick={() => select(row.id)}
+                          >
+                            <span
+                              aria-hidden
+                              data-dark={(open && d ? d.tone : row.tone) === 'night'}
+                              style={{ background: photoTones[open && d ? d.tone : row.tone]?.bg }}
+                            >
+                              {index + 1}
+                            </span>
+                            <span>{open && d ? d.title.trim() || row.title : row.title}</span>
+                          </button>
+                          <div className="editorial-controls">
+                            <div>
+                              <Badge tone={state.tone}>{state.label}</Badge>
+                              <small>{count === 1 ? '1 producto' : count + ' productos'}</small>
+                            </div>
+                            <fieldset className="min-w-0" disabled={!view || locked}>
+                              <MoveButtons
+                                title={'colección ' + row.title}
+                                index={index}
+                                ids={positions}
+                                change={(order) => {
+                                  update({ order });
+                                  setPosition(
+                                    row.title + ' · puesto ' + (order.indexOf(row.id) + 1) + ' de ' + order.length,
+                                  );
+                                }}
+                              />
+                            </fieldset>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className="sr-only" role="status">
+                    {position}
+                  </p>
+                </Card>
+              </div>
+
+              <div ref={detail} tabIndex={-1} className="editorial-anchor">
+                {view && d && check && current ? (
+                  <fieldset disabled={locked} className="editorial-right">
+                    <Card
+                      title="Datos de la colección"
+                      actions={
+                        <Button
+                          size="sm"
+                          icon={ArrowUp}
+                          variant="ghost"
+                          className="editorial-go-up"
+                          onClick={() => moveCatalogPage(top.current, () => {})}
+                        >
+                          Colecciones
+                        </Button>
+                      }
+                    >
+                      <div className="editorial-config">
+                        <div className="editorial-preview" data-tone={d.tone}>
+                          <span
+                            className="editorial-swatch"
+                            style={{ background: photoTones[d.tone]?.bg }}
+                            aria-hidden
+                          />
+                          <div>
+                            <strong>{d.title.trim() || 'Sin título'}</strong>
+                            {d.subtitle.trim() && <p>{d.subtitle.trim()}</p>}
+                            <small>
+                              {visibleCount === 1 ? '1 producto publicado' : visibleCount + ' productos publicados'} ·{' '}
+                              {current.label}
+                            </small>
+                          </div>
+                        </div>
+                        <div className="editorial-switch">
+                          <span>Activar colección</span>
+                          <Toggle
+                            checked={d.active}
+                            label="Activar colección"
+                            onChange={(active) => update({ active })}
+                          />
+                        </div>
+                        {cannotActivate ? (
+                          <div role="alert">
+                            <Notice tone="warning">
+                              Agrega un producto publicado de una tienda activa para mostrar la colección. También
+                              puedes guardarla oculta.
+                            </Notice>
+                          </div>
+                        ) : d.active && current.label === 'Finalizada' ? (
+                          <Notice tone="warning">
+                            El período terminó. Ajusta la fecha de fin para volver a mostrarla.
+                          </Notice>
+                        ) : null}
+                        <Field label="Título" error={check.errors.title}>
+                          <Input maxLength={80} value={d.title} onChange={(e) => update({ title: e.target.value })} />
+                        </Field>
+                        <Field label="Subtítulo" hint="Opcional">
+                          <Input
+                            maxLength={80}
+                            value={d.subtitle}
+                            onChange={(e) => update({ subtitle: e.target.value })}
+                          />
+                        </Field>
+                        <div className="editorial-dates">
+                          <p>Horario de Venezuela · Fechas opcionales</p>
+                          <Field label="Visible desde" error={check.errors.starts}>
+                            <Input
+                              type="datetime-local"
+                              value={d.starts}
+                              onChange={(e) => update({ starts: e.target.value })}
+                            />
+                          </Field>
+                          <Field label="Visible hasta" error={check.errors.ends}>
+                            <Input
+                              type="datetime-local"
+                              value={d.ends}
+                              onChange={(e) => update({ ends: e.target.value })}
+                            />
+                          </Field>
+                        </div>
+                        <ToneField value={d.tone} onChange={(tone) => update({ tone })} />
+                        <p className="text-[13px] text-ink-2">
+                          Solo se muestran productos publicados de tiendas activas. El orden de las colecciones es
+                          independiente de la campaña de portada.
+                        </p>
                       </div>
+                    </Card>
+                    <EditorialProducts
+                      key={selected + '-' + revision}
+                      actor={actor}
+                      ids={d.ids}
+                      cards={view.cards}
+                      change={(ids, added) => update({ ids }, added)}
+                    />
+                    <div className="editorial-delete">
+                      <Button
+                        variant="ghost"
+                        icon={Trash2}
+                        disabled={dirty || !!unavailable || pending}
+                        onClick={() => reviewChanges('delete')}
+                      >
+                        Eliminar
+                      </Button>
+                      {dirty && <small>Antes de eliminar, guarda o descarta el borrador.</small>}
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-          {current ? <CollectionEditor key={current.id} collection={current} onDeleted={() => setSelected(null)} /> : null}
-        </div>
+                  </fieldset>
+                ) : !section ? (
+                  <Card>
+                    <Empty
+                      title="La colección ya no está disponible"
+                      body="Vuelve a la lista y elige otra colección."
+                      action={<Button onClick={() => setChosen(null)}>Volver a la lista</Button>}
+                    />
+                  </Card>
+                ) : unavailable ? (
+                  <ErrorBox error={members.error ?? products.error ?? list.error} onRetry={reload} />
+                ) : members.data && !idsMatch && !pending ? (
+                  <Notice tone="warning">
+                    La selección cambió mientras se cargaba.{' '}
+                    <Button variant="ghost" onClick={reload}>
+                      Actualizar colección
+                    </Button>
+                  </Notice>
+                ) : (
+                  <Loading />
+                )}
+              </div>
+            </div>
+            {locked ? (
+              <div className="editorial-save">
+                <p role="alert">Revisa la versión actual antes de volver a editar.</p>
+                <Button variant="secondary" onClick={reload}>
+                  Actualizar colección
+                </Button>
+              </div>
+            ) : dirty && check ? (
+              <div className="editorial-save">
+                <p role="status">
+                  {!check.valid
+                    ? 'Revisa los campos marcados.'
+                    : cannotActivate
+                      ? 'Revisa la activación.'
+                      : 'Cambios sin guardar'}
+                </p>
+                <Button variant="secondary" onClick={() => leave(clear)}>
+                  Descartar
+                </Button>
+                <Button disabled={!check.valid || cannotActivate || pending} onClick={() => reviewChanges('save')}>
+                  Revisar cambios
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )
       )}
-      <CreateCollection open={creating} nextSort={(list.data?.length ?? 0) + 1} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); setSelected(id); }} />
-    </>
-  );
-}
-
-function CreateCollection({ open, nextSort, onClose, onCreated }: { open: boolean; nextSort: number; onClose: () => void; onCreated: (id: string) => void }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [title, setTitle] = useState('');
-  const [subtitle, setSubtitle] = useState('');
-  const [tone, setTone] = useState<PhotoTone>('sand');
-  const create = useMutation({
-    mutationFn: () => run<{ id: string }>(db('collections').insert({ title: title.trim(), subtitle: subtitle.trim() || null, tone, slug: `${slugify(title)}-${Date.now().toString(36).slice(-4)}`, sort: nextSort, active: false }).select('id').single()),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['collections'] });
-      toast.ok('Colección creada. Agrega productos y actívala cuando esté lista.');
-      setTitle('');
-      setSubtitle('');
-      onCreated(r.id);
-    },
-    onError: toast.error,
-  });
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title="Nueva colección"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button disabled={title.trim().length < 3} loading={create.isPending} onClick={() => create.mutate()}>Crear</Button></>}
-    >
-      <div className="flex flex-col gap-4">
-        <Field label="Título"><Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Ideas para regalar" /></Field>
-        <Field label="Subtítulo" hint="Opcional. Una línea corta."><Input value={subtitle} maxLength={80} onChange={(e) => setSubtitle(e.target.value)} placeholder="Menos de 50 USD" /></Field>
-        <ToneField value={tone} onChange={setTone} />
-        <Notice tone="info">Se crea oculta para que puedas armarla antes de mostrarla.</Notice>
-      </div>
-    </Dialog>
-  );
-}
-
-function ToneField({ value, onChange }: { value: PhotoTone; onChange: (t: PhotoTone) => void }) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">Tono de fondo</legend>
-      <div className="flex flex-wrap gap-2" role="radiogroup">
-        {TONES.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="radio"
-            aria-checked={value === t}
-            onClick={() => onChange(t)}
-            className={cx('flex items-center gap-2 rounded-full border px-2.5 py-1 text-[13px] font-semibold', value === t ? 'border-brand text-brand' : 'border-line-strong text-ink-2')}
-          >
-            <span className="size-4 rounded-full border border-line" style={{ background: photoTones[t].bg }} />
-            {TONE_LABEL[t]}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function CollectionEditor({ collection: c, onDeleted }: { collection: Collection; onDeleted: () => void }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [form, setForm] = useState({ title: c.title, subtitle: c.subtitle ?? '', tone: c.tone, starts: toLocalInput(c.starts_at), ends: toLocalInput(c.ends_at) });
-  const [q, setQ] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const ids = [...c.collection_products].sort((a, b) => a.sort - b.sort).map((p) => p.product_id);
-
-  const products = useQuery({
-    queryKey: ['collection-products', c.id, ids],
-    queryFn: () => run<ProductCard[]>(db('product_cards').select('id, title, store_name, image_path, price_usd, moderation_status, store_status').in('id', ids)),
-    enabled: ids.length > 0,
-  });
-  const ordered = ids.map((id) => products.data?.find((p) => p.id === id)).filter((p): p is ProductCard => !!p);
-  const search = useQuery({
-    queryKey: ['collection-search', q],
-    queryFn: () => run<ProductCard[]>(db('product_cards').select('id, title, store_name, image_path, price_usd, moderation_status, store_status').ilike('title', `%${q.trim()}%`).order('popularity', { ascending: false }).limit(8)),
-    enabled: q.trim().length >= 2,
-  });
-
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['collections'] });
-  const save = useMutation({
-    mutationFn: () => {
-      const starts = fromLocalInput(form.starts);
-      const ends = fromLocalInput(form.ends);
-      if (starts && ends && ends <= starts) throw new Error('La fecha de fin debe ser posterior al inicio.');
-      return run(db('collections').update({ title: form.title.trim(), subtitle: form.subtitle.trim() || null, tone: form.tone, starts_at: starts, ends_at: ends }).eq('id', c.id));
-    },
-    onSuccess: () => { invalidate(); toast.ok('Colección guardada.'); },
-    onError: toast.error,
-  });
-  const add = useMutation({
-    mutationFn: (productId: string) => run(db('collection_products').insert({ collection_id: c.id, product_id: productId, sort: ids.length })),
-    onSuccess: invalidate,
-    onError: toast.error,
-  });
-  const remove = useMutation({
-    mutationFn: (productId: string) => run(db('collection_products').delete().eq('collection_id', c.id).eq('product_id', productId)),
-    onSuccess: invalidate,
-    onError: toast.error,
-  });
-  const move = useMutation({
-    mutationFn: async ({ from, to }: { from: number; to: number }) => {
-      const next = [...ids];
-      const [m] = next.splice(from, 1);
-      next.splice(to, 0, m!);
-      await Promise.all(next.map((id, i) => run(db('collection_products').update({ sort: i }).eq('collection_id', c.id).eq('product_id', id))));
-    },
-    onSuccess: invalidate,
-    onError: toast.error,
-  });
-  const del = useMutation({
-    mutationFn: () => run(db('collections').delete().eq('id', c.id)),
-    onSuccess: () => { invalidate(); onDeleted(); toast.ok('Colección eliminada.'); },
-    onError: toast.error,
-  });
-
-  const hiddenCount = ordered.filter((p) => p.moderation_status !== 'published' || p.store_status !== 'active').length;
-  const dirty = form.title !== c.title || form.subtitle !== (c.subtitle ?? '') || form.tone !== c.tone || form.starts !== toLocalInput(c.starts_at) || form.ends !== toLocalInput(c.ends_at);
-
-  return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <Card title="Datos de la colección" actions={<Button size="sm" variant="ghost" icon={Trash2} onClick={() => setConfirmDelete(true)}>Eliminar</Button>}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Título"><Input value={form.title} maxLength={80} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Subtítulo"><Input value={form.subtitle} maxLength={80} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} /></Field>
-          <Field label="Visible desde" hint="Opcional. Hora de Venezuela."><Input type="datetime-local" value={form.starts} onChange={(e) => setForm({ ...form, starts: e.target.value })} /></Field>
-          <Field label="Visible hasta" hint="Opcional."><Input type="datetime-local" value={form.ends} onChange={(e) => setForm({ ...form, ends: e.target.value })} /></Field>
-          <div className="md:col-span-2"><ToneField value={form.tone} onChange={(tone) => setForm({ ...form, tone })} /></div>
-        </div>
-        <div className="mt-5 flex justify-end">
-          <Button disabled={!dirty || form.title.trim().length < 3} loading={save.isPending} onClick={() => save.mutate()}>Guardar cambios</Button>
-        </div>
-      </Card>
-
-      <Card title={`Productos (${ids.length})`}>
-        {hiddenCount ? <div className="mb-4"><Notice tone="warning">{hiddenCount === 1 ? 'Un producto no se muestra' : `${hiddenCount} productos no se muestran`} porque no está publicado o su tienda no está activa.</Notice></div> : null}
-        <div className="relative mb-3">
-          <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-          <Input aria-label="Buscar productos para agregar" placeholder="Buscar productos para agregar" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
-        </div>
-        {q.trim().length >= 2 ? (
-          <ul className="mb-5 divide-y divide-line rounded-[14px] border border-line">
-            {search.isPending ? <li className="px-4 py-3 text-sm text-ink-3">Buscando…</li> : !search.data?.length ? <li className="px-4 py-3 text-sm text-ink-3">Sin resultados.</li> : search.data.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                <Thumb src={catalogImage(p.image_path)} alt={p.title} size={32} />
-                <div className="min-w-[min(100%,120px)] flex-1">
-                  <p className="truncate text-sm font-semibold">{p.title}</p>
-                  <p className="text-[12px] text-ink-3">{p.store_name} · {money(p.price_usd, 'USD')}{p.moderation_status !== 'published' ? ` · ${MODERATION_LABEL[p.moderation_status as keyof typeof MODERATION_LABEL] ?? p.moderation_status}` : ''}</p>
-                </div>
-                {ids.includes(p.id) ? <Badge>Ya incluido</Badge> : <Button size="sm" variant="secondary" icon={Plus} loading={add.isPending && add.variables === p.id} onClick={() => add.mutate(p.id)}>Agregar</Button>}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {!ids.length ? <p className="py-6 text-center text-sm text-ink-3">Busca productos para agregarlos a esta colección.</p> : products.isPending ? <Loading rows={3} /> : (
-          <ol className="divide-y divide-line">
-            {ordered.map((p, i) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                <span className="w-5 text-right text-[12px] font-bold text-ink-3 tabular">{i + 1}</span>
-                <Thumb src={catalogImage(p.image_path)} alt={p.title} size={36} />
-                <div className="min-w-[min(100%,120px)] flex-1">
-                  <p className="break-words text-sm font-semibold">{p.title}</p>
-                  <p className="text-[12px] text-ink-3">{p.store_name} · {money(p.price_usd, 'USD')}</p>
-                </div>
-                {p.moderation_status !== 'published' || p.store_status !== 'active' ? <Badge tone="warning">No visible</Badge> : null}
-                <div className="ml-auto flex shrink-0">
-                  <button aria-label={`Subir ${p.title}`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ from: i, to: i - 1 })} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-ink-3 hover:bg-sunken hover:text-ink disabled:opacity-30"><ArrowUp size={18} /></button>
-                  <button aria-label={`Bajar ${p.title}`} disabled={i === ordered.length - 1 || move.isPending} onClick={() => move.mutate({ from: i, to: i + 1 })} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-ink-3 hover:bg-sunken hover:text-ink disabled:opacity-30"><ArrowDown size={18} /></button>
-                  <button aria-label={`Quitar ${p.title}`} onClick={() => remove.mutate(p.id)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-ink-3 hover:bg-sunken hover:text-danger"><Trash2 size={18} /></button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
-
-      <Dialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title="Eliminar colección"
-        footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancelar</Button><Button variant="danger" loading={del.isPending} onClick={() => del.mutate()}>Eliminar</Button></>}
-      >
-        <p className="text-sm text-ink-2">Se elimina «{c.title}» del inicio. Los productos no se borran. Si solo quieres ocultarla, usa el interruptor de la lista.</p>
-      </Dialog>
+      {creating && (
+        <NewCollection
+          close={() => setCreating(false)}
+          done={(id) => {
+            setCreating(false);
+            setChosen(id);
+            toast.ok('Colección creada y oculta. Agrega productos para continuar.');
+            requestAnimationFrame(() => moveCatalogPage(detail.current, () => {}));
+          }}
+        />
+      )}
+      {review && editing && (
+        <EditorialReview
+          draft={editing.draft}
+          cards={editing.cards}
+          deleting={review === 'delete'}
+          back={() => {
+            if (review === 'delete') setEditing(null);
+            setReview(null);
+          }}
+          done={() => {
+            clear();
+            if (review === 'delete') {
+              setChosen(null);
+              toast.ok('Colección eliminada. Los productos siguen en el catálogo.');
+            } else toast.ok('Colección guardada.');
+          }}
+          blocked={() => {
+            setReview(null);
+            setLocked(true);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -48,7 +48,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/auditoria`](../apps/admin/src/app/%28panel%29/admin/auditoria/page.tsx) | Localizar un evento y leer detalles sin recortes | Paginación por identificador, detalle reservado, traducción, filtros de acción y fechas de Venezuela. Verificado en 320, 768 y 1280 px. |
 | [`/admin/categorias`](../apps/admin/src/app/%28panel%29/admin/categorias/page.tsx) | Orden, visibilidad y nombre de categoría | Búsqueda sin tildes, clasificación y vista previa, enlace duplicado, cambio de dirección y confirmación antes de cambiar la visibilidad. |
 | [`/admin/configuracion`](../apps/admin/src/app/%28panel%29/admin/configuracion/page.tsx) | Identificar ajustes modificables y restricciones | Métodos de pago, cuotas, comisiones y parámetros en 320, 390, 768, 1120 y 1280. Guardado parcial y sesión concurrente ensayados con datos ficticios. |
-| [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Fechas en hora de Venezuela, confirmación y recuperación del orden parcial. 32 recorridos con colecciones y artículos ficticios. |
 | [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vencidas y por vencer con el mismo corte diario del panel. Saldo neto, consulta por número, 161 filas y enlace a la sección Saldo. |
 | [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Lotes y entregas por páginas. Asignación explícita, revisión de etapa, pagos y notas públicas, resultados parciales y pérdida de respuesta con simulación local. |
 | [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Historial por estado, variantes completas, permisos por foto y confirmación de costos. Probado en los dos motores a seis anchos. |
@@ -302,3 +302,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Los pares de producto y comprador se deduplican por sección en el servicio existente. Se muestran por sección y se explica la atribución a siete días, sin presentar su suma como compras únicas.
 - La pantalla vacía ya no reserva cinco tarjetas de ceros. Admite coma o punto en los pesos y límites enteros. Restaurar los valores iniciales solo prepara una propuesta. La confirmación muestra diferencias y compara la versión al guardar.
 - 16 recorridos aislados en Chromium y WebKit, 222 pruebas del panel, 38 de herramientas, compilación y revisión estática. Ningún cambio real de ponderaciones ni activación de personalización.
+
+
+### Colecciones y revisión conjunta del panel
+
+- El editor respeta el horario de Caracas aunque el dispositivo esté en otra zona. Una colección nueva queda oculta hasta que se active. Antes de guardar se revisan las diferencias, qué productos se verían y las condiciones de visibilidad. Quitar una ficha de una colección conserva el producto.
+- Los cambios de orden usan varias operaciones del servicio actual. Se detienen al detectar un conflicto o una respuesta incierta. Se indica cuántos se confirmaron y se ofrece recargar sin repetir a ciegas. La lista completa no constituye una transacción única.
+- En Windows pasaron los 372 recorridos locales de los 14 archivos de pruebas del panel en Chromium y WebKit. Incluyen inventario de 507 variantes, 4 anchos, los 34 destinos con sesión de prueba y 3 de acceso. Se suman 229 pruebas internas y 38 de herramientas, revisión de tipos, estilo y compilación estática. Las comprobaciones con permisos y cambios de datos se limitan a simulaciones locales.

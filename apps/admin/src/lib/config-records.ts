@@ -27,13 +27,14 @@ export function sameConfig(a: unknown, b: unknown) {
 export async function configList<T extends RecordData>(
   { table, idKey, select, order, filter }: TableScope,
   signal: AbortSignal,
+  client?: BoundPanel['client'],
 ) {
   const all: T[] = [];
   const seen = new Set<unknown>();
   let total: number | null = null;
   const refresh = () => new Error('Los datos cambiaron mientras se cargaban. Vuelve a consultar la lista.');
   do {
-    let q = db(table).select(select, { count: 'exact' });
+    let q = db(table, client).select(select, { count: 'exact' });
     if (filter) q = filter(q);
     q = q.order(order);
     if (order !== idKey) q = q.order(idKey);

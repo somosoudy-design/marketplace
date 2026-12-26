@@ -595,6 +595,68 @@ export function fixture() {
           ]
         : [store];
     const rows = {
+      collections: [
+        {
+          id,
+          slug: 'sonido-en-casa',
+          title: 'Sonido en casa',
+          subtitle: 'Ideas para escuchar música',
+          tone: 'lilac',
+          sort: 1,
+          active: true,
+          starts_at: '2026-09-10T15:45:31.008Z',
+          ends_at: null,
+          collection_products: [{ count: 2 }],
+        },
+        {
+          id: second,
+          slug: 'regalos-de-temporada',
+          title: 'Regalos de temporada',
+          subtitle: null,
+          tone: 'mist',
+          sort: 3,
+          active: false,
+          starts_at: null,
+          ends_at: null,
+          collection_products: [{ count: 0 }],
+        },
+      ],
+      collection_products: [
+        { collection_id: id, product_id: id, sort: 0 },
+        { collection_id: id, product_id: second, sort: 4 },
+      ],
+      product_cards: [
+        {
+          id,
+          store_name: store.name,
+          title: product.title,
+          image_path: null,
+          price_usd: 29.9,
+          store_status: 'active',
+          moderation_status: 'published',
+          popularity: 15,
+        },
+        {
+          id: second,
+          store_name: store.name,
+          title: 'Altavoz estéreo portátil de prueba',
+          image_path: null,
+          price_usd: 20,
+          store_status: 'active',
+          moderation_status: 'pending',
+          popularity: 9,
+        },
+        {
+          id: '10000000-0000-4000-8000-000000000079',
+          store_name: store.name,
+          title: 'Altavoz mini recargable',
+          image_path: null,
+          price_usd: 18,
+          store_status: 'active',
+          moderation_status: 'published',
+          popularity: 7,
+        },
+      ],
       url_imports: [
         {
           id,
@@ -1042,7 +1104,7 @@ export function fixture() {
         out = out.filter(
           (row) => String(field.split('.').reduce((data, name) => data?.[name], row)) === value.slice(3),
         );
-      if (table === 'fulfillments' && field === 'id' && value.startsWith('in.('))
+      if ((table === 'fulfillments' || table === 'product_cards') && field === 'id' && value.startsWith('in.('))
         out = out.filter((r) => value.slice(4, -1).split(',').includes(r.id));
       if (table === 'fulfillments' && field === 'cargo_batch_id' && value === 'is.null')
         out = out.filter((r) => r.cargo_batch_id === null);
@@ -1058,6 +1120,19 @@ export function fixture() {
             .toLowerCase()
             .includes(value.slice(6).replaceAll('%', '').toLowerCase()),
         );
+    }
+    if (table === 'collections' && url.searchParams.get('select')?.includes('collection_products(product_id')) {
+      out = out.map((c) => ({
+        ...c,
+        collection_products: rows.collection_products.filter((p) => p.collection_id === c.id),
+      }));
+    } else if (table === 'collections' || table === 'collection_products' || table === 'product_cards') {
+      const fieldNames = url.searchParams
+        .get('select')
+        ?.split(',')
+        .map((s) => s.trim().replace(/\(.*/, ''));
+      if (fieldNames && !fieldNames.includes('*'))
+        out = out.map((row) => Object.fromEntries(fieldNames.map((k) => [k, row[k]])));
     }
     if (table === 'audit_log') {
       for (const [field, value] of url.searchParams) {

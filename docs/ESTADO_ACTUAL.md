@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Programar colecciones en hora de Venezuela y revisar los cambios de orden
+
+Panel completo en Windows con 372 recorridos en dos motores, 229 pruebas internas y 38 de herramientas. La ordenación usa operaciones separadas y el editor identifica los cambios confirmados en caso de interrupción. Se prepara la publicación del panel desde 19341770 tras revisión en aislamiento. Tienda al 100 % en 53421cbd con opiniones y cancelaciones. Se continúa con las colecciones en ambas tiendas y la revisión de pantallas móviles.
+
 ## 26 diciembre 2026 · Explicar las cifras por sección y revisar el orden de Para ti antes de guardarlo
 
 Corregida la suma de atribuciones entre secciones y la edición de pesos sin control de versión. 16 recorridos de recomendaciones, 222 pruebas del panel y 38 de herramientas. La tienda en preparación parte de 5c95cbd. Continúan las colecciones del panel y su relación con las pantallas de inicio.
