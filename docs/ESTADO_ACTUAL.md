@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Separar respuesta y cierre de reclamos y revisar el historial antes de actuar
+
+Panel de administración y tienda. Búsqueda paginada, apertura móvil, respuesta, destinatarios según los controles actuales, protección de borrador y comprobación previa de conversación y evidencia. Se eliminó el ciclo de consultas al montar los controles de mensajes. En Windows pasaron 28 recorridos de reclamos en Chromium y WebKit, 193 pruebas de panel y 38 de herramientas, tipos, lint y exportación. El servidor actual no admite versión de cierre y no se alteró. La actualización anterior de pedidos y entregas se verificó publicada. Sigue opiniones y denuncias con datos ficticios.
+
 ## 26 diciembre 2026 · Corregir la dirección sin salir de la compra y conservar los datos
 
 Tienda y app permiten ajustar el destino al comprar, con ciudad libre, teléfono local, selección tras guardar y comprobación de versión. Se conservan los campos si falla la red. No se enviaron compras ni se tocaron direcciones reales. En Windows pasaron 66 recorridos de tienda y 36 de la app en navegador, 299 pruebas de tienda, 213 de core y 151 de API. Tipos, lint y exportaciones locales de Android e iOS correctos. Sin publicación nativa. Siguiente paso, atención en reclamos y opiniones en ambos paneles.

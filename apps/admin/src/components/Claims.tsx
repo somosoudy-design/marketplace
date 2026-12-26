@@ -1,24 +1,36 @@
 'use client';
 import { CLAIM_REASON_LABEL, CLAIM_STATUS_LABEL } from '@kora/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronRight, Search } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { ClaimAudience } from '@kora/api';
-import { UgcActorChangedError } from '@kora/api';
+import { UgcActorChangedError, type Claim } from '@kora/api';
 import { useUgc } from '@/lib/ugc';
 import { useAuth } from '@/lib/auth';
-import { claimRecipientsReady } from '@/lib/claim-safety-model';
-import { ClaimSafetyActions, ClaimModeration, ClaimReportsBoard, CLAIM_AUDIENCES, useClaimSafety } from './ClaimSafety';
-import { useToast } from './toast';
-import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Loading, Notice, Table, Tabs, Td, Textarea, Select } from './ui';
-import { ago, claimTone, dateTime } from '@/lib/format';
+import { activeClaims, claimLookup, closedClaims } from '@/lib/claim-inbox';
+import { useListQuery } from '@/lib/panel-filters';
+import { ClaimReportsBoard } from './ClaimSafety';
+import { ClaimDialog } from './ClaimDialog';
+import { Pagination } from './Pagination';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, Select, Tabs } from './ui';
+import { ago, claimTone } from '@/lib/format';
 import { koraForActor, run } from '@/lib/kora';
-import { brand } from '@/lib/brand';
 
-type Claim = { id: string; number: string; order_id: string; fulfillment_id: string; store_id: string; buyer_id: string; reason: string; description: string; status: 'open' | 'seller_responded' | 'escalated' | 'resolved' | 'rejected'; resolution: string | null; created_at: string; updated_at: string; orders: { number: string } | null };
-type Msg = { id: number; author_id: string | null; author_role: string; body: string; created_at: string; audience: ClaimAudience; hidden: boolean; content_version: number };
-const OPEN: Array<'open' | 'seller_responded' | 'escalated' | 'resolved' | 'rejected'> = ['open', 'seller_responded', 'escalated'];
-
+export type ClaimRow = Pick<
+  Claim,
+  | 'id'
+  | 'number'
+  | 'buyer_id'
+  | 'order_id'
+  | 'fulfillment_id'
+  | 'store_id'
+  | 'reason'
+  | 'status'
+  | 'created_at'
+  | 'updated_at'
+> & { orders: { number: string } | null };
 type BoardProps = { role: 'admin' | 'seller'; storeId?: string; storeName?: (id: string) => string };
+const pageSize = 25;
+
 export function ClaimsBoard(props: BoardProps) {
   const { userId } = useAuth();
   return <ClaimsForActor key={`${userId}:${props.role}:${props.storeId ?? ''}`} {...props} />;
@@ -26,136 +38,232 @@ export function ClaimsBoard(props: BoardProps) {
 function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
   const ugc = useUgc();
   const [tab, setTab] = useState<'open' | 'closed'>('open');
-  const [open, setOpen] = useState<Claim | null>(null);
+  const [status, setStatus] = useState<Claim['status'] | ''>('');
+  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [opened, setOpened] = useState<ClaimRow | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const settled = useListQuery(search);
+  const typing = settled !== search.trim();
+  const { term, byOrder, invalid } = claimLookup(settled);
+  const group = tab === 'open' ? activeClaims : closedClaims;
   const q = useQuery({
-    queryKey: ['claims', ugc.actorId, role, storeId, tab, ugc.ownerRevision],
-    enabled: ugc.actorReady && !!ugc.actorId, gcTime: 0,
+    queryKey: ['claims', ugc.actorId, role, storeId, tab, status, page, byOrder, term, ugc.ownerRevision],
+    enabled: ugc.actorReady && !!ugc.actorId && (role === 'admin' || !!storeId) && !invalid && !typing,
+    gcTime: 0,
     queryFn: async () => {
       const bound = await koraForActor(ugc.actorId!);
       await bound.assertCurrent();
-      let r = bound.client.from('claims').select('*, orders(number)').in('status', tab === 'open' ? OPEN : ['resolved', 'rejected']).order('created_at', { ascending: true }).limit(200);
-      if (storeId) r = r.eq('store_id', storeId);
-      const result = await run<Claim[]>(r);
+      // The inbox never downloads message text or the full claim description.
+      const fields = 'id,number,order_id,fulfillment_id,store_id,buyer_id,reason,status,created_at,updated_at';
+      let query = bound.client
+        .from('claims')
+        .select(byOrder ? fields + ',orders!inner(number)' : fields + ',orders(number)')
+        .in('status', status ? [status] : group)
+        .order(tab === 'open' ? 'created_at' : 'updated_at', { ascending: tab === 'open' })
+        .order('id');
+      if (storeId) query = query.eq('store_id', storeId);
+      if (term) query = query.ilike(byOrder ? 'orders.number' : 'number', '%' + term + '%');
+      const rows = await run<ClaimRow[]>(query.range(page * pageSize, (page + 1) * pageSize));
       await bound.assertCurrent();
       if (!ugc.isOwnerCurrent()) throw new UgcActorChangedError();
-      return result;
+      return rows;
     },
   });
-  const buyerIds = [...new Set((q.data ?? []).map(c => c.buyer_id))].sort();
+  const rows = q.data?.slice(0, pageSize) ?? [];
+  const ids = [...new Set(rows.map((c) => c.buyer_id))].sort();
   const names = useQuery({
-    queryKey: ['claim-buyer-names', ugc.actorId, buyerIds.join(','), ugc.ownerRevision],
-    enabled: role === 'admin' && ugc.actorReady && !!ugc.actorId && buyerIds.length > 0,
+    queryKey: ['claim-buyer-names', ugc.actorId, ids, ugc.ownerRevision],
+    enabled: role === 'admin' && ugc.actorReady && !!ugc.actorId && ids.length > 0 && !invalid && !typing,
     gcTime: 0,
     queryFn: async () => {
-      const bound = await koraForActor(ugc.actorId!); await bound.assertCurrent();
-      const rows = await run<Array<{ id: string; full_name: string | null }>>(bound.client.from('profiles').select('id,full_name').in('id', buyerIds));
-      await bound.assertCurrent(); if (!ugc.isOwnerCurrent()) throw new UgcActorChangedError();
-      return Object.fromEntries(rows.map(row => [row.id, row.full_name ?? 'Cliente']));
+      const bound = await koraForActor(ugc.actorId!);
+      await bound.assertCurrent();
+      const result = await run<Array<{ id: string; full_name: string | null }>>(
+        bound.client.from('profiles').select('id,full_name').in('id', ids),
+      );
+      await bound.assertCurrent();
+      if (!ugc.isOwnerCurrent()) throw new UgcActorChangedError();
+      return Object.fromEntries(result.map((row) => [row.id, row.full_name ?? 'Cliente']));
     },
   });
-  const name = (id: string) => names.data?.[id] ?? 'Cliente';
+  function clear() {
+    setSearch('');
+    setStatus('');
+    setPage(0);
+  }
   if (!ugc.actorReady) return <Loading />;
+  const filtered = !!search.trim() || !!status;
   return (
     <>
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'open', label: 'Abiertos' }, { value: 'closed', label: 'Cerrados' }]} />
-      <Card padded={false}>
-        {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? <Empty title={tab === 'open' ? 'No hay reclamos abiertos' : 'Sin reclamos cerrados'} /> : (
-          <Table head={['Reclamo', 'Pedido', ...(storeName ? ['Tienda'] : []), ...(role === 'admin' ? ['Cliente'] : []), 'Motivo', 'Estado', 'Abierto', '']}>
-            {q.data.map((c) => (
-              <tr key={c.id} className="hover:bg-sunken/50">
-                <Td className="whitespace-nowrap font-semibold">{c.number}</Td>
-                <Td className="whitespace-nowrap">{c.orders?.number}</Td>
-                {storeName ? <Td>{storeName(c.store_id)}</Td> : null}
-                {role === 'admin' ? <Td>{name(c.buyer_id)}</Td> : null}
-                <Td>{CLAIM_REASON_LABEL[c.reason] ?? c.reason}</Td>
-                <Td><Badge tone={claimTone[c.status]}>{CLAIM_STATUS_LABEL[c.status]}</Badge></Td>
-                <Td className="whitespace-nowrap text-ink-3">{ago(c.created_at)}</Td>
-                <Td className="text-right"><Button size="sm" variant={c.status === 'escalated' || (role === 'seller' && c.status === 'open') ? 'primary' : 'secondary'} onClick={() => setOpen(c)}>Abrir</Button></Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
-      {open && ugc.actorReady ? <ClaimDialog key={`${ugc.actorId}:${open.id}`} claim={open} role={role} onClose={() => setOpen(null)} /> : null}
+      <div ref={top} className="scroll-mt-20">
+        <Tabs
+          value={tab}
+          onChange={(value) => {
+            setStatus('');
+            setPage(0);
+            setTab(value);
+          }}
+          items={[
+            { value: 'open', label: 'Abiertos' },
+            { value: 'closed', label: 'Cerrados' },
+          ]}
+        />
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 basis-[245px] grow">
+            <Search
+              aria-hidden
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3"
+            />
+            <Input
+              type="search"
+              aria-label="Buscar por reclamo o pedido"
+              autoComplete="off"
+              placeholder="Reclamo o pedido"
+              className="pl-10!"
+              maxLength={40}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+          <div className="min-w-0 basis-[245px] grow sm:grow-0">
+            <Select
+              aria-label="Estado del reclamo"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as typeof status);
+                setPage(0);
+              }}
+            >
+              <option value="">Todos los estados</option>
+              {group.map((key) => (
+                <option key={key} value={key}>
+                  {key === 'seller_responded'
+                    ? 'Con respuesta'
+                    : key === 'open'
+                      ? 'Sin respuesta'
+                      : key === 'rejected'
+                        ? 'Sin lugar'
+                        : CLAIM_STATUS_LABEL[key]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {filtered ? (
+            <Button variant="ghost" size="sm" onClick={clear}>
+              Limpiar
+            </Button>
+          ) : null}
+        </div>
+        <div aria-live="polite">
+          <Card padded={false}>
+            {typing ? (
+              <Loading rows={2} />
+            ) : invalid ? (
+              <Empty
+                title="Revisa el número"
+                body="Por ejemplo, R-9200 o P-10038. Para buscar por pedido incluye su prefijo."
+              />
+            ) : q.isPending ? (
+              <Loading />
+            ) : q.isError ? (
+              <ErrorBox error={q.error} onRetry={() => q.refetch()} />
+            ) : !rows.length ? (
+              <Empty
+                title={
+                  page
+                    ? 'No quedan reclamos en esta página'
+                    : filtered
+                      ? 'No encontramos coincidencias'
+                      : tab === 'open'
+                        ? 'Sin reclamos abiertos'
+                        : 'Sin reclamos cerrados'
+                }
+                body={
+                  filtered
+                    ? 'Prueba con otro número o cambia de pestaña. Para un pedido incluye su prefijo.'
+                    : undefined
+                }
+              />
+            ) : (
+              <ul aria-label="Lista de reclamos" className="divide-y divide-line">
+                {rows.map((c) => {
+                  const focus = role === 'seller' ? c.status === 'open' : c.status === 'escalated';
+                  const closed = closedClaims.includes(c.status);
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpened(c)}
+                        aria-label={'Abrir reclamo ' + c.number}
+                        className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-[16px] p-4 text-left [overflow-wrap:anywhere] transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none md:grid-cols-[minmax(170px,1.1fr)_minmax(120px,1fr)_minmax(132px,auto)_auto] md:gap-x-4 md:px-5"
+                      >
+                        <span className="flex min-w-0 flex-col gap-1">
+                          <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink-3">
+                            <span className="font-bold text-ink">{c.number}</span>
+                            {c.orders?.number ? <span>Pedido {c.orders.number}</span> : null}
+                          </span>
+                          <span className="text-[15px] font-semibold">
+                            {CLAIM_REASON_LABEL[c.reason] ?? 'Otro motivo'}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={18}
+                          aria-hidden
+                          className="row-span-3 text-ink-3 group-hover:text-brand md:order-last md:row-span-1"
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5 text-[13px] text-ink-2">
+                          {storeName ? <span className="font-medium">{storeName(c.store_id)}</span> : null}
+                          {role === 'admin' ? <span>{names.data?.[c.buyer_id] ?? 'Cliente'}</span> : null}
+                          {role === 'seller' ? (
+                            <span>
+                              {closed ? 'Cierre' : 'Apertura'} {ago(closed ? c.updated_at : c.created_at)}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-2 md:mt-0 md:flex-col md:items-end md:gap-1">
+                          <Badge tone={claimTone[c.status]}>
+                            {focus
+                              ? role === 'seller'
+                                ? 'Por responder'
+                                : 'Escalado'
+                              : c.status === 'rejected'
+                                ? 'Sin lugar'
+                                : CLAIM_STATUS_LABEL[c.status]}
+                          </Badge>
+                          {role === 'admin' ? (
+                            <span className="text-xs text-ink-3">{ago(closed ? c.updated_at : c.created_at)}</span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+        {!invalid && !typing ? (
+          <Pagination
+            label="reclamos"
+            page={page}
+            more={(q.data?.length ?? 0) > pageSize}
+            busy={q.isFetching}
+            change={(n) => {
+              setPage(n);
+              top.current?.scrollIntoView({ block: 'start' });
+            }}
+          />
+        ) : null}
+      </div>
+      {opened && ugc.actorReady ? (
+        <ClaimDialog key={ugc.actorId + ':' + opened.id} claim={opened} role={role} onClose={() => setOpened(null)} />
+      ) : null}
       {role === 'admin' ? <ClaimReportsBoard key={ugc.actorId} /> : null}
     </>
-  );
-}
-
-function ClaimDialog({ claim: c, role, onClose }: { claim: Claim; role: 'admin' | 'seller'; onClose: () => void }) {
-  const qc = useQueryClient(); const toast = useToast(); const safety = useClaimSafety(c.id); const writing = useRef(false);
-  const [body, setBody] = useState(''); const [resolution, setResolution] = useState('');
-  const [closing, setClosing] = useState<null | 'resolved' | 'rejected'>(null);
-  const [audience, setAudience] = useState<'' | ClaimAudience>(''); const [acceptedVersion, setAcceptedVersion] = useState<string | null>(null);
-  const msgs = useQuery({ queryKey: ['claim-messages', safety.actorId, c.id, safety.ownerRevision], queryFn: async () => await safety.read(api => api.claims.messages(c.id)) as unknown as Msg[], enabled: safety.actorReady && !!safety.actorId, refetchInterval: 20_000, gcTime: 0 });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ['claim-messages', safety.actorId, c.id] }); void qc.invalidateQueries({ queryKey: ['claims', safety.actorId] }); void qc.invalidateQueries({ queryKey: ['claim-evidence', safety.actorId] }); };
-  const admin = safety.status.data?.actor_role === 'admin';
-  const policy = safety.state.data; const accepted = !!policy && 'accepted' in policy && policy.accepted;
-  const consent = !!policy && (accepted || acceptedVersion === policy.version);
-  const post = useMutation({
-    mutationFn: async (attempt: { body: string; audience: '' | ClaimAudience; admin: boolean; controlsEnabled: boolean }) => {
-      const current = await safety.run(api => api.claimUgc.status(c.id));
-      if (current.enabled !== attempt.controlsEnabled || (current.actor_role === 'admin') !== attempt.admin) throw new Error('Los controles cambiaron. Revisa el envío actualizado antes de continuar.');
-      const fresh = await safety.run(api => api.ugc.status());
-      if (!fresh.accepted) { if (acceptedVersion !== fresh.version) throw new Error('Lee y acepta las normas vigentes antes de enviar.'); await safety.run(api => api.ugc.accept(fresh.version)); }
-      if (attempt.admin && attempt.controlsEnabled) { if (!attempt.audience) throw new Error('Elige los destinatarios del mensaje.'); return safety.run(api => api.claimUgc.adminMessage(c.id, attempt.body, attempt.audience as ClaimAudience)); }
-      if (attempt.admin && attempt.audience !== 'participants') throw new Error('Los destinatarios privados todavía no están habilitados.');
-      return safety.run(api => api.claims.post(c.id, attempt.body));
-    }, onSettled: () => { writing.current = false; },
-    onSuccess: () => { if (!safety.isCurrent()) return; setBody(''); setAudience(''); refresh(); },
-    onError: () => { if (safety.isCurrent()) { refresh(); void safety.state.refetch(); void safety.status.refetch(); } },
-  });
-  const resolve = useMutation({
-    mutationFn: (attempt: { closing: 'resolved' | 'rejected'; resolution: string }) => safety.run(api => api.admin.resolveClaim(c.id, attempt.closing, attempt.resolution)),
-    onSettled: () => { writing.current = false; },
-    onSuccess: () => { if (!safety.isCurrent()) return; toast.ok('Reclamo cerrado'); refresh(); onClose(); },
-  });
-  if (!safety.actorReady) return null;
-  const isOpen = OPEN.includes(c.status); const pending = post.isPending || resolve.isPending;
-  const send = () => { if (writing.current || !safety.statusReady || !consent || !body.trim() || !claimRecipientsReady(admin, audience)) return; writing.current = true; post.mutate({ body: body.trim(), audience, admin, controlsEnabled: safety.status.data?.enabled === true }); };
-  return (
-    <Dialog open wide busy={pending} onClose={() => { if (!writing.current) onClose(); }} title={`Reclamo ${c.number} · ${c.orders?.number ?? ''}`}
-      footer={admin && isOpen ? (closing ? (
-        <><Button variant="ghost" onClick={() => setClosing(null)}>Volver</Button><Button variant={closing === 'rejected' ? 'danger' : 'primary'} disabled={!resolution.trim() || pending} loading={resolve.isPending} onClick={() => { if (!writing.current && closing) { writing.current = true; resolve.mutate({ closing, resolution: resolution.trim() }); } }}>{closing === 'resolved' ? 'Cerrar como resuelto' : 'Cerrar sin lugar'}</Button></>
-      ) : (
-        <><Button variant="ghost" onClick={() => setClosing('rejected')}>Cerrar sin lugar</Button><Button onClick={() => setClosing('resolved')}>Resolver</Button></>
-      )) : undefined}
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2"><Badge tone={claimTone[c.status]}>{CLAIM_STATUS_LABEL[c.status]}</Badge><Badge>{CLAIM_REASON_LABEL[c.reason]}</Badge><span className="text-[13px] text-ink-3">{dateTime(c.created_at)}</span></div>
-        <p className="whitespace-pre-line rounded-[14px] bg-sunken p-4 text-sm">{c.description}</p>
-        {c.resolution ? <Notice tone="success" title="Resolución">{c.resolution}</Notice> : null}
-        <ol className="flex flex-col gap-2">
-          {(msgs.data ?? []).map((m) => (
-            <li key={m.id} className={`max-w-[80%] rounded-[14px] px-4 py-2.5 text-sm ${m.author_role === 'buyer' ? 'self-start bg-sunken' : 'self-end bg-brand-soft'}`}>
-              <p className="text-[12px] font-bold text-ink-3">{m.author_role === 'buyer' ? 'Cliente' : m.author_role === 'seller' ? 'Tienda' : brand.name} · {ago(m.created_at)}</p>
-              <p className="whitespace-pre-line">{m.body}</p>
-              <p className="mt-1 text-xs text-ink-3">{CLAIM_AUDIENCES[m.audience ?? 'participants']}{m.hidden ? ' · Retirado por moderación' : ''}</p>
-              {safety.available ? admin ? <ClaimModeration claimId={c.id} messageId={m.id} hidden={m.hidden === true} onDone={refresh} /> : m.author_role !== 'seller' ? <ClaimSafetyActions claimId={c.id} messageId={m.id} /> : null : null}
-            </li>
-          ))}
-        </ol>
-        {msgs.isError ? <ErrorBox error={msgs.error} onRetry={() => msgs.refetch()} /> : null}
-        {safety.status.isError ? <ErrorBox error={safety.status.error} onRetry={() => safety.status.refetch()} /> : null}
-        {safety.status.data?.blocked ? <Notice tone="warning">Contacto directo bloqueado. Los nuevos mensajes de cada parte sólo los recibe MAYAMI. El historial y la posibilidad de reclamar se conservan.</Notice> : null}
-        {!admin && safety.available ? <ClaimSafetyActions claimId={c.id} counterpart /> : null}
-        {isOpen && !closing ? (
-          <div className="flex flex-col gap-3">
-            {admin ? <Field label="Destinatarios del mensaje"><Select value={audience} disabled={pending} onChange={e => setAudience(e.target.value as typeof audience)}><option value="">Elige los destinatarios</option>{Object.entries(CLAIM_AUDIENCES).filter(([value]) => safety.available || value === 'participants').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field> : null}
-            <Textarea aria-label="Mensaje" value={body} maxLength={2000} disabled={pending} onChange={e => setBody(e.target.value)} placeholder={safety.status.data?.blocked && !admin ? 'Información para MAYAMI…' : role === 'seller' ? 'Explica cómo lo resolverás.' : 'Escribe un mensaje…'} />
-            {safety.state.isPending ? <Loading /> : safety.state.isError ? <ErrorBox error={safety.state.error} onRetry={() => safety.state.refetch()} /> : policy ? <section aria-label="Normas para mensajes" className="rounded-[14px] border border-line p-4 text-sm"><p className="font-semibold">{policy.policy.title}</p><div className="my-3 space-y-2">{policy.policy.paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>{accepted ? <p>Normas vigentes aceptadas.</p> : <label className="flex items-start gap-2"><input type="checkbox" checked={acceptedVersion === policy.version} disabled={pending} onChange={e => setAcceptedVersion(e.target.checked ? policy.version : null)} />He leído y acepto estas normas para enviar mensajes.</label>}</section> : null}
-            <div className="flex justify-end"><Button size="sm" disabled={!body.trim() || !consent || !safety.statusReady || !claimRecipientsReady(admin, audience)} loading={post.isPending} onClick={send}>Enviar mensaje</Button></div>
-            {post.error ? <><ErrorBox error={post.error} /><Notice tone="warning">No se confirmó el envío. Comprueba la conversación actualizada antes de volver a enviarlo.</Notice></> : null}
-          </div>
-        ) : null}
-        {closing ? (
-          <Field label="Resolución (la verán el cliente y la tienda)">
-            <Textarea autoFocus value={resolution} onChange={(e) => setResolution(e.target.value)} placeholder={closing === 'resolved' ? 'Reembolsamos 1 unidad; el monto se devuelve por Pago Móvil.' : 'Las fotos muestran el producto en buen estado.'} />
-          </Field>
-        ) : null}
-        {resolve.error ? <ErrorBox error={resolve.error} /> : null}
-        {admin && closing === 'resolved' ? <Notice tone="info">Si corresponde un reembolso, regístralo desde el detalle del pedido para que el saldo y el libro contable lo reflejen.</Notice> : null}
-      </div>
-    </Dialog>
   );
 }

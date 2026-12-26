@@ -7,7 +7,11 @@ export default function SellerClaims() {
   const { store } = useStore();
   return (
     <>
-      <PageHeader eyebrow={store!.name} title="Reclamos" description="Responde dentro del plazo. Si el reclamo se escala, la administración decide con la conversación a la vista." />
+      <PageHeader
+        eyebrow={store!.name}
+        title="Reclamos"
+        description="Responde a tus clientes. MAYAMI revisa los casos escalados."
+      />
       <ClaimsBoard role="seller" storeId={store!.id} />
     </>
   );

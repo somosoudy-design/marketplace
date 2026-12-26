@@ -7,7 +7,11 @@ export default function AdminClaims() {
   const stores = useStoresIndex();
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Reclamos" description="La tienda responde primero. Si no lo hace a tiempo o el cliente no está conforme, el reclamo se escala y lo resuelve la administración." />
+      <PageHeader
+        eyebrow="Operación"
+        title="Reclamos"
+        description="Atiende primero los casos escalados. La tienda responde al resto."
+      />
       <ClaimsBoard role="admin" storeName={stores.name} />
     </>
   );

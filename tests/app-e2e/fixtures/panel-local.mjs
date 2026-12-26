@@ -510,6 +510,13 @@ export function fixture() {
           return reply(available.find((row) => row.id === args.p_fulfillment_id) ?? null);
         return reply(available.filter((row) => (args.p_scope === 'done') === (row.status === 'cancelled')));
       }
+      if (method === 'claim_ugc_status')
+        return reply({
+          enabled: true,
+          actor_role: role === 'admin' || role === 'both' ? 'admin' : 'seller',
+          blocked: false,
+          own_block: false,
+        });
       if (method === 'rate_status' && req.method === 'POST') {
         let text = '';
         for await (const chunk of req) {
@@ -649,6 +656,45 @@ export function fixture() {
         created_at: now,
         paid_at: i === 1 ? now : null,
       })),
+      claims: ['escalated', 'open', 'seller_responded', 'resolved', 'rejected'].map((status, i) => ({
+        id: '10000000-0000-4000-8000-00000000008' + i,
+        number: 'R-920' + i,
+        order_id: id,
+        fulfillment_id: id,
+        store_id: id,
+        buyer_id: id,
+        orders: { number: 'P-10038' },
+        reason: ['damaged', 'missing_parts', 'not_received', 'wrong_item', 'other'][i],
+        description: 'El empaque llegó en buen estado, pero falta la tapa del frasco. ¿Me ayudan a resolverlo?',
+        status,
+        resolution: i >= 3 ? 'Se revisaron las fotos y el estado de la entrega.' : null,
+        created_at: new Date(Date.now() - (54 - i * 4) * 3600000).toISOString(),
+        updated_at: now,
+      })),
+      claim_messages: [
+        {
+          id: 41,
+          claim_id: '10000000-0000-4000-8000-000000000080',
+          author_id: id,
+          author_role: 'buyer',
+          body: 'Puedo enviar una foto del empaque si la necesitan.',
+          created_at: now,
+          audience: 'participants',
+          hidden: false,
+          content_version: 1,
+        },
+        {
+          id: 42,
+          claim_id: '10000000-0000-4000-8000-000000000080',
+          author_id: id,
+          author_role: 'seller',
+          body: 'Estamos revisando la entrega con el almacén.',
+          created_at: now,
+          audience: 'participants',
+          hidden: false,
+          content_version: 1,
+        },
+      ],
       profiles: [{ id, full_name: 'Prueba local' }],
       orders: [
         {
@@ -712,6 +758,11 @@ export function fixture() {
       return out.length
         ? reply(out[0])
         : reply({ code: 'PGRST116', message: 'No rows', details: 'The result contains 0 rows' }, 406);
+    if (table === 'claims' || table === 'claim_messages') {
+      const from = Number(url.searchParams.get('offset') ?? 0);
+      const size = Number(url.searchParams.get('limit') ?? out.length);
+      return reply(out.slice(from, from + size));
+    }
     return reply(out);
   });
 }
