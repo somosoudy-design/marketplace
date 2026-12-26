@@ -2,6 +2,7 @@
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
 import { addressSchema, type AddressInput, toAppError, sellerNumericChangesSchema, type AppError } from '@kora/core';
+import { editorialOrder, orderedCollection, readCollection } from './collections';
 import { createClaimUgcApi } from './claim-ugc';
 import { createUgcApi } from './ugc';
 import type { KoraClient } from './client';
@@ -116,8 +117,9 @@ export function createApi(client: KoraClient) {
     /** Public catalog cards for a device-local selection; visibility stays enforced by the existing view. */
     cardsByIds: (productIds: string[]) => productCardsByIds(productIds),
     home: () => run<HomeFeed>(rpc('home_feed')),
+    collection: (slug: string) => readCollection(client, slug),
     search: (p: SearchParams = {}) =>
-      run<ProductCard[]>(
+      editorialOrder(p) ? orderedCollection(client, p, productCardsByIds) : run<ProductCard[]>(
         rpc('search_products', {
           p_query: p.query ?? null,
           p_category: p.category ?? null,

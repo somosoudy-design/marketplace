@@ -1,4 +1,4 @@
-import type { CollectionBlock, ProductCard as Card } from '@kora/api';
+import { collectionHighlights, type CollectionBlock, type ProductCard as Card } from '@kora/api';
 import { router, useFocusEffect } from 'expo-router';
 import { palette } from '@kora/design-tokens';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +28,7 @@ import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState, OfflineState, StaleNotice, waitingForNetwork } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { useAuth } from '@/lib/auth';
-import { showExhibitionImages, prioritizeGeneratedProducts } from '@/lib/catalog-exhibition';
+import { isPrivateCatalogPresentation, showExhibitionImages, prioritizeGeneratedProducts } from '@/lib/catalog-exhibition';
 import { selectHomeOpening, type HomeOpening } from '@/lib/home-opening';
 import { useCartCount, useHome, useProfile, useSearch, useUnreadCount } from '@/lib/hooks';
 import { ImpressionScope, recordImpressions, TrackedSection, useViewportTracking } from '@/lib/impressions';
@@ -51,8 +51,12 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const home = useHome();
+  const data = useMemo(() => {
+    const feed = home.data;
+    if (!feed || isPrivateCatalogPresentation) return feed;
+    return { ...feed, collections: home.isError || home.fetchStatus === 'paused' ? [] : collectionHighlights(feed.collections) };
+  }, [home.data, home.fetchStatus, home.isError]);
   const grid = useGridColumns();
-  const data = home.data;
   const [searchBottom, setSearchBottom] = useState(SEARCH_BOTTOM);
   // The editorial masthead is dark in both themes. Restore the shared status appearance when leaving Home.
   useFocusEffect(useCallback(() => {
@@ -129,7 +133,7 @@ export default function HomeScreen() {
           refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={refresh} tintColor={t.colors.brand} progressViewOffset={insets.top} />}
           onEndReachedThreshold={0.6}
           onEndReached={() => more.hasNextPage && !more.isFetchingNextPage && !more.isError && void more.fetchNextPage()}
-          ListHeaderComponent={<Header home={home} opening={opening} picks={picks} onSearchBottom={setSearchBottom} />}
+          ListHeaderComponent={<Header home={home} feed={data} opening={opening} picks={picks} onSearchBottom={setSearchBottom} />}
           ListFooterComponent={data && more.isError ? <View testID="home-feed-error"><ErrorState error={more.error} onRetry={() => more.isFetchNextPageError ? void more.fetchNextPage() : void more.refetch()} /></View> : data && !empty && !more.hasNextPage && !more.isLoading ? <FeedEnd /> : null}
           renderItem={({ item }) => {
             if (item.kind === 'empty') return <CatalogOpening signedIn={!!user} />;
@@ -155,7 +159,7 @@ export default function HomeScreen() {
 }
 
 /** Everything above the feed. Each TrackedSection must stay a direct child of the root view (see impressions). */
-function Header({ home, opening, picks, onSearchBottom }: { home: ReturnType<typeof useHome>; opening?: HomeOpening; picks: Card[]; onSearchBottom: (bottom: number) => void }) {
+function Header({ home, feed, opening, picks, onSearchBottom }: { home: ReturnType<typeof useHome>; feed: ReturnType<typeof useHome>['data']; opening?: HomeOpening; picks: Card[]; onSearchBottom: (bottom: number) => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -163,7 +167,7 @@ function Header({ home, opening, picks, onSearchBottom }: { home: ReturnType<typ
   const profile = useProfile();
   const unread = useUnreadCount();
   const cartCount = useCartCount();
-  const data = home.data;
+  const data = feed;
   const contentWidth = Math.min(width, MAX_CONTENT);
   const recentItems = data?.recently_viewed.slice(0, 10) ?? [];
   const recentIds = recentItems.map((p) => p.id);
@@ -352,7 +356,7 @@ function StickySearch({ y, searchBottom }: { y: SharedValue<number>; searchBotto
 }
 
 function openCollection(block: CollectionBlock) {
-  router.push({ pathname: '/catalog', params: { collection: block.slug, title: block.title } });
+  router.push({ pathname: '/catalog', params: { collection: block.slug } });
 }
 
 /** Shelves below the hero: rails, or a grid of whole rows when the collection asks for one. */

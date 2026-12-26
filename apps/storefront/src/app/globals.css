@@ -483,6 +483,7 @@ main:focus {
   margin-bottom: 5px;
 }
 .product-copy h3 {
+  text-wrap: pretty;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.35;

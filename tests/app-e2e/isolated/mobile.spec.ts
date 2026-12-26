@@ -727,3 +727,45 @@ for (const scenario of cancellationCases) {
     await observeCancel(page, true, scenario, checkPage);
   });
 }
+
+for (const width of [320, 390, 768, 1280]) {
+  test('colecciones en la app con orden editorial y título vigente a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 840 });
+    await page.emulateMedia({ colorScheme: width === 390 || width === 1280 ? 'dark' : 'light' });
+    await page.goto('/catalog?collection=sonido&title=Otro');
+    await expect(page.getByTestId('collection-context')).toContainText('Sonido en casa');
+    await expect(page.getByText('Otro', { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title')).toHaveCount(3);
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title').first()).toContainText('Parlante portátil');
+    await checkPage(page);
+    await page.getByTestId('chip-sort').click();
+    await expect(page.getByText('Destacados', { exact: true })).toBeVisible();
+    await page.getByText('Menor precio', { exact: true }).click();
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title').first()).toContainText(
+      'Audífonos Bluetooth',
+    );
+    await page.getByTestId('catalog-reset-filters').click();
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title').first()).toContainText('Parlante portátil');
+    await page.getByTestId('catalog-search').fill('impresora');
+    await expect(page.getByText('No encontramos productos')).toBeVisible();
+    await page.getByText('Restablecer búsqueda').click();
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title')).toHaveCount(3);
+    await checkPage(page);
+    await page.goto('/catalog?collection=vacia');
+    await page.getByText('Ver todo el catálogo', { exact: true }).click();
+    await expect(page.getByTestId('explore-list')).toBeVisible();
+  });
+}
+for (const slug of ['proxima', 'oculta', 'finalizada', 'inexistente']) {
+  test('colecciones no visibles en enlace de app · ' + slug, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/catalog?collection=' + slug + '&title=Privada');
+    await expect(page.getByText('Esta colección no está disponible')).toBeVisible();
+    await expect(page.getByTestId('catalog-list').getByTestId('card-title')).toHaveCount(0);
+    await expect(page.getByTestId('catalog-list')).toHaveCount(0);
+    await expect(page.getByText('Privada', { exact: true })).toHaveCount(0);
+    await checkPage(page);
+    await page.getByText('Ver todo el catálogo', { exact: true }).click();
+    await expect(page.getByTestId('explore-list')).toBeVisible();
+  });
+}

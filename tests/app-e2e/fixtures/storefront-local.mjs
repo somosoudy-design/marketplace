@@ -185,10 +185,47 @@ const normalize = (s) =>
     .toLowerCase()
     .replace(/[-_/]/g, ' ')
     .trim();
+const editorial = [
+  ['sonido', 'Sonido en casa', 'Audífonos y parlantes para trabajar, jugar o escuchar música.', [2, 0, 1]],
+  ['escritorio', 'Un escritorio más cómodo', 'Luz, conexiones y orden para tu espacio.', [7, 4, 13]],
+  ['cuidado', 'Cuidado personal', null, [6, 9]],
+  ['conecta', 'Accesorios para llevar contigo todos los días', 'Conecta tu teléfono donde estés.', [5, 3, 4]],
+  ['vacia', 'Sin artículos', null, []],
+  ['agotada', 'Últimas unidades agotadas', null, [12, 15]],
+  ['proxima', 'Selección sin estrenar', null, [1], '2099-01-01T00:00:00Z'],
+  ['finalizada', 'Selección pasada', null, [2], null, '2001-01-01T00:00:00Z'],
+  ['oculta', 'Selección oculta', null, [1], null, null, false],
+].map(([slug, title, subtitle, indices, starts_at = null, ends_at = null, active = true], i) => ({
+  id: id(640 + i),
+  slug,
+  title,
+  subtitle,
+  tone: 'mint',
+  layout: 'rail',
+  starts_at,
+  ends_at,
+  active,
+  products: indices.map((i) => cards[i]),
+}));
+const curated = editorial.filter((c) => c.active && !c.starts_at && !c.ends_at);
+const links = curated.flatMap((block) =>
+  block.products.map((product, sort) => ({
+    product_id: product.id,
+    collection_id: block.id,
+    sort,
+    'collections.slug': block.slug,
+    'collections.active': block.active,
+    'products.moderation_status': product.moderation_status,
+    'products.is_demo': product.is_demo,
+    'products.stores.status': product.store_status,
+    collections: { slug: block.slug, active: block.active, starts_at: block.starts_at, ends_at: block.ends_at },
+  })),
+);
 function search(p) {
   const words = normalize(p.p_query).split(/\s+/);
   const matches = cards.filter(
     (c) =>
+      (!p.p_collection || curated.find((b) => b.slug === p.p_collection)?.products.includes(c)) &&
       (!p.p_category || p.p_category === c.category_slug) &&
       (!p.p_store || p.p_store === c.store_slug) &&
       (!p.p_availability || p.p_availability.includes(c.availability)) &&
@@ -206,7 +243,7 @@ const publicData = {
   home_feed: () => ({
     stores: [vendor],
     categories,
-    collections: [],
+    collections: curated,
     recommended: cards.slice(0, 4),
     recently_viewed: [],
     personalized: false,
@@ -462,6 +499,8 @@ const privateData = {
   my_google_link_recovery_status: () => null,
 };
 const tables = {
+  collections: editorial.map(({ products, ...data }) => data),
+  collection_products: links,
   product_cards: cards,
   products: cards,
   stores: [vendor],
@@ -673,6 +712,8 @@ export function storefrontFixture() {
             if (filter.startsWith('in.('))
               out = out.filter((row) => filter.slice(4, -1).split(',').includes(String(row[key])));
           }
+          if (key === 'collection_products' && url.searchParams.has('offset'))
+            out = out.slice(Number(url.searchParams.get('offset')));
           if (url.searchParams.has('limit')) out = out.slice(0, Number(url.searchParams.get('limit')));
           return reply(req.headers.accept?.includes('vnd.pgrst.object') ? (out[0] ?? null) : out);
         }

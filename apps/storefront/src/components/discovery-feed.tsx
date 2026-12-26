@@ -35,7 +35,7 @@ function prepareSections(batches: Batch[], exclude: string[]) {
   return sections;
 }
 
-export function DiscoveryFeed({initial,seed,exclude=[],children}:{initial:Batch;seed:string;exclude?:string[];children?:React.ReactNode}) {
+export function DiscoveryFeed({initial,seed,exclude=[],selections,children}:{initial:Batch;seed:string;exclude?:string[];selections?:React.ReactNode;children?:React.ReactNode}) {
   const [batches,setBatches] = useState<Batch[]>([initial]);
   const [loading,setLoading] = useState(false);
   const [error,setError] = useState(false);
@@ -65,10 +65,12 @@ export function DiscoveryFeed({initial,seed,exclude=[],children}:{initial:Batch;
   const sections = prepareSections(batches, exclude);
   return <div className="discovery-feed" role="region" aria-label="Sigue descubriendo productos">
     {sections.map(({ batch, tiers }, index) => {
+      const first = index === 0 ? tiers.find(t => t.groups.length)?.groups[0] : null;
       return <div className="discovery-batch" key={index}>
+        {index === 0 && !first && selections}
         {tiers.map(({banner, groups}, tier) => <Fragment key={tier}>
           {banner&&<div className="discovery-spotlight" data-discovery-id={banner.product.id}><ProductBanner chosen={banner} /></div>}
-          {groups.map(group=><section className="wrap catalog-section discovery-group" key={group.slug || 'mixed'}>
+          {groups.map(group=><Fragment key={group.slug || 'mixed'}><section className="wrap catalog-section discovery-group">
             <div className="section-heading">
               <h2>{group.title}</h2>
               {group.slug && <Link prefetch={false} className="discovery-category-link"
@@ -78,7 +80,7 @@ export function DiscoveryFeed({initial,seed,exclude=[],children}:{initial:Batch;
               </Link>}
             </div>
             <ProductGrid products={group.products} metadata={batch.metadata} eager={false}/>
-          </section>)}
+          </section>{group === first && selections}</Fragment>)}
         </Fragment>)}
         {index === 0 && children}
       </div>;

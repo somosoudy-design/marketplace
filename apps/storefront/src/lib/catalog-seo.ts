@@ -3,7 +3,7 @@ import { publicImageUrl, type Store } from '@kora/api';
 import { env } from './env';
 import { departmentName } from './catalog-taxonomy';
 import { publicStorePath } from '@kora/core';
-import { publicCategories, publicListing } from './server';
+import { publicCategories, publicCollection, publicListing } from './server';
 import { categoryPath, indexableProduct } from './site-index';
 
 type Params = Record<string, string | string[] | undefined>;
@@ -80,6 +80,11 @@ export async function listingMetadata(query: Params, profile?: Store): Promise<M
     : query.availability === 'available' ? 'Productos disponibles'
     : query.sort === 'newest' ? 'Novedades' : query.store ? 'Productos de la tienda' : 'Catálogo';
   const excluded = { title, robots: hidden };
+  if (typeof query.collection === 'string' && query.collection && keys.every(k => k === 'collection')) {
+    const block = await publicCollection(query.collection);
+    if (block) return { title: block.title, description: block.subtitle || undefined, robots: hidden };
+    return { title: 'Colección no disponible', robots: hidden };
+  }
   if (keys.some(k => k !== 'page' && !(k === 'category' && !profile) && !(k === 'sort' && query.sort === 'relevance'))
     || Array.isArray(query.category) || Array.isArray(query.page) || !Number.isInteger(page)
     || page < 1 || page > 1000 || (query.page && String(page) !== query.page)) return excluded;

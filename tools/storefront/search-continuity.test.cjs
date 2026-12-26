@@ -106,6 +106,7 @@ const Search = load('app/buscar/catalog-results.tsx', {
   './search.css': {}, 'next/link': { default: Link },
   'lucide-react': { ArrowRight: () => null, CheckCircle2: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
   '@/lib/server': { publicCategories: async () => categoryRows,
+    publicCollection: async slug => slug === 'vencida' ? null : { slug, title: 'Sonido en casa', subtitle: 'Selección semanal' },
     publicListing: async (category, store, page) => { searchCalls.push({ category, store, offset: (page - 1) * 24, limit: 25 }); return searchRows; },
     publicApi: () => ({ catalog: { categoryCoverage: async store => typeof coveredRows === 'function' ? coveredRows(store) : coveredRows, search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
   '@/components/product-card': { ProductGrid: () => null },

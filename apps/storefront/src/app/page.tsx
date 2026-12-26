@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { canFeature, collectionHighlights } from '@kora/api';
+import { HomeCollections } from '@/components/home-collections';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
 import { ArrowUp, ArrowUpRight, LayoutGrid, Cpu, PlugZap, Cable, BatteryCharging, Headphones, Sparkles, Heart, Sun, Brush, Toothbrush, Scissors, Package, Zap, Lamp, PawPrint, Watch, ShoppingBag, Shirt, House, Camera, Gift, Smartphone, Tag, MonitorSmartphone, type LucideIcon } from 'lucide-react';
@@ -83,7 +85,9 @@ export default async function Home() {
   const visible = discovery?.categoryIds && taxonomy ? populatedCategories(discovery.categoryIds, taxonomy) : null;
   const categories = (home?.categories ?? []).filter(c => !visible || visible.has(c.id));
   const categoryProducts = discovery?.categoryProducts ?? [];
-  const tabletHref = tablet?.moderation_status === 'published' && tablet.store_status === 'active' && !tablet.is_demo
+  const highlights = collectionHighlights(home?.collections ?? []);
+  const collections = highlights.length ? <HomeCollections blocks={highlights} /> : null;
+  const tabletHref = tablet && canFeature(tablet)
     && /\bYQ10S\s*MAX\b/i.test(tablet.title) && /\b128\s*GB\b/i.test(tablet.title)
     ? productSharePath(tablet.slug, undefined, tablet.id)
     : undefined;
@@ -156,7 +160,7 @@ export default async function Home() {
         </div>
       </div>
       {discovery ? (
-        <DiscoveryFeed key={seed} seed={seed} initial={{
+        <DiscoveryFeed selections={collections} key={seed} seed={seed} initial={{
           products: discovery.products, metadata: discovery.metadata, windowIds: discovery.windowIds,
           next: discovery.next, hasMore: discovery.hasMore,
         }}>{stores}</DiscoveryFeed>
@@ -166,6 +170,7 @@ export default async function Home() {
             <p>No pudimos cargar las recomendaciones.</p>
             <Link prefetch={false} href="/buscar" className="button">Explorar el catálogo</Link>
           </section>
+          {collections}
           {stores}
         </>
       )}

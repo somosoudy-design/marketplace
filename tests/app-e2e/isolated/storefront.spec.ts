@@ -1052,3 +1052,61 @@ for (const scenario of cancellationCases) {
     await observeCancel(page, false, scenario, fits);
   });
 }
+
+for (const width of [320, 390, 768, 1280]) {
+  test('colecciones programadas, orden de edición, filtros y salida a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.emulateMedia({ colorScheme: [390, 1280].includes(width) ? 'dark' : 'light', reducedMotion: 'reduce' });
+    await open(page, '/');
+    const group = page.getByRole('region', { name: 'Colecciones', exact: true });
+    await expect(group).toHaveCount(1);
+    await expect(group.getByRole('link')).toHaveCount(3);
+    await expect(group).not.toContainText(
+      /Selección sin estrenar|Sin artículos|Últimas unidades agotadas|Selección pasada|Selección oculta/,
+    );
+    await group.getByText('Ver una colección más').click();
+    await expect(group.getByRole('link')).toHaveCount(4);
+    await fits(page);
+    await group.getByRole('link', { name: /Sonido en casa/ }).click();
+    await expect(page).toHaveURL(/buscar\?collection=sonido$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sonido en casa');
+    await expect(page.getByText('Audífonos y parlantes para trabajar, jugar o escuchar música.')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    const cards = page.getByTestId('product-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0).locator('h3')).toContainText('Parlante portátil');
+    await expect(cards.nth(1).locator('h3')).toContainText('Audífonos inalámbricos');
+    await fits(page);
+    const sort = page.locator('#catalog-sort');
+    await expect(sort.locator('option:checked')).toHaveText('Destacados');
+    await sort.selectOption('price_asc');
+    await expect(cards.first().locator('h3')).toContainText('Audífonos Bluetooth');
+    await expect(page).toHaveURL(/collection=sonido.*sort=price_asc/);
+    await sort.selectOption('relevance');
+    await expect(cards.first().locator('h3')).toContainText('Parlante portátil');
+    await page.getByRole('link', { name: 'Salir de la colección' }).click();
+    await expect(page).toHaveURL(shop + '/buscar');
+    await open(page, '/buscar?collection=sonido&min=100');
+    await expect(page.getByRole('link', { name: 'Quitar rango de precios', exact: true }).first()).toHaveAttribute(
+      'href',
+      '/buscar?collection=sonido',
+    );
+    await open(page, '/buscar?collection=conecta');
+    await expect(page.getByRole('heading', { name: 'Accesorios para llevar contigo todos los días' })).toBeVisible();
+    await fits(page);
+  });
+}
+for (const slug of ['proxima', 'finalizada', 'oculta', 'vacia', 'inexistente']) {
+  test('colecciones sin publicar, vacías o fuera de horario · ' + slug, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, '/buscar?collection=' + slug);
+    await expect(page.getByText('Esta colección no está disponible')).toBeVisible();
+    await expect(page.getByTestId('product-card')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ver todo el catálogo', exact: true })).toHaveAttribute(
+      'href',
+      '/buscar',
+    );
+    await expect(page.locator('body')).not.toContainText(/Selección sin estrenar|Selección pasada|Selección oculta/);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  });
+}

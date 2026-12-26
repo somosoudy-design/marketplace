@@ -20,6 +20,10 @@ const categories = ['Tecnología', 'Audio', 'Belleza', 'Odontología', 'Hogar', 
 let homeCategories = categories;
 let products = [];
 const ports = {
+  '@kora/api': loadSource('packages/api/src/collections.ts', {
+    '@kora/core': require('../../packages/core/src/availability.ts'),
+  }),
+  '@/components/home-collections': { HomeCollections: () => null },
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   '@kora/design-tokens': require('../../packages/design-tokens/src/index.ts'),
   'react/jsx-runtime': req('react/jsx-runtime'),

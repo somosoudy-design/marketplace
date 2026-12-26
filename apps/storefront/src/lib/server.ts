@@ -37,3 +37,4 @@ export const publicStore = cache((slug: string) => resolvePublicStore(slug, publ
 export const publicCategories = cache(() => publicApi().catalog.categories());
 export const publicListing = cache((category: string, store: string, page: number) =>
   publicApi().catalog.search({ category: category || null, store: store || null, limit: 25, offset: (page - 1) * 24 }));
+export const publicCollection = cache((slug: string) => publicApi().catalog.collection(slug));

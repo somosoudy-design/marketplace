@@ -1,4 +1,5 @@
 import type { Availability, SearchSort } from '@kora/api';
+import { router } from 'expo-router';
 import { catalogTerms } from '@kora/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -101,7 +102,9 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
   const query = useDebounced(f.query, 280);
 
   useEffect(() => {
-    if (autoFocusKey) setTimeout(() => input.current?.focus(), 250);
+    if (!autoFocusKey) return;
+    const timer = setTimeout(() => input.current?.focus(), 250);
+    return () => clearTimeout(timer);
   }, [autoFocusKey]);
 
   const params = useMemo(
@@ -127,7 +130,9 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
   }));
 
   const secondaryCount = f.availability.length + (f.minPrice != null || f.maxPrice != null ? 1 : 0);
-  const sortLabel = SORTS.find((s) => s.value === f.sort)?.label ?? 'Relevancia';
+  const sorts = f.collection && !secondaryCount && !query && !f.store && !f.category
+    ? SORTS.map(s => s.value === 'relevance' ? { ...s, label: 'Destacados' } : s) : SORTS;
+  const sortLabel = sorts.find((s) => s.value === f.sort)?.label ?? 'Relevancia';
   const selectionLabel = [f.sort !== 'relevance' ? sortLabel : null, f.minPrice != null || f.maxPrice != null ? priceLabel : null, ...AVAIL.filter((a) => f.availability.includes(a.value)).map((a) => a.label)].filter(Boolean).join(' · ');
   const openSheet = (next: 'sort' | 'filters') => {
     Keyboard.dismiss();
@@ -152,7 +157,7 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
             placeholderTextColor={t.colors.textMuted}
             returnKeyType="search"
             autoCorrect={false}
-            accessibilityLabel="Buscar productos, marcas o tiendas"
+            accessibilityLabel={f.collection ? 'Buscar en esta colección' : 'Buscar productos, marcas o tiendas'}
             style={[t.typography.body, { flex: 1, minWidth: 0, color: t.colors.text, paddingVertical: 11 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
           />
           {f.query ? (
@@ -200,7 +205,7 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
           <Text variant="label" color="brand">Limpiar</Text>
         </ScalePressable>
       </View> : null}
-      {search.isError && search.data ? <View style={{ marginHorizontal: 16 }}><StaleNotice q={search} /></View> : null}
+      {search.isError && !search.isFetchNextPageError && search.data ? <View style={{ marginHorizontal: 16 }}><StaleNotice q={search} /></View> : null}
     </View>
   );
 
@@ -224,7 +229,7 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
         ListHeaderComponent={listHeader}
         renderItem={({ item, index }) => <ProductCard product={item} width={grid.cardWidth} priority={index < 4 ? 'high' : 'normal'} />}
         onEndReachedThreshold={0.6}
-        onEndReached={() => search.hasNextPage && !search.isFetchingNextPage && search.fetchNextPage()}
+        onEndReached={() => search.hasNextPage && !search.isFetching && !search.isError && !search.isPlaceholderData && void search.fetchNextPage()}
         ListEmptyComponent={
           search.isLoading ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap, paddingHorizontal: 16 }}>
@@ -235,10 +240,12 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
           ) : search.isError ? (
             <ErrorState error={search.error} onRetry={() => search.refetch()} />
           ) : (
-            <EmptyState icon="search" title="No encontramos productos" body={canReset ? 'Prueba con otra palabra o vuelve a ver los productos de esta sección.' : 'Todavía no hay productos para mostrar en esta sección.'} action={canReset ? 'Restablecer búsqueda' : undefined} onAction={() => resetFilters(true)} />
+            <EmptyState icon="search" title="No encontramos productos" body={canReset ? 'Prueba con otra palabra o vuelve a ver los productos de esta sección.' : 'Todavía no hay productos para mostrar en esta sección.'} action={canReset ? 'Restablecer búsqueda' : f.collection || locked.includes('category') ? 'Ver todo el catálogo' : undefined} onAction={() => canReset ? resetFilters(true) : router.replace('/explore')} />
           )
         }
-        ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator style={{ marginTop: 24 }} color={t.colors.brand} /> : null}
+        ListFooterComponent={search.isFetchNextPageError ? <View style={{padding:16}}>
+          <Button variant="secondary" title="Reintentar más productos" onPress={() => void search.fetchNextPage()} />
+        </View> : search.isFetchingNextPage ? <ActivityIndicator style={{ marginTop: 24 }} color={t.colors.brand} /> : null}
         initialNumToRender={8}
         windowSize={7}
         removeClippedSubviews
@@ -246,7 +253,7 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
       <OptionsSheet
         visible={sheet === 'sort'}
         title="Ordenar por"
-        options={SORTS.map((s) => ({ key: s.value, label: s.label, selected: f.sort === s.value }))}
+        options={sorts.map((s) => ({ key: s.value, label: s.label, selected: f.sort === s.value }))}
         onSelect={(k) => { haptics.select(); setF((x) => ({ ...x, sort: locked.includes('sort') ? x.sort : k as SearchSort })); setSheet(null); }}
         onClose={() => setSheet(null)}
       />

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Respetar programación, productos y orden de las colecciones en web y app
+
+La consulta anónima encontró colecciones pero no asociaciones de productos. Se verificaron los casos con catálogo ficticio y sin cambiar contenidos publicados. 136 recorridos de tienda, 98 de Expo web, 184 pruebas de API, 300 de tienda, tipos, compilación y estilo. El panel se verifica en la copia privada desde 2dcf60c. Siguiente bloque de tienda y app, enlaces canónicos y nombres ambiguos.
+
 ## 26 diciembre 2026 · Programar colecciones en hora de Venezuela y revisar los cambios de orden
 
 Panel completo en Windows con 372 recorridos en dos motores, 229 pruebas internas y 38 de herramientas. La ordenación usa operaciones separadas y el editor identifica los cambios confirmados en caso de interrupción. Se prepara la publicación del panel desde 19341770 tras revisión en aislamiento. Tienda al 100 % en 53421cbd con opiniones y cancelaciones. Se continúa con las colecciones en ambas tiendas y la revisión de pantallas móviles.

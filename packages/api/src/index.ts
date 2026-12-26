@@ -15,3 +15,4 @@ export * from './claim-ugc';
 export * from './buyer-claims';
 export * from './buyer-reviews';
 export * from './buyer-cancellation';
+export { canFeature, collectionHighlights, type PublicCollection } from './collections';
