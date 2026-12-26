@@ -393,6 +393,7 @@ const tables = {
 const account = {
   profiles: [{ id: user.id, full_name: 'Cliente de prueba', email: user.email, phone: null }],
   orders: [order],
+  order_items: [],
   addresses: [buyerAddress],
   favorites: [{ user_id: user.id, product_id: cards[0].id, created_at: now }],
   cart_items: [],

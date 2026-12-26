@@ -2367,6 +2367,10 @@ button[aria-busy='true'] { cursor: progress; }
   .app-shell-product .searchbox > svg, .app-shell-product .searchbox button svg:first-child { display: none; }
   .app-shell-product .compact-search-icon { display: block; }
 }
+@media (max-width: 379px) {
+  .app-shell-product .header .wordmark { width: 44px; justify-content: center; }
+  .app-shell-product .header .brand-artwork { width: 28px; }
+}
 
 .cart-empty {
   width: min(530px, calc(100% - 32px));

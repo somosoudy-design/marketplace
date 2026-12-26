@@ -38,7 +38,7 @@ import { addReviewedCart } from '@/lib/cart-intents';
 import { guestCart } from '@/lib/guest-storage';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { storefrontDispatch } from '@/lib/dispatch';
-import { productSharePath, requestedProductVariant } from '@/lib/product-link';
+import { encodeProductId, productSharePath, requestedProductVariant } from '@/lib/product-link';
 import { publicRating } from '@/lib/catalog-copy';
 import { guestError } from '@/lib/guest-errors';
 type DetailProps = {
@@ -161,14 +161,27 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     ? variants[0] : null;
   const singleColor = singleOption ? optionColorLabel(singleOption) : null;
   const picker = useRef<HTMLDivElement>(null);
+  const availableOption = !resolved.canBuy && availability.purchasable && variants.length > 1
+    ? variants.find(v => v.id !== selected && resolveProductSelection(input, v.id).canBuy)
+    : undefined;
   function focusVariant() {
     const group = picker.current;
     if (!group) return;
-    const button = group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? group.querySelector('button');
+    const button = group.querySelector<HTMLButtonElement>('[data-available-option]') ??
+      group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? group.querySelector('button');
     button?.focus({ preventScroll: true });
-    (button ?? group).scrollIntoView({
-      block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    const card = group.closest<HTMLElement>('.product-information');
+    if (card && window.matchMedia('(max-width: 760px) and (min-height: 461px)').matches) {
+      const header = card.closest('.app-shell')?.querySelector(':scope > header');
+      const bottom = purchaseAction.current?.getBoundingClientRect().top ?? window.innerHeight;
+      // Show the identity and all choices together when both fit between the pinned bars.
+      if (group.getBoundingClientRect().bottom - card.getBoundingClientRect().top < bottom - (header?.clientHeight ?? 64) - 24) {
+        card.scrollIntoView({ block: 'start', behavior });
+        return;
+      }
+    }
+    (button ?? group).scrollIntoView({ block: 'center', behavior });
   }
   const selectVariant = (id: string) => {
     if (id === selected || adding.current || add.isPending) return;
@@ -176,8 +189,9 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     setImageIndex(0);
     add.reset();
     const url = new URL(window.location.href);
-    url.searchParams.delete('v');
-    url.searchParams.set('variant', id);
+    const code = encodeProductId(id);
+    url.searchParams.delete(code ? 'variant' : 'v');
+    url.searchParams.set(code ? 'v' : 'variant', code ?? id);
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   };
   const add = useMutation({
@@ -289,7 +303,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     onOpen={() => setViewer({ index, variant: selected })} />
                 </div>
               )) : <div className="product-gallery-slide" data-current>
-                <div className="gallery-empty">
+                <div className="gallery-empty" data-preserve-space={variants.some(v => v.images?.length) || undefined}>
                   <span className="gallery-empty-icon" aria-hidden="true"><ShoppingBag size={27} /></span>
                   <div role="status">
                     {optionName && !isRedundantSingleOption(variants, variant?.id) && <strong>{optionName}</strong>}
@@ -399,7 +413,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
           <div className="product-offer-panel">
             <div className="detail-purchase">
               <div className="detail-pricing">
-                <div className="price-availability">
+                <div className="price-availability" aria-live="polite" aria-atomic="true">
                   <div className="detail-price">
                     <CatalogPrice usd={resolved.price_usd} compareAt={compareAt} />
                   </div>
@@ -463,6 +477,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                             : undefined
                         }
                         data-color-choice={optionColorLabel(v) ? '' : undefined}
+                        data-available-option={availableOption?.id === v.id || undefined}
                         disabled={add.isPending}
                         onClick={() => {
                           selectVariant(v.id);
@@ -474,25 +489,28 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                       </button>
                     ))}
                   </div>
+                  {variant && variants.length > 1 && !gallery.length && (
+                    <p className="choice-photo-hint">Sin foto de esta opción</p>
+                  )}
                 </div>
               )}
               {resolved.canBuy && max > 1 && <p className="mobile-limit">Hasta {max} unidades por pedido</p>}
               {(stage || p.store.shipping_info) && (
                 <div className="detail-delivery">
-                  {stage && (
-                    <>
-                      <DeliveryStage availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
-                      <p className="dispatch-explanation">
-                        Elige tu dirección al comprar para ver el costo de envío y la fecha estimada de entrega.
-                      </p>
-                    </>
-                  )}
-                  {p.store.shipping_info && (
-                    <details className="shipping-details">
-                      <summary>Información de entrega</summary>
-                      <p>{p.store.shipping_info}</p>
-                    </details>
-                  )}
+                  <details className="shipping-details">
+                    <summary>
+                      <span>
+                        {stage ? (
+                          <>
+                            <DeliveryStage inline availability={p.availability} minimum={p.lead_min_days} maximum={p.lead_max_days} />
+                            <span className="dispatch-explanation">Envío y fecha de entrega según tu dirección</span>
+                          </>
+                        ) : 'Información de entrega'}
+                      </span>
+                    </summary>
+                    {stage && <p>El tiempo de preparación es previo al envío. Al elegir tu dirección verás el costo y la fecha estimada de entrega.</p>}
+                    {p.store.shipping_info && <p>{p.store.shipping_info}</p>}
+                  </details>
                 </div>
               )}
               {catalogSample(p.id, p.is_demo) && !localExhibition && (
@@ -501,11 +519,6 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
               {quantity > max && resolved.canBuy && (
                 <p className="notice" role="alert">
                   El inventario cambió. Confirma de nuevo la cantidad.
-                </p>
-              )}
-              {selectedMetadata?.sku && (
-                <p className="detail-reference muted">
-                  Referencia <span>{selectedMetadata.sku}</span>
                 </p>
               )}
               {installmentPreview && displayedPayments && (
@@ -540,6 +553,12 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     <Link className="button" prefetch={false} href={alternative.href}>
                       {alternative.label} <ArrowRight size={18} aria-hidden="true" />
                     </Link>
+                  </div>
+                ) : availableOption ? (
+                  <div className="purchase-controls">
+                    <button type="button" className="button secondary" onClick={focusVariant} aria-controls="product-options">
+                      {attribute === 'Color' ? 'Elegir otro color' : 'Elegir otra opción'} <ArrowRight size={17} aria-hidden="true" />
+                    </button>
                   </div>
                 ) : <div className="purchase-controls">
                   <div className="purchase-quantity">
@@ -577,6 +596,11 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 </div>
               </div>
             </div>
+            {selectedMetadata?.sku && (
+              <p className="detail-reference muted">
+                Referencia <span>{selectedMetadata.sku}</span>
+              </p>
+            )}
             <PurchaseHelp from={productSharePath(p.slug, variant?.id, p.id)} />
           </div>
         </section>

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Adapta la ficha a portátiles y móviles y facilita elegir otra opción
+
+Se ajustaron cabecera, foto, entrega, disponibilidad, cambio de variante y visibilidad de la compra. Compilación y lint correctos, 298 unitarias y 44 recorridos web en Chromium y WebKit con datos locales. Publicación de panel 0f2cd47 verificada. Continúa la revisión de pagos del panel con registros ficticios.
+
 ## 26 diciembre 2026 · Mejora la búsqueda por precio y consolida los enlaces de tiendas y fichas
 
 Tienda web. Rangos con coma o punto y corrección accesible. Salidas de categorías vacías según cobertura, enlaces 308 antes de servir la vista de carga, avisos a fichas estables y datos públicos de vendedores y devoluciones. Pruebas locales de compilación y lint, 298 unitarias, 34 recorridos de Chromium y WebKit. El control de versión de tiendas del panel se confirmó activo en Marketplace por lectura del esquema. Siguiente paso: adaptar la ficha y comprobar la compra en pantallas de poca altura.

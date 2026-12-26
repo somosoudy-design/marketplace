@@ -29,8 +29,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Acceso y lectura local. Sin solicitar un cierre |
 | [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
-| [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Reenvío de la ruta por nombre a la ficha de prueba |
-| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en producción. Tres opciones locales, foto, precio, variante sin imagen y carrito |
+| [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Ruta histórica del producto probado y variante con HTTP 308 en producción. Recorrido local y apertura por identificador. |
+| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Ficha, envío, zoom y compra visibles a 1024, 1280 y 1440. Sesión en 320 y 390, color agotado, navegación por teclado y opción sin foto en los dos motores. |
 | [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
 | [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Símbolo configurable sin originales descargados en pantallas estrechas y fotos en escritorio en pruebas. |
 | [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Detalle con envío pendiente y pago en revisión. Acciones de pago y cancelación ocultas en revisión. |
@@ -163,3 +163,11 @@ Catálogo y símbolos compartidos entre el panel, Inicio y la app. Al editar se 
 Enlaces antiguos de tienda en el catálogo se resuelven antes de empezar a mostrar la carga. El perfil activo conserva la consulta y la pestaña de información. Los avisos de preguntas abren la sección de la ficha estable. Se probó el estado vacío con y sin categorías confirmadas y se distingue de una búsqueda restringida. Los rangos admiten coma y punto, conservan los valores que necesitan corrección y enfocan el campo afectado. Se comprobó también el diseño de 320 px.
 
 La política de devoluciones tiene un enlace desde la identidad de la tienda y cada oferta indica la URL del vendedor. Se mantiene el precio que corresponde a la opción disponible. Se evita completar conjeturas sobre portes, plazos, marcas o calificaciones. Se verificaron muestras públicas del mapa, el destino de enlaces antiguos con variante y las exclusiones de búsqueda. Las cifras de la cuenta privada de búsqueda quedan fuera de Git. El rastreo de Google tiene su propio calendario.
+
+### Ficha y compra
+
+Con sesión, la cabecera de 320 px pasa de dos filas a una sin reducir las áreas de toque. La foto y los controles de compra de la ficha de referencia caben en portátiles de 720 px de alto. Los títulos y el detalle de entrega pueden crecer sin truncarse. Una variante agotada permite buscar otra disponible sin seleccionarla por el cliente. Los cambios de color usan la URL compacta y una opción sin fotografía no toma prestada otra imagen. Se validaron 298 casos unitarios y 44 recorridos web, incluidos la galería ampliada, el teclado, la búsqueda, la cantidad y el carrito. La prueba de acceso espera la respuesta del carrito de la sesión recién iniciada antes de navegar.
+
+### Segunda publicación de administración y vendedor
+
+Se comprobó en Marketplace que la marca de tiempo cambia antes de cada actualización de tienda. La versión de 0f2cd47 se publicó en el panel tras pasar 42 pruebas de navegador y controles adicionales con ofertas. Verificados el acceso anónimo y la privacidad de las rutas internas.

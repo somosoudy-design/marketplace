@@ -52,17 +52,20 @@ export function DeliveryStage({
   availability,
   minimum,
   maximum,
+  inline,
 }: {
+  inline?: boolean;
   availability: Availability;
   minimum?: number | null;
   maximum?: number | null;
 }) {
   const stage = storefrontDispatch(availability, minimum, maximum);
+  const Tag = inline ? 'span' : 'p';
   return stage ? (
-    <p className="dispatch-stage">
+    <Tag className="dispatch-stage">
       <Package size={16} aria-hidden="true" />
       <span>{stage}</span>
-    </p>
+    </Tag>
   ) : null;
 }
 

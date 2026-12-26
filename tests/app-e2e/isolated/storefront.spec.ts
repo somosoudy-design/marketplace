@@ -178,8 +178,16 @@ async function signIn(page: Page) {
   if (await email.isVisible()) await email.click();
   await page.locator('main input[type=email]').fill('buyer@example.com');
   await page.locator('main input[type=password]').fill('LocalFixture-26');
+  // networkidle can still describe the guest document after an in-place sign-in.
+  // Wait for the buyer's cart instead of abandoning the preflight on WebKit.
+  const firstCart = page.waitForResponse(
+    (res) => res.url() === api + '/rest/v1/rpc/cart_summary_reviewed' && res.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible();
+  const summary = await firstCart;
+  expect(summary.ok()).toBe(true);
+  await summary.finished();
   await page.waitForLoadState('networkidle');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 }
@@ -448,3 +456,97 @@ test('los enlaces antiguos de una tienda conservan búsqueda, categoría y orden
   await expect(page).toHaveURL(shop + '/tienda/tienda-de-prueba?vista=tienda');
   await expect(page.getByText('Envíos nacionales.', { exact: true })).toBeVisible();
 });
+
+for (const width of [320, 390]) {
+  test('ficha con sesión, opciones y cabecera compacta a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: width === 320 ? 'light' : 'dark' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
+    });
+    await signIn(page);
+    await open(page, item);
+    const header = page.locator('header.header');
+    await expect(header.getByRole('link', { name: 'Notificaciones' })).toBeVisible();
+    const box = await header.boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(68);
+    for (const control of [
+      header.getByRole('link', { name: 'Mi cuenta' }),
+      header.getByRole('link', { name: /Carrito/ }),
+      header.getByRole('button', { name: 'Abrir búsqueda' }),
+    ]) {
+      const rect = await control.boundingBox();
+      expect(rect!.width).toBeGreaterThanOrEqual(44);
+      expect(rect!.height).toBeGreaterThanOrEqual(44);
+      expect(rect!.y + rect!.height).toBeLessThanOrEqual(68);
+    }
+    await header.getByRole('button', { name: 'Abrir búsqueda' }).click();
+    const search = page.getByRole('combobox', { name: 'Buscar productos' });
+    await expect(search).toBeFocused();
+    // The first Escape dismisses the open listbox, the next closes its parent.
+    await expect(page.getByRole('listbox', { name: 'Sugerencias' })).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+    await expect(search).toBeFocused();
+    await search.press('Escape');
+    await expect(header.getByRole('button', { name: 'Abrir búsqueda' })).toBeFocused();
+    const gallery = page.getByRole('region', { name: 'Fotografías' });
+    const initial = await gallery.boundingBox();
+    const choose = page.getByRole('button', { name: /Cambiar opción, seleccionada: Verde/ });
+    await choose.click();
+    const green = page.getByRole('button', { name: 'Color Verde' }),
+      white = page.getByRole('button', { name: 'Color Blanco' }),
+      blue = page.getByRole('button', { name: /Color Azul/ });
+    await expect(green).toBeInViewport({ ratio: 0.98 });
+    if (width === 390)
+      expect((await page.getByRole('heading', { level: 1 }).boundingBox())!.y).toBeGreaterThanOrEqual(64);
+    await white.click();
+    await expect(page).toHaveURL(/\?v=[\w-]{22}$/);
+    await expect(page.locator('.purchase-context')).toContainText('37,50');
+    await expect(page.getByText('Sin foto de esta opción', { exact: true })).toBeVisible();
+    await expect.poll(async () => Math.abs((await gallery.boundingBox())!.height - initial!.height)).toBeLessThan(2);
+    await blue.click();
+    await expect(page.locator('.purchase-context')).toContainText('Agotado');
+    await expect(page.getByRole('button', { name: 'Agregar al carrito', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Elegir otro color' }).click();
+    await expect(green).toBeFocused();
+    await expect(blue).toHaveAttribute('aria-pressed', 'true');
+    await green.click();
+    await expect(page.getByRole('button', { name: 'Agregar al carrito', exact: true })).toBeEnabled();
+    await expect(page.getByText(/No pudimos comprobar si puedes calificar/)).toHaveCount(0);
+    await fits(page);
+    expect(errors).toEqual([]);
+  });
+}
+for (const [width, height] of [
+  [1024, 768],
+  [1280, 720],
+  [1440, 900],
+]) {
+  test('ficha completa, envío y zoom a ' + width + 'x' + height, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, item);
+    const add = page.getByRole('button', { name: 'Agregar al carrito', exact: true }),
+      picture = page.getByRole('button', { name: 'Ampliar imagen 1' });
+    await expect(add).toBeEnabled();
+    await expect(add).toBeInViewport({ ratio: 0.995 });
+    await expect(picture).toBeInViewport({ ratio: 0.995 });
+    await expect(page.getByText('Envíos nacionales.', { exact: true })).not.toBeVisible();
+    const summary = page.locator('.shipping-details summary');
+    await expect(summary).toContainText('Preparación estimada de hasta 1 día');
+    await summary.click();
+    await expect(page.getByText('Envíos nacionales.', { exact: true })).toBeVisible();
+    await expect(page.getByText(/previo al envío/)).toBeVisible();
+    await summary.click();
+    await picture.click();
+    const viewer = page.getByRole('dialog', { name: /Fotos de/ });
+    await expect(viewer).toBeVisible();
+    await viewer.getByRole('button', { name: 'Acercar foto' }).click();
+    await expect(viewer.getByRole('button', { name: 'Restablecer tamaño' })).toBeVisible();
+    await viewer.getByRole('button', { name: 'Cerrar galería' }).click();
+    await expect(picture).toBeFocused();
+    await fits(page);
+  });
+}
