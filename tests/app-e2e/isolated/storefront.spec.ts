@@ -1,3 +1,4 @@
+import { savedItems } from './saved-items';
 import { buyerPreferences } from './buyer-preferences';
 import { cancellationCases, observeCancel } from './buyer-cancel';
 import { test, expect, type Page } from '@playwright/test';
@@ -1253,3 +1254,107 @@ for (const scenario of [
     await fits(page);
   });
 }
+
+for (const [kind, width] of [
+  ['normal', 320],
+  ['pérdida', 1280],
+  ['fallo', 320],
+  ['sin ficha', 390],
+  ['búsqueda', 320],
+  ['búsqueda', 1280],
+  ['visita', 320],
+] as const)
+  test('Favoritos web · ' + kind + ' a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 1280 ? 'dark' : 'light' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const guest = kind === 'visita';
+    const state = await savedItems(
+      page,
+      kind === 'sin ficha' ? [978] : kind === 'búsqueda' ? [1, 2, 3, 4, 5, 978] : [1],
+      'web',
+    );
+    const heart = page.getByRole('button', { name: 'Quitar de favoritos: ' + title, exact: true });
+    if (guest) {
+      await open(page, item);
+      await page.getByRole('button', { name: 'Guardar en favoritos: ' + title, exact: true }).click();
+      await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    } else await signIn(page);
+    await open(page, '/favoritos');
+    const empty = page.getByRole('heading', { name: 'Aún no tienes favoritos', exact: true });
+    if (kind === 'sin ficha') {
+      await expect(page.getByText(/Un favorito ya no aparece/)).toBeVisible();
+      await expect(empty).toHaveCount(0);
+      expect(state.changes).toHaveLength(0);
+      return;
+    }
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      kind === 'búsqueda' ? '6 productos' : '1 producto',
+    );
+    if (kind === 'búsqueda') {
+      const search = page.getByRole('searchbox', { name: 'Buscar en favoritos' });
+      await search.fill('audifonos bluetooth');
+      const cards = page.locator('main .product-card');
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toContainText('Audífonos Bluetooth');
+      await fits(page);
+      await search.press('Escape');
+      await expect(search).toHaveValue('');
+      await search.fill('sin una coincidencia');
+      await expect(page.getByRole('heading', { name: 'Sin coincidencias' })).toBeVisible();
+      await page.getByRole('button', { name: 'Ver todos los favoritos' }).click();
+      await expect(search).toHaveValue('');
+      await expect(search).toBeFocused();
+      await expect(cards).toHaveCount(5);
+      await expect(page.getByText(/Un favorito ya no aparece/)).toBeVisible();
+      expect(state.changes).toHaveLength(0);
+      expect(errors).toEqual([]);
+      return;
+    }
+    await expect(page.getByRole('link', { name: 'Ver producto', exact: true })).toHaveAttribute('href', item);
+    if (width === 320) {
+      const action = await page.getByRole('link', { name: 'Ver producto', exact: true }).boundingBox();
+      const nav = await page.locator('.mobile-navigation').boundingBox();
+      expect(action!.y + action!.height).toBeLessThanOrEqual(nav!.y);
+    }
+    state.offline = kind === 'fallo';
+    state.loseResponse = kind === 'pérdida';
+    state.delay = 360;
+    const undo = page.getByTestId('favorite-undo');
+    await heart.click();
+    if (!guest) await expect(page.locator('main .favorite').first()).toBeDisabled();
+    if (state.offline) {
+      const dialog = page.getByRole('dialog', { name: 'No pudimos actualizar favoritos' });
+      await expect(dialog).toBeVisible();
+      await expect(undo).toHaveCount(0);
+      state.offline = false;
+      await dialog.getByRole('button', { name: 'Reintentar' }).click();
+    }
+    await expect(empty).toBeVisible();
+    if (!guest) expect(state.ids).toEqual([]);
+    await expect(undo).toBeInViewport({ ratio: 1 });
+    if (width === 320) {
+      const bottom = await page.locator('.mobile-navigation').boundingBox(),
+        note = await page.getByTestId('favorite-feedback').boundingBox();
+      expect(note!.y + note!.height).toBeLessThanOrEqual(bottom!.y);
+    }
+    await fits(page);
+    if (kind === 'fallo') {
+      state.offline = true;
+      await undo.click();
+      await expect(undo).toContainText('Reintentar');
+      await expect(empty).toBeVisible();
+      state.offline = false;
+    }
+    await undo.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await expect(undo).toHaveCount(0);
+    expect(state.changes).toHaveLength(guest ? 0 : kind === 'fallo' ? 4 : 2);
+    await fits(page);
+    await page.getByRole('link', { name: 'Ver producto', exact: true }).click();
+    await expect(page).toHaveURL(shop + item);
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
+  });

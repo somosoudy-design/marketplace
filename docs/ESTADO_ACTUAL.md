@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Mejorar la lista de favoritos web y recuperar cambios sin duplicarlos
+
+Se preserva la selección ante lecturas incompletas, hay búsqueda por tienda, categoría o nombre y opción de deshacer. La comprobación local pasó en los dos motores (14 recorridos), junto a 301 pruebas de tienda, 205 de API, lint, tipos y compilación. Preferencias ya publicada. Agrupar esta entrega con la revisión del carrito antes de volver a publicar exclusivamente la tienda.
+
 ## 26 diciembre 2026 · Buscar, recuperar y comprobar favoritos en la app
 
 Lectura paginada por cuenta con selección visible hasta confirmar el cambio, deshacer y acceso para visitantes. Se verificaron 24 recorridos y 227 comprobaciones de integración. Sin cambios de datos en producción. Sigue la misma mejora en la tienda web.

@@ -10,7 +10,7 @@ const { renderToStaticMarkup } = req('react-dom/server');
 
 function render(file, name, result, buyer = false, props = {}) {
   const source = ts.transpileModule(fs.readFileSync(root + '/src/' + file + '.tsx', 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const mocks = {
     react: React,
@@ -35,14 +35,18 @@ function render(file, name, result, buyer = false, props = {}) {
     'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
     '@tanstack/react-query': {
       useQuery: ({ queryKey }) => queryKey[0].startsWith('pending-') ? {} :
-        queryKey[0] === 'notifications' ? { data: 1 } : result,
+        queryKey[0] === 'notifications' ? { data: 1 } :
+        queryKey[0] === 'favorites' && result.data ? {...result,data:result.entries ?? result.data.products?.map(p=>({product_id:p.id}))} : result,
       useInfiniteQuery: () => result,
       useMutation: () => ({}),
+      useMutationState: ()=>[],
       useQueryClient: () => ({}),
     },
     '@/lib/providers': { useAccount: () => ({ ready: true, session: buyer ? { user: { id: 'buyer' } } : null }) },
     '@/lib/guest-hooks': { useGuestFavoritesState: () => ({ ready: true, data: result.guest ?? [{ product_id: 'one' }] }) },
     '@/components/guest-sync': { FavoritesSyncNotice: () => null },
+    './list':{RemovalFeedback:({children})=>children,SavedCards:()=> 'Productos guardados'},
+    '@/components/favorite-feedback':{RemovedFavorite:React.createContext(null)},
     '@/components/product-card': { ProductGrid: () => 'Productos guardados' },
     '@/components/states': { Empty: ({ href, children }) => React.createElement('section', null, 'Lista vacía', children, React.createElement('a', { href })) },
     './states': { Empty: () => 'Lista vacía' },
@@ -82,7 +86,7 @@ test('buyer favorites and orders announce paused reads instead of indefinite loa
   }
 });
 test('cached buyer favorites remain visible when a refresh pauses', () => {
-  const html = favorites({ fetchStatus: 'paused', data: { products: [{ id: 'one' }], metadata: {} } }, true);
+  const html = favorites({ fetchStatus: 'paused', data: { products: [{ id: 'one' }], metadata: {one:{}} } }, true);
   assert.match(html, /Productos guardados/);
   assert.match(html, /Sin conexión/);
 });
@@ -222,4 +226,13 @@ test('each policy topic has a stable readable destination with a keyboard path b
     for(const anchor of anchors)assert.ok(html.includes('href="#'+anchor+'"'));
     assert.ok(html.includes('href="#temas"'));
   }
+});
+
+test('a saved product that disappeared is not an empty list, nor is missing metadata',()=>{
+ const entries=[{product_id:'one'}];
+ for(const data of [{products:[],metadata:{}},{products:[{id:'one'}],metadata:{}}]){
+   const html=favorites({fetchStatus:'idle',entries,data,isSuccess:true},true);
+   assert.match(html,/Actualizar lista/);
+   assert.doesNotMatch(html,/Lista vacía|Quitar producto/);
+ }
 });

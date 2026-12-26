@@ -28,7 +28,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Índice por motivo, correo de ayuda y regreso al producto. Textos comerciales originales y metadatos sin plazos inventados. |
 | [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Crear, editar, marcar principal, indicar una ciudad no sugerida, descartar y detectar cambios simultáneos con datos locales. |
 | [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Índice de solicitud y seguimiento, política y pasos conservados. No se envió ninguna solicitud. |
-| [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
+| [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local. Una ficha destacada con enlace directo, búsqueda dentro de 4 o más, deshacer por cuenta o como invitado, estados de datos parciales y artículos retirados. 14 recorridos a 320–1280 en Chromium y WebKit. |
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. Los avisos de reclamos abren el historial correcto. Si la cuenta no tiene acceso, se conserva el aviso pendiente. |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Ruta histórica del producto probado y variante con HTTP 308 en producción. Recorrido local y apertura por identificador. Selección de tienda y redirección temporal si la variante identifica al vendedor entre varios. |
 | [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Ficha, envío, zoom y compra visibles a 1024, 1280 y 1440. Sesión en 320 y 390, color agotado, navegación por teclado y opción sin foto en los dos motores. Ficha real verificada en móvil y portátil tras publicar. Selección de compras anteriores, estrellas por teclado y normas vigentes. |
@@ -365,3 +365,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 
 - Una única lectura de la selección alimenta las tarjetas. La app evita pedir fichas en segundo plano y conserva el corazón hasta completar el cambio. Comprueba la misma cuenta tras perder la respuesta. Muestra un aviso si no puede recuperar un producto y conserva su identificador.
 - Se probó la paginación con hasta 441 entradas, las búsquedas sin tildes, el aislamiento por cuenta y la pérdida de respuesta. 227 comprobaciones de integración y 24 recorridos con datos simulados entre Chromium y WebKit. No se cambiaron favoritos reales.
+
+
+### Favoritos de la tienda web
+
+- Se comprobó que la acción de abrir un producto y la de deshacer caben a 320 × 568 sin chocar con la barra móvil. Una lectura fallida no dispara un cambio de selección. La aplicación verifica la cuenta y recupera el estado real ante pérdida de respuesta, sin reenviar el cambio automáticamente.
+- 301 comprobaciones de tienda, 205 de API, tipos, lint, compilación y 14 recorridos específicos. Casos con sesión e invitado, teclado, desconexión, variantes, productos ausentes y deshacer con error. Preferencias quedó activa en producción en la versión d4f40215-ddb7-4806-adcc-252acba0fa28, con respuesta 200 y noindex en las consultas anónimas.
