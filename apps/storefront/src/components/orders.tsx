@@ -24,6 +24,8 @@ import { Empty } from './states';
 import { ReviewLine } from './review-line';
 import { PurchaseHelp } from './offer';
 import { BuyerCaseAccess } from './buyer-claim';
+import { OrderOpinion } from './order-opinion';
+import { Fragment } from 'react';
 export const ownOrderKey = (buyerId: string, id: string) => ['order', buyerId, id] as const;
 export function useOwnOrder(buyerId: string, id: string) {
   return useQuery({
@@ -254,7 +256,12 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
               {o.order_items
                 .filter((i) => i.fulfillment_id === f.id)
                 .map((i) => (
-                  <ReviewLine key={i.id} line={{ ...i, availability: undefined, issue: null }} />
+                  <Fragment key={i.id}>
+                    <ReviewLine line={{ ...i, availability: undefined, issue: null }} />
+                    {f.status === 'delivered' && o.status !== 'cancelled' ? (
+                      <OrderOpinion buyerId={buyerId} item={i} />
+                    ) : null}
+                  </Fragment>
                 ))}
               {f.fulfillment_events.some((e) => e.visible_to_buyer) && (
                 <ol className="timeline">

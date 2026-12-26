@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { addresses, version } from './address-fixture';
 import { buyerSupport, claimKey } from './buyer-claim-fixture';
+import { intactLabels } from './control-labels';
+import { simulateRatings } from './buyer-review-fixture';
 
 const shop = 'http://127.0.0.1:3226';
 const api = 'http://127.0.0.1:54832';
@@ -15,7 +17,7 @@ test.beforeEach(async ({ context }) => {
   });
 });
 async function fits(page: Page) {
-  await page.evaluate(() => document.fonts.ready);
+  await intactLabels(page);
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
     .toBeLessThanOrEqual(1);
@@ -919,5 +921,125 @@ for (const foreign of [false, true])
       await expect(page.getByRole('dialog').getByText('Ya revisamos el empaque.')).toBeVisible();
       await expect(page).toHaveURL(shop + '/pedidos/' + order + '#reclamo-' + claim);
       expect(calls.map((e) => e.method)).toEqual(['mark_notifications_read']);
+    }
+  });
+
+for (const width of [320, 360, 390, 1280])
+  test('opinión verificada · artículo entregado sin partir botones a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 780 });
+    const { calls, order, item: purchase } = await simulateRatings(page);
+    await signIn(page);
+    await page.goto('/pedidos/' + order);
+    const open = page.getByRole('button', { name: /Calificar Audífonos/ });
+    await open.click();
+    const form = page.getByTestId('product-review-form');
+    await expect(form).toBeVisible();
+    await form
+      .locator('.review-rating-input label')
+      .filter({ has: page.getByRole('radio', { name: /4 estrellas/ }) })
+      .click();
+    await form.getByRole('textbox').fill('Muy cómodos. El color es igual a la foto.');
+    const publish = form.getByRole('button', { name: 'Publicar opinión' });
+    await expect(publish).toBeDisabled();
+    await form.getByRole('checkbox', { name: /He leído/ }).check();
+    await expect(publish).toBeEnabled();
+    await fits(page);
+    await intactLabels(page);
+    await form.getByRole('button', { name: 'Cancelar' }).click();
+    await intactLabels(form);
+    await form.getByRole('button', { name: 'Seguir editando' }).click();
+    await expect(form.getByRole('textbox')).toHaveValue('Muy cómodos. El color es igual a la foto.');
+    await publish.click();
+    await expect(page.getByText('Gracias por calificar tu compra.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Editar opinión de/ })).toBeVisible();
+    expect(calls.map((c) => c.method)).toEqual(['ugc_accept_policy', 'submit_review']);
+    expect(calls[1]?.payload).toEqual({
+      p_order_item_id: purchase,
+      p_rating: 4,
+      p_body: 'Muy cómodos. El color es igual a la foto.',
+    });
+    await intactLabels(page);
+  });
+test('opinión verificada · seleccionar una compra antigua desde la ficha y mantenerla al escribir', async ({
+  page,
+}) => {
+  const { state, calls, item: purchase } = await simulateRatings(page);
+  state.total = 53;
+  state.accepted = true;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signIn(page);
+  await page.goto(item + '?section=opiniones');
+  const panel = page.locator('#opiniones');
+  await panel.getByRole('button', { name: 'Calificar mi compra' }).click();
+  const picker = panel.getByRole('combobox');
+  await expect(picker.locator('option')).toHaveCount(53);
+  await picker.selectOption(purchase);
+  const form = panel.getByTestId('product-review-form');
+  await form
+    .locator('.review-rating-input label')
+    .filter({ has: page.getByRole('radio', { name: /5 estrellas/ }) })
+    .click();
+  await expect(picker).toBeDisabled();
+  await intactLabels(form);
+  await fits(page);
+  await form.getByRole('button', { name: 'Publicar opinión' }).click();
+  await expect(panel.getByText(/Tu opinión está publicada/)).toBeVisible();
+  expect(calls[0]?.payload).toMatchObject({ p_order_item_id: purchase, p_rating: 5, p_body: null });
+});
+test('opinión verificada · límite de 60 días y texto moderado', async ({ page }) => {
+  const { state, original, order } = await simulateRatings(page);
+  state.accepted = true;
+  state.review = { ...original, status: 'hidden' };
+  await signIn(page);
+  await page.goto('/pedidos/' + order);
+  await page.getByRole('button', { name: /Editar opinión de/ }).click();
+  const form = page.getByTestId('product-review-form');
+  await expect(form.getByText(/Puedes editarla hasta/)).toBeVisible();
+  await expect(form.getByText(/oculta por moderación/)).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+  await form.getByRole('textbox').fill('Texto revisado por el comprador.');
+  await form.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText(/Tu opinión sigue oculta/)).toBeVisible();
+  state.review!.created_at = '2024-01-01T10:00:00Z';
+  await page.reload();
+  await expect(page.getByText(/Terminó el plazo de edición/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Editar opinión/ })).toHaveCount(0);
+  expect(state.attempts).toBe(1);
+});
+for (const kind of ['concurrente', 'desconexión', 'sin entrega', 'normas nuevas'])
+  test('opinión verificada · ' + kind, async ({ page }) => {
+    const { state, calls, original, order } = await simulateRatings(page);
+    state.accepted = kind !== 'normas nuevas';
+    if (kind === 'concurrente') state.review = { ...original };
+    await signIn(page);
+    await page.goto('/pedidos/' + order);
+    await page.getByRole('button', { name: /Editar opinión de|Calificar Audífonos/ }).click();
+    const form = page.getByTestId('product-review-form');
+    await form
+      .locator('.review-rating-input label')
+      .filter({ has: page.getByRole('radio', { name: /3 estrellas/ }) })
+      .click();
+    const box = form.getByRole('textbox');
+    await box.fill('Comentarios de la compra.');
+    if (kind === 'concurrente') state.review!.body = 'Se editó en otra pestaña.';
+    if (kind === 'desconexión') state.fail = 'after';
+    if (kind === 'sin entrega') state.delivery = 'cancelled';
+    if (kind === 'normas nuevas') {
+      await form.getByRole('checkbox').check();
+      state.version = 'op-2';
+    }
+    await form.getByRole('button', { name: /Publicar opinión|Guardar cambios/ }).click();
+    await expect(form.getByRole('alert')).toBeVisible();
+    await expect(box).toHaveValue('Comentarios de la compra.');
+    await form.getByRole('button', { name: 'Revisar opinión' }).click();
+    if (kind === 'desconexión') {
+      await expect(page.getByText(/Gracias por calificar/)).toBeVisible();
+      expect(calls).toHaveLength(1);
+    } else {
+      await expect(box).toHaveValue('Comentarios de la compra.');
+      if (kind === 'concurrente') await expect(form.getByText('Se editó en otra pestaña.')).toBeVisible();
+      if (kind === 'normas nuevas') await expect(form.getByRole('checkbox')).not.toBeChecked();
+      if (kind === 'sin entrega') await expect(form.getByText(/No pudimos comprobar la opinión/)).toBeVisible();
+      expect(calls).toHaveLength(0);
     }
   });

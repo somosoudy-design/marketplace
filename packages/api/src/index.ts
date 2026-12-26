@@ -13,3 +13,4 @@ export * from './ugc';
 export * from './ugc-state';
 export * from './claim-ugc';
 export * from './buyer-claims';
+export * from './buyer-reviews';

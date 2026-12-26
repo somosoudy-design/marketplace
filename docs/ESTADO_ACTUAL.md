@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Calificar compras entregadas y proteger el texto de la opinión
+
+Opiniones de comprador desde la entrega y la ficha con control de autoría, aceptación vigente, compras anteriores y confirmación de respuesta perdida. Pasaron 104 recorridos de tienda y 68 de app web en Chromium y WebKit, 300 pruebas de tienda, 167 de API, 213 del núcleo, tipos, lint y las exportaciones de prueba iOS/Android. La tienda publicada incluye reclamos hasta 0e3d9c7 y el panel hasta 6af45c2. Opiniones pendientes de la siguiente publicación de tienda con ofertas privadas. Siguiente paso en el panel, catálogo, inventario y configuración.
+
 ## 26 diciembre 2026 · Unificar los reclamos y los avisos del comprador en la app
 
 La app muestra el pedido, entrega y destinatario, separa problemas de bloqueos, mantiene el borrador si falla el envío y protege el regreso. La bandeja filtra pendientes y abre avisos con solo el número interno del reclamo en la cuenta correcta. Pasaron 56 recorridos aislados de Expo web, lint y tipos. Se exportaron los paquetes de prueba para Android e iOS sin instalación ni publicación. Siguiente paso, calificar artículos desde pedidos y fichas con las normas vigentes.

@@ -197,20 +197,38 @@ export function createApi(client: KoraClient) {
 
   const reviews = {
     /** Reviews the signed-in buyer wrote for the given order items (own rows are readable under RLS). */
-    mine: (orderItemIds: string[]) =>
-      orderItemIds.length
-        ? run<MyReview[]>(from('reviews').select('id, order_item_id, rating, body, status, created_at').in('order_item_id', orderItemIds))
-        : Promise.resolve([] as MyReview[]),
+    mine: async (orderItemIds: string[]) => {
+      const ratings: MyReview[] = [];
+      const unique = Array.from(new Set(orderItemIds));
+      for (let offset=0;offset<unique.length;offset+=50) {
+        const ids=unique.slice(offset,offset+50);
+        const rows=await run<MyReview[]>(from('reviews').select('id, order_item_id, rating, body, status, created_at, updated_at').in('order_item_id', ids));
+        ratings.push(...rows.filter(row=>ids.includes(row.order_item_id)));
+      }
+      return ratings;
+    },
     /** The signed-in buyer's delivered purchases of a product: what they can rate from its page. */
-    deliveredItems: (buyerId: string, productId: string) =>
-      run<OrderItem[]>(
-        from('order_items')
-          .select('*, orders!inner(buyer_id), fulfillments!inner(status)')
-          .eq('product_id', productId)
-          .eq('orders.buyer_id', buyerId)
-          .eq('fulfillments.status', 'delivered')
-          .limit(10),
-      ),
+    deliveredItems: async (buyerId: string, productId: string) => {
+      const all: OrderItem[] = [];
+      const seen = new Set<string>();
+      for (;;) {
+        const batch = await run<OrderItem[]>(
+          from('order_items')
+            .select('*, orders!inner(buyer_id), fulfillments!inner(status)')
+            .eq('product_id', productId)
+            .eq('orders.buyer_id', buyerId)
+            .eq('fulfillments.status', 'delivered')
+            .order('id')
+            .range(all.length, all.length + 49),
+        );
+        for (const item of batch) {
+          if (seen.has(item.id) || item.product_id !== productId) throw new Error('Actualiza tus compras para continuar.');
+          seen.add(item.id);
+          all.push(item);
+        }
+        if (batch.length < 50) return all;
+      }
+    },
     submit: (orderItemId: string, rating: number, body?: string | null) =>
       run<MyReview>(rpc('submit_review', { p_order_item_id: orderItemId, p_rating: rating, p_body: body ?? null })),
     reply: (reviewId: string, body: string) => run<unknown>(rpc('reply_review', { p_review_id: reviewId, p_body: body })),

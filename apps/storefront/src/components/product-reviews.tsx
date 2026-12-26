@@ -1,11 +1,18 @@
 'use client';
 import type { StoreIdentityData } from '@/lib/store-presentation';
 import { StoreIdentity } from './store-badge';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createApi, createKoraClient, type MyReview, type OrderItem, type PublicReview } from '@kora/api';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  createApi,
+  createKoraClient,
+  ratingPurchases,
+  canEditReview as canEdit,
+  type RatedItem,
+  type PublicReview,
+} from '@kora/api';
 import { variantDisplayTitle } from '@kora/core';
 import { BadgeCheck, Star } from 'lucide-react';
 import { useAccount } from '@/lib/providers';
@@ -13,15 +20,12 @@ import { captureBuyerApi } from '@/lib/actor-api';
 import { authHref } from '@/lib/auth-return';
 import { env } from '@/lib/env';
 import { QueryError } from './buyer';
+import { ReviewForm } from './order-opinion';
 import './product-reviews.css';
 
 const PAGE = 8;
-const EDIT_WINDOW = 60 * 24 * 60 * 60 * 1000;
-const words = ['Muy malo', 'Malo', 'Aceptable', 'Bueno', 'Excelente'];
 const reviewKey = (productId: string, buyerId: string | null) => ['product-reviews', productId, buyerId] as const;
 const ownKey = (productId: string, buyerId: string) => ['reviewable-purchases', buyerId, productId] as const;
-const canEdit = (review: MyReview) =>
-  Number.isFinite(Date.parse(review.created_at)) && Date.now() - Date.parse(review.created_at) <= EDIT_WINDOW;
 function Rating({ value }: { value: number }) {
   return (
     <span
@@ -88,7 +92,8 @@ function ProductReviewsSession({
   const heading = useRef<HTMLHeadingElement>(null);
   const returned = useRef(false);
   const [editing, setEditing] = useState(false);
-  const [selectedPurchase, setSelectedPurchase] = useState<OrderItem | null>(null);
+  const [selectedPurchase, setSelectedPurchase] = useState<RatedItem | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
   const [notice, setNotice] = useState('');
   const [editorBusy, setEditorBusy] = useState(false);
   const back = new URLSearchParams(params?.toString());
@@ -99,11 +104,7 @@ function ProductReviewsSession({
     staleTime: 0,
     queryFn: async () => {
       const bound = await captureBuyerApi(buyerId!);
-      const items = await bound.api.reviews.deliveredItems(buyerId!, productId);
-      await bound.assertCurrent();
-      const reviews = await bound.api.reviews.mine(items.map((i) => i.id));
-      await bound.assertCurrent();
-      return { items, reviews };
+      return ratingPurchases(bound, buyerId!, { productId });
     },
   });
   const opinions = useInfiniteQuery({
@@ -135,7 +136,7 @@ function ProductReviewsSession({
   const selected = selectedPurchase ?? first;
   const selectedEligible = !!selected && choices.some((item) => item.id === selected.id);
   const existing = own.data?.reviews.find((r) => r.order_item_id === selected?.id);
-  const freshOwn = own.isSuccess && !own.isFetching && !own.isError;
+  const freshOwn = own.isSuccess && !own.isFetching && !own.isError && own.fetchStatus !== 'paused';
   const summary = opinions.data?.pages[0]?.summary;
   const empty = ready && opinions.isSuccess && summary?.count === 0;
   const waiting = !ready || opinions.isPending;
@@ -162,9 +163,15 @@ function ProductReviewsSession({
           <h2 id="product-reviews-heading" ref={heading} tabIndex={-1}>
             Opiniones de compradores
           </h2>
-          {compact && waiting ? <p role="status">Cargando opiniones…</p>
-            : empty ? <p className="review-empty" data-testid="product-reviews-empty">Aún no hay opiniones de este producto.</p>
-            : <p>Calificaciones de quienes compraron y recibieron este producto.</p>}
+          {compact && waiting ? (
+            <p role="status">Cargando opiniones…</p>
+          ) : empty ? (
+            <p className="review-empty" data-testid="product-reviews-empty">
+              Aún no hay opiniones de este producto.
+            </p>
+          ) : (
+            <p>Calificaciones de quienes compraron y recibieron este producto.</p>
+          )}
         </div>
         {ready && !buyerId ? (
           <Link
@@ -189,10 +196,12 @@ function ProductReviewsSession({
           </button>
         ) : null}
       </div>
-      {waiting ? compact ? null : (
-        <p className="muted" role="status">
-          Cargando opiniones…
-        </p>
+      {waiting ? (
+        compact ? null : (
+          <p className="muted" role="status">
+            Cargando opiniones…
+          </p>
+        )
       ) : opinions.isError && !opinions.data ? (
         <QueryError error={opinions.error} retry={() => opinions.refetch()} />
       ) : summary?.count ? (
@@ -248,13 +257,15 @@ function ProductReviewsSession({
             <label className="review-purchase-label">
               Compra que quieres calificar
               <select
-                disabled={!freshOwn || editorBusy}
+                disabled={!freshOwn || editorBusy || editorDirty}
                 value={selected.id}
                 onChange={(e) => setSelectedPurchase(choices.find((item) => item.id === e.target.value) ?? null)}
               >
-                {choices.map((item, index) => (
+                {choices.map((item) => (
                   <option key={item.id} value={item.id}>
-                    Compra {index + 1} · {variantDisplayTitle(item.variant_title) ?? item.title} · {item.quantity}{' '}
+                    {item.orders.number} ·{' '}
+                    {new Date(item.orders.placed_at).toLocaleDateString('es-VE', { timeZone: 'America/Caracas' })} ·{' '}
+                    {variantDisplayTitle(item.variant_title) ?? item.title} · {item.quantity}{' '}
                     {item.quantity === 1 ? 'unidad' : 'unidades'}
                   </option>
                 ))}
@@ -268,6 +279,7 @@ function ProductReviewsSession({
             existing={existing}
             fresh={freshOwn && selectedEligible}
             onBusy={setEditorBusy}
+            onDirty={setEditorDirty}
             onCancel={() => setEditing(false)}
             onSaved={async (status) => {
               setEditorBusy(false);
@@ -278,6 +290,7 @@ function ProductReviewsSession({
                   : 'Tu opinión está publicada. Gracias por compartir tu experiencia.',
               );
               await Promise.all([
+                qc.invalidateQueries({ queryKey: ['purchase-ratings', buyerId] }),
                 qc.invalidateQueries({ queryKey: reviewKey(productId, buyerId) }),
                 qc.invalidateQueries({ queryKey: ownKey(productId, buyerId) }),
               ]);
@@ -305,129 +318,5 @@ function ProductReviewsSession({
         </button>
       )}
     </section>
-  );
-}
-function ReviewForm({
-  buyerId,
-  item,
-  existing,
-  fresh,
-  onBusy,
-  onCancel,
-  onSaved,
-}: {
-  buyerId: string;
-  item: OrderItem;
-  existing?: MyReview;
-  fresh: boolean;
-  onBusy: (busy: boolean) => void;
-  onCancel: () => void;
-  onSaved: (status: MyReview['status']) => Promise<void>;
-}) {
-  const [rating, setRating] = useState(existing?.rating ?? 0);
-  const [body, setBody] = useState(existing?.body ?? '');
-  const pending = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const submit = useMutation({
-    mutationFn: async (snapshot: { rating: number; body: string }) => {
-      const bound = await captureBuyerApi(buyerId);
-      await bound.assertCurrent();
-      if (!mounted.current) throw new Error('La cuenta cambió. Vuelve a abrir tu opinión.');
-      const result = await bound.api.reviews.submit(item.id, snapshot.rating, snapshot.body || null);
-      await bound.assertCurrent();
-      return result;
-    },
-    onSuccess: async (result) => {
-      if (mounted.current) await onSaved(result.status);
-    },
-    onSettled: () => {
-      pending.current = false;
-      if (mounted.current) onBusy(false);
-    },
-  });
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    if (pending.current || !fresh || !Number.isInteger(rating) || rating < 1 || rating > 5 || body.length > 1000)
-      return;
-    pending.current = true;
-    onBusy(true);
-    submit.mutate({ rating, body: body.trim() });
-  };
-  return (
-    <form
-      onSubmit={save}
-      className="review-form"
-      aria-label={existing ? 'Editar mi opinión' : 'Calificar mi compra'}
-      data-testid="product-review-form"
-    >
-      <h3>{existing ? 'Edita tu opinión' : '¿Qué tal tu compra?'}</h3>
-      {existing?.status === 'hidden' && (
-        <p className="notice">
-          Tu opinión está oculta por moderación. Editarla no la publica de nuevo automáticamente.
-        </p>
-      )}
-      <fieldset disabled={submit.isPending || !fresh}>
-        <legend>Tu calificación</legend>
-        <div className="review-rating-input">
-          {words.map((word, i) => (
-            <label key={word}>
-              <input
-                className="sr-only"
-                type="radio"
-                name="rating"
-                value={i + 1}
-                checked={rating === i + 1}
-                onChange={() => setRating(i + 1)}
-                aria-label={`${i + 1} ${i === 0 ? 'estrella' : 'estrellas'}: ${word}`}
-              />
-              <Star size={25} aria-hidden="true" fill={i < rating ? 'currentColor' : 'none'} />
-              <span className="sr-only">{word}</span>
-            </label>
-          ))}
-        </div>
-        <p className="review-rating-word" aria-live="polite">
-          {rating ? words[rating - 1] : 'Elige de 1 a 5 estrellas'}
-        </p>
-        <label className="review-body-label" htmlFor={`review-body-${item.id}`}>
-          Tu comentario <span>(opcional)</span>
-        </label>
-        <textarea
-          id={`review-body-${item.id}`}
-          value={body}
-          maxLength={1000}
-          rows={4}
-          onChange={(event) => setBody(event.target.value)}
-          aria-describedby={`review-help-${item.id}`}
-          placeholder="Calidad, tamaño, cómo llegó…"
-        />
-        <p className="review-form-help" id={`review-help-${item.id}`}>
-          {body.length}/1000 · Se publica con tu nombre y la inicial de tu apellido.
-        </p>
-      </fieldset>
-      {submit.isError && (
-        <p className="error" role="alert">
-          {submit.error.message || 'No pudimos guardar tu opinión.'} Conservamos tu comentario; vuelve a intentarlo.
-        </p>
-      )}
-      <div className="review-form-actions">
-        <button type="button" className="button secondary" disabled={submit.isPending} onClick={onCancel}>
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          className="button"
-          disabled={!fresh || !rating || submit.isPending}
-          aria-busy={submit.isPending}
-        >
-          {submit.isPending ? 'Guardando…' : existing ? 'Guardar cambios' : 'Publicar opinión'}
-        </button>
-      </div>
-    </form>
   );
 }

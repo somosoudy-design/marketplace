@@ -871,7 +871,7 @@ test('community cards keep the same compact layout during guest reads and expose
   const props = { productId: 'p', routePath: '/p/i/DxHmVhBDSDmB62i1faFWZg', slug: 'item', seller: 'Mayami', store: { name: 'Mayami' } };
   const ports = {
     react: React, 'next/link': { default: Link }, 'next/navigation': { useSearchParams: () => new URLSearchParams('v=yxTsjftYSruZo-kZVraT5g') },
-    './product-reviews.css': {}, './store-badge': {}, './buyer': {}, '@kora/core': {}, '@kora/api': {},
+    './product-reviews.css': {}, './order-opinion': {}, './store-badge': {}, './buyer': {}, '@kora/core': {}, '@kora/api': {},
     'lucide-react': req('lucide-react'), '@/lib/actor-api': {}, '@/lib/env': {},
     '@/lib/providers': { useAccount: () => ({ ready: true, session: null }) },
     '@/lib/auth-return': load('lib/auth-return.ts', { '@kora/core': {} }),

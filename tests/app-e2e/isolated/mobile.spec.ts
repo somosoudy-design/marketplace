@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { intactLabels } from './control-labels';
 import { addresses, version } from './address-fixture';
 import { buyerSupport } from './buyer-claim-fixture';
+import { simulateRatings } from './buyer-review-fixture';
 import { noticeTarget } from '../../../apps/mobile/src/lib/notice-target';
 import { optionPreviousPrice } from '../../../apps/mobile/src/lib/option-price';
 import { redirectSystemPath } from '../../../apps/mobile/src/app/+native-intent';
@@ -52,6 +54,7 @@ async function signIn(page: Page, actor = 'buyer') {
 }
 
 async function checkPage(page: Page) {
+  await intactLabels(page);
   const result = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     missing: document.body.innerText.match(
@@ -645,4 +648,73 @@ test('posventa · volver con un mensaje sin enviar permite seguir escribiendo', 
   await page.getByTestId('claim-discard-confirm').click();
   await expect(page.getByTestId('claim-open-' + delivery)).toBeVisible();
   expect(calls).toHaveLength(0);
+});
+
+for (const kind of ['nueva', 'oculta', 'sin respuesta', 'otra versión', 'cambio de normas'])
+  test('opinión de app · ' + kind, async ({ page }) => {
+    const { state, calls, original, order, item } = await simulateRatings(page);
+    if (['oculta', 'otra versión'].includes(kind))
+      state.review = { ...original, status: kind === 'oculta' ? 'hidden' : 'published' };
+    if (kind === 'sin respuesta') state.fail = 'after';
+    state.accepted = kind !== 'nueva' && kind !== 'cambio de normas';
+    await signIn(page);
+    await visit(page, [['/orders/' + order, 'review-' + item]]);
+    await page.getByTestId('review-' + item).click();
+    await expect(page.getByTestId('review-sheet')).toBeVisible();
+    const sheet = page.getByTestId('review-sheet');
+    if (kind === 'oculta') await expect(sheet.getByText(/oculta por moderación/)).toBeVisible();
+    const publish = page.getByTestId('review-submit');
+    await expect(publish).toBeDisabled();
+    await page.getByTestId('star-4').click();
+    const input = page.getByTestId('review-body');
+    await input.fill('El empaque llegó en buen estado.');
+    if (!state.accepted) {
+      await expect(publish).toBeDisabled();
+      await sheet.getByTestId('community-agree').click();
+    }
+    await expect(publish).toBeEnabled();
+    await intactLabels(sheet);
+    if (kind === 'nueva') {
+      await page.getByTestId('review-sheet-close').click();
+      await sheet.getByText('Seguir editando').click();
+      await expect(input).toHaveValue('El empaque llegó en buen estado.');
+    }
+    if (kind === 'cambio de normas') state.version = 'op-2';
+    if (kind === 'otra versión') state.review!.body = 'Comentario guardado desde el teléfono.';
+    await publish.click();
+    if (['sin respuesta', 'cambio de normas', 'otra versión'].includes(kind)) {
+      await expect(page.getByTestId('review-recover')).toBeVisible();
+      await expect(input).toHaveValue('El empaque llegó en buen estado.');
+      await page.getByTestId('review-recover').click();
+    }
+    if (kind === 'cambio de normas' || kind === 'otra versión') {
+      await expect(input).toHaveValue('El empaque llegó en buen estado.');
+      if (kind === 'cambio de normas')
+        await expect(page.getByTestId('community-agree')).toHaveAttribute('aria-checked', 'false');
+      else await expect(sheet.getByText(/Comentario guardado desde el teléfono/)).toBeVisible();
+      expect(calls).toHaveLength(0);
+    } else {
+      await expect(page.getByTestId('review-sheet')).toHaveCount(0);
+      await expect(
+        page.getByText(kind === 'oculta' ? /Tu opinión sigue oculta/ : /Gracias por calificar/),
+      ).toBeVisible();
+      await expect(page.getByTestId('review-' + item)).toContainText('Editar');
+      expect(calls.map((c) => c.method)).toEqual(
+        kind === 'nueva' ? ['ugc_accept_policy', 'submit_review'] : ['submit_review'],
+      );
+      expect(calls.at(-1)?.payload).toEqual({
+        p_order_item_id: item,
+        p_rating: 4,
+        p_body: 'El empaque llegó en buen estado.',
+      });
+    }
+    await checkPage(page);
+  });
+test('opinión de app · una opinión fuera de plazo se puede leer sin mostrar Editar', async ({ page }) => {
+  const { state, original, order, item } = await simulateRatings(page);
+  state.review = { ...original, created_at: '2024-01-01T10:00:00Z' };
+  await signIn(page);
+  await visit(page, [['/orders/' + order, /Terminó el plazo de edición de 60 días/]]);
+  await expect(page.getByTestId('review-' + item)).toHaveCount(0);
+  await expect(page.getByTestId('order-rate')).toHaveCount(0);
 });

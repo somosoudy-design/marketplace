@@ -407,7 +407,9 @@ const supportOrder = (n, f) => ({
   payment_status: 'paid',
   paid_usd: 33.9,
   payment_obligations: [{ ...order.payment_obligations[0], status: 'paid', paid_usd: 33.9 }],
-  order_items: [{ ...sampleLine, order_id: id(n), fulfillment_id: id(f), store_id: vendor.id }],
+  order_items: [
+    { ...sampleLine, id: id(n === 802 ? 778 : 779), order_id: id(n), fulfillment_id: id(f), store_id: vendor.id },
+  ],
   fulfillments: [
     {
       ...order.fulfillments[0],
@@ -651,7 +653,20 @@ export function storefrontFixture() {
           let out = rows;
           if (signedIn && key === 'orders' && (url.searchParams.has('fulfillments.id') || url.searchParams.has('id')))
             out = [order, ...supportOrders];
+          if (
+            signedIn &&
+            key === 'order_items' &&
+            url.searchParams.get('orders.buyer_id') === 'eq.' + user.id &&
+            url.searchParams.get('fulfillments.status') === 'eq.delivered'
+          ) {
+            out = supportOrders.map((o) => ({
+              ...o.order_items[0],
+              orders: { buyer_id: user.id, number: o.number, placed_at: o.placed_at },
+              fulfillments: { status: 'delivered' },
+            }));
+          }
           for (const [key, filter] of url.searchParams) {
+            if (key === 'orders.buyer_id' || key === 'fulfillments.status') continue;
             if (key === 'fulfillments.id' && filter.startsWith('eq.'))
               out = out.filter((row) => row.fulfillments.some((f) => f.id === filter.slice(3)));
             else if (filter.startsWith('eq.')) out = out.filter((row) => String(row[key]) === filter.slice(3));
