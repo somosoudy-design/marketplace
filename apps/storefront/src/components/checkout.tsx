@@ -443,6 +443,20 @@ export function Checkout({ buyerId }: { buyerId: string }) {
           ))}
         </ol>
       </div>
+      {step === 3 && !methodsReady && (
+        <div id="checkout-availability" className="notice checkout-availability" data-testid="checkout-methods-unavailable">
+          <p role="status">
+            {methods.fetchStatus === 'paused' ? 'Sin conexión. Verificaremos los métodos de pago al reconectar.' : methods.isFetching || methods.isPending
+              ? 'Comprobando métodos de pago…'
+              : methods.isError
+                ? 'No pudimos comprobar los métodos de pago. Tu carrito se conserva.'
+                : 'Aún no hay métodos de pago disponibles. Tu carrito se conserva.'}
+          </p>
+          <button className="text-button" disabled={methods.fetchStatus !== 'idle'} onClick={() => methods.refetch()}>
+            Actualizar métodos
+          </button>
+        </div>
+      )}
       {addresses.isError && <QueryError error={addresses.error} retry={() => addresses.refetch()} />}
       {preview.isError && <QueryError error={preview.error} retry={() => preview.refetch()} />}
       {place.isError && !(place.error instanceof UnconfirmedCheckoutError) && (
@@ -675,6 +689,13 @@ export function Checkout({ buyerId }: { buyerId: string }) {
               </dl>
             </>
           )}
+          {step === 3 && (
+            <p className="confirmation-note" id="checkout-terms">
+              Al confirmar creas el pedido y luego pasas al pago. Consulta los{' '}
+              <Link prefetch={false} href="/terminos">términos</Link> y las{' '}
+              <Link prefetch={false} href="/devoluciones">devoluciones</Link>.
+            </p>
+          )}
           {!edit && (
             <div className="checkout-actions">
               {s && (
@@ -683,37 +704,16 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                   <strong>{money(s.schedule.length > 1 && dueToday ? dueToday.amount_usd : s.total_usd)}</strong>
                 </div>
               )}
-              {paused && <p className="notice">Vuelve a conectarte para continuar.</p>}
               <button
                 className="button"
                 data-testid="checkout-next"
+                aria-describedby={step === 3 ? (methodsReady ? 'checkout-terms' : 'checkout-availability checkout-terms') : undefined}
                 disabled={!fresh || !enabled || locked || (step === 3 && (!methodsReady || reviewedToken !== preview.data?.summary.review_token))}
                 onClick={() => (step === 3 ? confirm() : move(step + 1))}
               >
                 {['Continuar a entregas', 'Elegir plan de pago', 'Revisar pedido', 'Confirmar pedido'][step]}
                 <ArrowRight size={17} />
               </button>
-              {step === 3 && !methodsReady && (
-                <div className="notice" data-testid="checkout-methods-unavailable">
-                  <p role="status">
-                    {methods.fetchStatus === 'paused' ? 'Sin conexión. Verificaremos los métodos de pago al reconectar.' : methods.isFetching || methods.isPending
-                      ? 'Comprobando métodos de pago…'
-                      : methods.isError
-                        ? 'No pudimos comprobar los métodos de pago. Tu carrito se conserva.'
-                        : 'Los métodos de pago no están disponibles por ahora. Tu carrito se conserva; podrás confirmar cuando haya uno disponible.'}
-                  </p>
-                  <button className="text-button" disabled={methods.fetchStatus !== 'idle'} onClick={() => methods.refetch()}>
-                    Actualizar métodos
-                  </button>
-                </div>
-              )}
-              {step === 3 && (
-                <p className="confirmation-note">
-                  Confirmar crea tu pedido. El pago se realiza a continuación. Consulta los{' '}
-                  <Link prefetch={false} href="/terminos">términos</Link> y las{' '}
-                  <Link prefetch={false} href="/devoluciones">devoluciones</Link>.
-                </p>
-              )}
             </div>
           )}
           {step > 0 && (

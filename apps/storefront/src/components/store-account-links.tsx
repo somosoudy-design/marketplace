@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Settings, ShieldCheck, Store as StoreIcon } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Settings, ShieldCheck, Store as StoreIcon } from 'lucide-react';
 import Link from 'next/link';
 import { publicStorePath } from '@kora/core';
 import { captureBuyerApi } from '@/lib/actor-api';
@@ -47,9 +47,15 @@ export function StoreAccountLinks() {
   if (access.isPending) return <p role="status">Consultando tus tiendas…</p>;
   if (access.isError) return <p role="status">No pudimos consultar tus tiendas. <button className="text-link" onClick={() => void access.refetch()}>Reintentar</button></p>;
   const { stores, admin } = access.data;
+  if (!stores.length && !admin) return (
+    <details className="account-stores selling-help">
+      <summary><StoreIcon size={18} aria-hidden />Vender en MAYAMI<ChevronDown size={17} aria-hidden /></summary>
+      <p>Tu cuenta aún no tiene una tienda asignada. Si quieres vender, escríbenos para saber cómo empezar.</p>
+      <Link prefetch={false} href="/contacto">Contactar con MAYAMI <ArrowUpRight size={16} aria-hidden /></Link>
+    </details>
+  );
   return <section className="account-stores" aria-labelledby="my-stores-heading">
-    <h2 id="my-stores-heading">{stores.length > 1 ? 'Mis tiendas' : 'Mi tienda'}</h2>
-    {stores.length === 0 && <p>Tu cuenta aún no tiene una tienda asignada. <Link prefetch={false} href="/contacto">Contactar con MAYAMI</Link></p>}
+    <h2 id="my-stores-heading">{stores.length > 1 ? 'Mis tiendas' : stores.length ? 'Mi tienda' : 'Panel de administración'}</h2>
     {stores.map(store => <div key={store.id} className="account-store-row">
       <StoreIcon size={20} aria-hidden="true" />
       <div><strong>{storeDisplayName(store)}</strong>

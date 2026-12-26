@@ -42,7 +42,17 @@ export function ProductCard({ product, metadata, priority = false }: { product: 
         </div>
       </div>
       {colors.length > 0 && <nav className="product-colors" aria-label={`Colores de ${product.title}`}>
-        {colors.map(color => <Link prefetch={false} key={color.value} href={href(color.available_variant_ids[0] ?? color.variant_ids[0])} aria-label={`Color ${color.value}${color.available_variant_ids.length ? '' : ', agotado'}`}><ColorDot label={color.value} />{color.value}{!color.available_variant_ids.length && <span> · Agotado</span>}</Link>)}
+        {(colors.length > 3 ? colors.slice(0, 2) : colors).map(color => {
+          const soldOut = !color.available_variant_ids.length;
+          const label = `Color ${color.value}${soldOut ? ', agotado' : ''}`;
+          return <Link prefetch={false} key={color.value} title={label} aria-label={label} data-sold-out={soldOut || undefined}
+            href={href(color.available_variant_ids[0] ?? color.variant_ids[0])}>
+            <ColorDot label={color.value} />
+            <span className="card-color-name">{color.value}{soldOut && ' · Agotado'}</span>
+          </Link>;
+        })}
+        {colors.length > 3 && <Link prefetch={false} href={href()} className="card-more-colors"
+          aria-label={`Ver los ${colors.length} colores de ${title}`}>+{colors.length - 2}</Link>}
       </nav>}
       <Favorite id={product.id} title={product.title} />
     </article>
@@ -51,5 +61,5 @@ export function ProductCard({ product, metadata, priority = false }: { product: 
 
 /** Metadata may omit a product that became hidden after the first catalogue read. */
 export function ProductGrid({ products, metadata, eager = true }: { products: Product[]; metadata: Record<string, CatalogMetadata>; eager?: boolean }) {
-  return <div className="product-grid">{products.map((p, i) => metadata[p.id] ? <ProductCard key={p.id} product={p} metadata={metadata[p.id]!} priority={eager && i < 6} /> : null)}</div>;
+  return <div className="product-grid">{products.map((p, i) => metadata[p.id] ? <ProductCard key={p.id} product={p} metadata={metadata[p.id]!} priority={eager && i < 2} /> : null)}</div>;
 }

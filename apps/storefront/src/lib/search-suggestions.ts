@@ -52,3 +52,13 @@ export function suggestionItems(query: string, products: Match[]): Suggestion[] 
 export function canSuggest(term: string) {
   return term.length >= 2 && term.length <= 100 && !term.includes('@');
 }
+
+/** Split only on literal search terms, preserving the seller's spelling, accents and punctuation.
+ * The input never becomes a regular expression or HTML. */
+export function highlightedParts(title: string, query: string) {
+  const tokens = normalized(catalogTerms(query)).split(/\s+/).filter(t => t.length >= 2);
+  return title.split(/([\p{L}\p{M}\p{N}]+(?:[\p{Pd}−_/][\p{L}\p{M}\p{N}]+)*)/u).filter(Boolean).map(text => {
+    const words = normalized(catalogTerms(text)).split(/\s+/);
+    return { text, match: words.some(word => tokens.some(token => word.startsWith(token))) };
+  });
+}

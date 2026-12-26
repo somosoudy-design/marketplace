@@ -18,28 +18,28 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
-| [`/auth/callback`](../apps/storefront/src/app/auth/callback/page.tsx) | Mantener un destino válido al volver | Inventario de código |
-| [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio y sugerencias en móvil |
-| [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Inventario de código |
-| [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Inventario de código |
-| [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Inventario de código |
-| [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Inventario de código |
-| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Inventario de código |
-| [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Inventario de código |
-| [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Inventario de código |
-| [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Inventario de código |
-| [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Inventario de código |
-| [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Inventario de código |
-| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en móvil |
-| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Inventario de código |
-| [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Vista pública en móvil |
-| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Inventario de código |
-| [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Inventario de código |
-| [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Inventario de código |
-| [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Inventario de código |
-| [`/registro`](../apps/storefront/src/app/registro/page.tsx) | Entrar o crear cuenta con motivo visible | Inventario de código |
-| [`/terminos`](../apps/storefront/src/app/terminos/page.tsx) | Encontrar condiciones y soporte | Inventario de código |
-| [`/tienda/[slug]`](../apps/storefront/src/app/tienda/[slug]/page.tsx) | Ver vendedor y catálogo disponible | Inventario de código |
+| [`/auth/callback`](../apps/storefront/src/app/auth/callback/page.tsx) | Mantener un destino válido al volver | Entrada sin credenciales ni códigos. OAuth real sin ejercitar |
+| [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio, consulta con guion, sugerencias con teclado y fallo, colores en cuatro anchos |
+| [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Invitado con dos unidades, persistencia y acceso. También un carrito identificado |
+| [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás |
+| [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador |
+| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Acceso y lista de direcciones de una cuenta simulada |
+| [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Acceso y lectura local. Sin solicitar un cierre |
+| [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
+| [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta local con sesión |
+| [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Reenvío de la ruta por nombre a la ficha de prueba |
+| [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en producción. Tres opciones locales, foto, precio, variante sin imagen y carrito |
+| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Pago sin métodos habilitados, sin iniciar transacciones |
+| [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Iconos sin originales en pantallas estrechas y fotos en escritorio en las pruebas |
+| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Vista de un pedido de prueba pendiente de pago |
+| [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Acceso e historial local |
+| [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Logo, ayuda y carga. Sin solicitar códigos |
+| [`/registro`](../apps/storefront/src/app/registro/page.tsx) | Entrar o crear cuenta con motivo visible | Logo y ayuda separados a 320, 390 y 768 px. Sin enviar formularios |
+| [`/terminos`](../apps/storefront/src/app/terminos/page.tsx) | Encontrar condiciones y soporte | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/tienda/[slug]`](../apps/storefront/src/app/tienda/[slug]/page.tsx) | Ver vendedor y catálogo disponible | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
 
 ### Panel de administración y vendedor
 
@@ -127,3 +127,9 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 Desde la raíz con las dependencias del monorepo, instalar los motores si hacen falta mediante `pnpm --filter @kora/app-e2e exec playwright install chromium webkit`. Después, ejecutar `node tools/panel/check-local.mjs`. La prueba prepara una compilación estática específica con una API local, inicia servidores en la interfaz de bucle local y comprueba las vistas en Chromium y WebKit. El navegador de pruebas bloquea destinos externos. Las personas, tiendas, importes y pedidos que aparecen en esta prueba son ficticios. No se deben publicar los directorios generados por estas pruebas.
 
 Esta prueba comprueba presentación, navegación y manejo de respuestas de la interfaz. Las autorizaciones de base de datos, integraciones de pago y datos comerciales reales requieren sus propios controles y no se deducen de los resultados visuales.
+
+## Repetir el recorrido aislado de la tienda
+
+Ejecutar `node tools/storefront/check-local.mjs` desde la raíz en una copia de pruebas. Usa el catálogo de muestra de `tests/app-e2e/fixtures/storefront-local.mjs`, con fotografías ya incluidas en el repositorio, y una cuenta de ejemplo. El servidor no tiene acceso a Supabase. Responde a lecturas y a la entrada y salida ficticias, sin crear pedidos, cotizaciones, pagos ni credenciales reales. Las validaciones incluyen los extremos de 320 y 1280 px en ambos motores, anchos intermedios para resultados y fichas, modo oscuro, teclado y movimiento reducido.
+
+Los catálogos sintéticos simulan datos publicados para probar la presentación y no son datos para sembrar, sincronizar ni publicar. El acceso con Google usa una comprobación de origen real y no se sustituye en local. La comprobación de visibilidad del botón en el dominio público no prueba el inicio de sesión con una cuenta real.

@@ -203,7 +203,13 @@
       url('/brand/acceso/compras-violeta.webp') center 55% / cover;
   }
   .access-cover a { display: flex; align-items: center; min-height: 44px; color: white; }
-  .access-cover img { display: block; width: clamp(128px, 38vw, 176px); height: auto; }
+  /* Give the picture a definite width independent of the SVG's intrinsic size and CSS chunk order. */
+  .buyer-access .access-cover > a:first-child {
+    width: min(calc(100vw - 148px), clamp(136px, 41vw, 184px)); justify-content: center;
+  }
+  .buyer-access .access-cover .brand-artwork,
+  .buyer-access .access-cover .brand-artwork img { display: block; width: 100%; height: auto; }
+  .buyer-access .access-cover .brand-artwork { filter: drop-shadow(0 2px 8px #21023552); }
   .access-cover a:last-child { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; justify-content: center; background: #26075366; border-radius: 50%; }
   .buyer-access-panel {
     display: block; position: relative; margin-top: calc(-1 * var(--panel-overlap)); padding: 0;

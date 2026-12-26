@@ -904,3 +904,22 @@ test('the initial resize delivery never snaps a gallery back during its first sw
   assert.ok(disconnected);
   assert.equal(viewer.props.ref.current.open, false);
 });
+
+test('highlights literal model terms with accents, preserving punctuation and the exact title', () => {
+  const { highlightedParts } = load('lib/search-suggestions.ts', {});
+  const title = 'Audífonos USB-C / WH-CH720N con estuche';
+  const parts = highlightedParts(title, 'audifonos usb-c wh-ch720n');
+  assert.equal(Array.from(parts, part => part.text).join(''), title);
+  assert.deepEqual(Array.from(parts.filter(p => p.match), p => p.text), ['Audífonos', 'USB-C', 'WH-CH720N']);
+  assert.equal(highlightedParts(title, '.* || [').some(p => p.match), false);
+});
+test('suggestions omit records marked hidden even if an upstream response contains them', async () => {
+  const post = previewRoute(async () => [
+    { title:'Revisión', slug:'prueba', moderation_status:'pending' },
+    { title:'Tienda suspendida', slug:'parada', store_status:'suspended' },
+    { title:'   ', slug:'sin-titulo' },
+    { title:'Visible', slug:'vigente', store_status:'active', moderation_status:'published' },
+  ]);
+  const rows = await (await post(previewRequest('prueba'))).json();
+  assert.deepEqual(rows.map(r=>r.title), ['Visible']);
+});

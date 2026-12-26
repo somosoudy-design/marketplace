@@ -4,7 +4,8 @@ import { canSuggest, catalogTerms, suggestedCategory } from './search-suggestion
 import { encodeProductId } from './product-link';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
-type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo' | 'category_name' | 'category_slug' | 'store_id' | 'store_name' | 'availability'>;
+type Match = Pick<ProductCard, 'id' | 'title' | 'slug' | 'is_demo' | 'category_name' | 'category_slug' | 'store_id' | 'store_name' | 'availability'> &
+  Partial<Pick<ProductCard, 'moderation_status' | 'store_status'>>;
 type ReadSuggestions = (args: { query: string; limit: number }) => Promise<Match[]>;
 type ReadRate = (pair: string) => Promise<{ available: boolean; source?: string | null; rate?: unknown }>;
 
@@ -18,7 +19,9 @@ export async function suggestionsResponse(request: Request, read: ReadSuggestion
   if (!canSuggest(query)) return Response.json([], { status: 400, headers });
   try {
     const rows = await read({ query: catalogTerms(query), limit: 6 });
-    const visible = rows.filter(p => !p.is_demo);
+    const visible = rows.filter(p => !p.is_demo && p.title?.trim() && p.slug &&
+      (p.moderation_status === undefined || p.moderation_status === 'published') &&
+      (p.store_status === undefined || p.store_status === 'active')).slice(0, 6);
     const category = visible.map(p => suggestedCategory(query, p.category_name, p.category_slug)).find(Boolean);
     return Response.json(visible.map(({ title, slug, id, store_id, store_name, availability }, i) => ({
       title, slug, code: encodeProductId(id) ?? undefined, category: i === 0 ? category : undefined,

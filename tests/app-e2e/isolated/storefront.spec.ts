@@ -1,0 +1,269 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const shop = 'http://127.0.0.1:3226';
+const api = 'http://127.0.0.1:54832';
+const title = 'Audífonos inalámbricos con cancelación de ruido';
+const item = '/p/i/oKAAAAAAQACAAAAAAAAAAQ';
+const example = 'a0a00000-0000-4000-8000-000000000801';
+
+test.beforeEach(async ({ context }) => {
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return [shop, api].includes(url.origin) ? route.continue() : route.abort();
+  });
+});
+async function fits(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(1);
+}
+async function open(page: Page, path: string) {
+  const res = await page.goto(path);
+  expect(res?.ok(), path).toBe(true);
+  await page.waitForLoadState('networkidle');
+  await expect(
+    page.getByText(/Application error|No pudimos cargar (esta|el producto)|Internal Server Error/i),
+  ).toHaveCount(0);
+  await fits(page);
+}
+
+for (const width of [320, 390, 768, 1280]) {
+  test('categorías, búsqueda y colores a ' + width, async ({ page }) => {
+    const mobile = width <= 860;
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 320 || width === 1280 ? 'dark' : 'light' });
+    await open(page, '/');
+    const nav = page.getByRole('navigation', { name: 'Categorías', exact: true });
+    await expect(nav.getByRole('link')).toHaveCount(8);
+    if (mobile) {
+      await expect(nav.locator('img')).toHaveCount(0);
+      await expect(nav.locator('svg.market-category-icon')).toHaveCount(7);
+    } else {
+      await expect(nav.locator('img').first()).toBeVisible();
+    }
+    const search = page.getByRole('combobox', { name: 'Buscar productos' });
+    await search.fill('usb-c');
+    const list = page.getByRole('listbox', { name: 'Sugerencias' });
+    await expect(list.getByRole('option')).toHaveCount(5);
+    await expect(list.locator('mark').first()).toHaveText(/USB/);
+    const scroll = await page.evaluate(() => window.scrollY);
+    await search.press('ArrowUp');
+    await expect(list.getByRole('option').last()).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .poll(() =>
+        list.evaluate((el) => {
+          const box = el.getBoundingClientRect(),
+            last = el.lastElementChild!.getBoundingClientRect();
+          return last.bottom <= box.bottom + 1;
+        }),
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await fits(page);
+    await search.press('Escape');
+    await expect(list).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Audio', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Audio', level: 1 })).toBeVisible();
+    const colors = page.getByRole('navigation', { name: 'Colores de ' + title });
+    await expect(colors.getByRole('link', { name: 'Color Azul, agotado' })).toHaveAttribute('data-sold-out', 'true');
+    await expect(colors.getByRole('link', { name: 'Color Verde' })).toHaveAttribute('href', /\?v=/);
+    expect(await colors.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(60);
+    await fits(page);
+    await colors.getByRole('link', { name: 'Color Blanco' }).click();
+    await expect(page.getByRole('button', { name: 'Color Blanco' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('main')).toContainText('37,50');
+    await expect(page.getByText('Aún no hay fotos de esta opción.')).toBeVisible();
+    await page.getByRole('button', { name: 'Color Verde' }).click();
+    await expect(page.getByRole('button', { name: 'Color Verde' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('main')).toContainText('29,90');
+    await expect(page.getByText('Aún no hay fotos de esta opción.')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Agregar al carrito', exact: true })).toBeEnabled();
+    await fits(page);
+    expect(errors).toEqual([]);
+  });
+}
+test('el carrito invitado conserva variante, cantidad y destino de acceso', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, item);
+  await page.getByRole('button', { name: 'Color Blanco' }).click();
+  await page.getByRole('button', { name: /Aumentar cantidad/ }).click();
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver carrito', exact: true }).click();
+  await expect(page).toHaveURL(/\/carrito/);
+  await expect(page.locator('main')).toContainText('Blanco');
+  await expect(page.locator('main')).toContainText('75,00');
+  await expect(page.getByTestId('cart-checkout')).toHaveAttribute('href', /cuenta.*checkout/);
+  await fits(page);
+  await page.reload();
+  await expect(page.locator('main')).toContainText('75,00');
+  await page.getByTestId('cart-checkout').click();
+  await expect(page).toHaveURL(/cuenta.*checkout/);
+  await fits(page);
+});
+test('una vista previa fallida no bloquea la búsqueda completa', async ({ page }) => {
+  await page.route('**/api/suggestions', (route) => route.fulfill({ status: 503, json: [] }));
+  await open(page, '/');
+  const search = page.getByRole('combobox', { name: 'Buscar productos' });
+  await search.fill('USB-C');
+  await expect(page.getByText('Sin conexión a las sugerencias')).toBeVisible();
+  await search.press('Enter');
+  await expect(page).toHaveURL(/buscar\?q=USB-C/);
+  await expect(page.getByRole('link', { name: 'Cable USB-C de carga rápida de 100 W' })).toBeVisible();
+});
+
+const pages = [
+  '/',
+  '/buscar',
+  '/buscar?q=zzz-sin-coincidencias',
+  '/buscar?category=audio',
+  '/buscar?availability=available',
+  '/p/audifonos-anc-over-ear',
+  item,
+  '/tienda/tienda-de-prueba',
+  '/carrito',
+  '/favoritos',
+  '/cuenta',
+  '/registro',
+  '/recuperar',
+  '/checkout',
+  '/direcciones',
+  '/notificaciones',
+  '/pedidos',
+  '/pedidos/' + example,
+  '/pagar/' + example,
+  '/eliminar-cuenta',
+  '/contacto',
+  '/devoluciones',
+  '/privacidad',
+  '/terminos',
+  '/auth/callback',
+];
+for (const width of [320, 1280]) {
+  test('recorrido público y acceso a ' + width, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 800 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(page.url() + ': ' + e.message));
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
+    });
+    const evidence: string[] = [];
+    for (const path of pages) {
+      await test.step(path, async () => {
+        await open(page, path);
+        const main = page.getByRole('main');
+        await expect(main).toBeVisible();
+        await expect.poll(async () => (await main.innerText()).trim().length).toBeGreaterThan(10);
+        const heading = await main
+          .locator('h1, h2')
+          .first()
+          .textContent({ timeout: 800 })
+          .catch(() => '');
+        evidence.push(path + ' ' + (heading || (await main.innerText()).slice(0, 48)));
+      });
+    }
+    console.log('Recorrido', width, evidence.join(' • '));
+    expect(errors).toEqual([]);
+  });
+}
+
+async function signIn(page: Page) {
+  await open(page, '/cuenta');
+  const email = page.getByRole('button', { name: 'Continuar con correo' });
+  if (await email.isVisible()) await email.click();
+  await page.locator('main input[type=email]').fill('buyer@example.com');
+  await page.locator('main input[type=password]').fill('LocalFixture-26');
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+}
+
+for (const width of [320, 1280]) {
+  test('cuenta de prueba con carrito, dirección, pedido y pago a ' + width, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 800 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'light' : 'dark' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(page.url() + ': ' + e.message));
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + new URL(r.url()).pathname);
+    });
+    await signIn(page);
+    await fits(page);
+    if (width === 320) await expect(page.locator('#header-product-query')).toHaveAttribute('placeholder', 'Buscar');
+    const seller = page.locator('details.selling-help');
+    await expect(seller).not.toHaveAttribute('open', '');
+    await seller.locator('summary').click();
+    await expect(seller.getByRole('link', { name: 'Contactar con MAYAMI' })).toHaveAttribute('href', '/contacto');
+    await expect(page.getByRole('link', { name: 'Administrar tienda' })).toHaveCount(0);
+    for (const [route, marker] of [
+      ['/favoritos', title],
+      ['/carrito', title],
+      ['/direcciones', 'Casa de prueba'],
+      ['/checkout', 'Entrega a domicilio'],
+      ['/pedidos', 'PR-1024'],
+      ['/pedidos/' + example, 'PR-1024'],
+      ['/pagar/' + example, 'PR-1024'],
+      ['/notificaciones', 'Notificaciones'],
+      ['/eliminar-cuenta', 'cuenta'],
+    ]) {
+      await test.step(route, async () => {
+        await open(page, route);
+        if (route === '/checkout') await page.getByRole('button', { name: 'Continuar a entregas' }).click();
+        await expect(page.locator('main')).toContainText(marker);
+        if (route === '/checkout') {
+          await expect(page.locator('main')).toContainText('33,90');
+          await page.getByRole('radio', { name: /Retiro en tienda/ }).check();
+          await expect(page.locator('main')).not.toContainText('33,90');
+          await expect(page.locator('main')).toContainText('29,90');
+          await page.getByRole('button', { name: 'Elegir plan de pago' }).click();
+          await page.getByRole('button', { name: 'Revisar pedido' }).click();
+          await expect(page.getByRole('button', { name: 'Confirmar pedido' })).toBeDisabled();
+          await expect(page.getByTestId('checkout-methods-unavailable')).toContainText('Tu carrito se conserva');
+          if (width === 320) {
+            const dock = page.locator('.checkout-actions');
+            expect((await dock.boundingBox())!.height).toBeLessThan(128);
+          }
+          await expect(page.locator('main')).toContainText('Retiro en tienda');
+          await fits(page);
+          await page.getByRole('button', { name: 'Volver al paso anterior' }).click();
+          await expect(page.getByRole('button', { name: 'Revisar pedido' })).toBeVisible();
+        } else if (route.startsWith('/pagar/')) {
+          await expect(page.locator('main')).toContainText('No hay métodos disponibles');
+        }
+        await fits(page);
+      });
+    }
+    await open(page, '/cuenta');
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page.getByRole('heading', { name: 'Entra a tu cuenta' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('el logo de inicio y registro queda centrado y separado de la ayuda', async ({ page }) => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['/cuenta', '/registro', '/recuperar']) {
+      await open(page, route);
+      const cover = page.locator('.access-cover');
+      await expect(cover).toBeVisible();
+      const art = await cover.locator('img').boundingBox(),
+        help = await cover.getByRole('link', { name: 'Ayuda' }).boundingBox();
+      const frame = await cover.boundingBox();
+      expect(Math.abs(art!.x + art!.width / 2 - (frame!.x + frame!.width / 2))).toBeLessThan(1);
+      expect(art!.x + art!.width + 8, route + ' width ' + width).toBeLessThanOrEqual(help!.x);
+      expect(art!.width).toBeGreaterThanOrEqual(116);
+    }
+  }
+});

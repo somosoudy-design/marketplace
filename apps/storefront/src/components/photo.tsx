@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ImageOff } from 'lucide-react';
 import { imageUrl } from '@/lib/photos';
 import { publicImageUrl } from '@kora/api';
@@ -13,6 +13,7 @@ export function ProductPhoto({
   priority = false,
   active = false,
   exact = false,
+  compactArt,
   alphaMask,
 }: {
   id: string;
@@ -24,16 +25,35 @@ export function ProductPhoto({
   /** A failed slide may retry once when the shopper returns to it. */
   active?: boolean;
   exact?: boolean;
+  /** A local decorative icon instead of a full catalog image for a small navigation tile. */
+  compactArt?: ReactNode;
   /** Navigation-only alpha matte; the original image RGB/source remain unchanged. */
   alphaMask?: string;
 }) {
   const src = exact ? publicImageUrl(env.url, 'catalog', path) : imageUrl(id, path, demo, variant);
   // A different product/variant/photo is a new load attempt, including A → B → A.
-  return <PhotoContent key={JSON.stringify([id, path, variant, exact, src])}
-    src={src} title={title} priority={priority} alphaMask={alphaMask} active={active} />;
+  const photo = <PhotoContent key={JSON.stringify([id, path, variant, exact, src])}
+    src={src} title={title} priority={priority} alphaMask={alphaMask} active={active} fallback={compactArt} />;
+  return compactArt ? <NavigationArt icon={compactArt}>{photo}</NavigationArt> : photo;
 }
 
-function PhotoContent({ src, title, priority, alphaMask, active }: {
+// Render the same lightweight mark on the server and on narrow screens. In particular, a
+// 44 px navigation target should never start an original photo or matte download on a phone.
+const wide = '(min-width: 861px)';
+const desktopPhotos = () => window.matchMedia(wide).matches &&
+  !window.matchMedia('(prefers-reduced-data: reduce)').matches;
+function subscribeNavigation(notify: () => void) {
+  const queries = [window.matchMedia(wide), window.matchMedia('(prefers-reduced-data: reduce)')];
+  queries.forEach(q => q.addEventListener('change', notify));
+  return () => queries.forEach(q => q.removeEventListener('change', notify));
+}
+function NavigationArt({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  const showOriginal = useSyncExternalStore(subscribeNavigation, desktopPhotos, () => false);
+  return showOriginal ? children : icon;
+}
+
+function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
+  fallback?: ReactNode;
   src: string | null;
   title: string;
   priority: boolean;
@@ -81,10 +101,11 @@ function PhotoContent({ src, title, priority, alphaMask, active }: {
     probe.src = alphaMask;
     return () => { active = false; probe.onload = null; };
   }, [alphaMask]);
+  if (fallback && (!src || failed)) return fallback;
   return (
     <div className="product-photo">
       {src && !failed ? (
-        <img src={src} alt={title} loading={priority ? 'eager' : 'lazy'} onError={() => setFailed({ offline: !window.navigator.onLine })}
+        <img src={src} alt={title} decoding="async" fetchPriority={fallback ? 'low' : 'auto'} loading={priority ? 'eager' : 'lazy'} onError={() => setFailed({ offline: !window.navigator.onLine })}
           ref={node => {
             // The SSR image may already have failed before React attaches onError.
             if (node?.complete && node.naturalWidth === 0) setFailed({ offline: !window.navigator.onLine });

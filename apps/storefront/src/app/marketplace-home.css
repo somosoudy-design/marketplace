@@ -198,8 +198,20 @@
   .market-category-feature .market-category-art, .market-category-feature .home-all span { width: 44px; height: 44px; }
   .market-category-feature > a { padding: 5px 0; border-radius: 11px; }
   .market-category-feature h2, .market-category-feature .home-all { font-size: 12px; }
-  .market-category-feature .market-category-icon { width: 21px; height: 21px; }
-  .market-home .home-categories { margin: 8px 0 18px; }
+  .market-category-feature .market-category-icon { width: 23px; height: 23px; stroke-width: 1.8; }
+  .market-category-feature > a { background: transparent; border-color: transparent; padding: 4px 0; gap: 6px; }
+  .market-category-feature > a:is(:hover, :focus-visible) { background: var(--surface); }
+  .market-category-feature .market-category-art, .market-category-feature .home-all span {
+    width: 46px; height: 46px; border-radius: 16px; color: var(--brand-pressed);
+  }
+  .market-category-feature [data-department="tecnologia"] .market-category-art { background: #e3efff; color: #245dc1; }
+  .market-category-feature [data-department="belleza"] .market-category-art { background: #ffe5ef; color: #a93068; }
+  .market-category-feature [data-department="hogar"] .market-category-art { background: #ffebda; color: #9b501b; }
+  .market-category-feature [data-department="mascotas"] .market-category-art { background: #fcf0ce; color: #885613; }
+  .market-category-feature [data-department="odontologia"] .market-category-art { background: #daf4f3; color: #096968; }
+  .market-category-feature [data-department="accesorios"] .market-category-art { background: #e4ecff; color: #4551aa; }
+  .market-category-feature .home-all span { background: var(--surface); border: 1px solid var(--border-strong); }
+  .market-home .home-categories { margin: 8px 0 12px; }
   .market-home .home-more { font-size: 13px; }
 }
 @media (max-width: 400px) {

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Afinar inicio, búsqueda y cuenta y despejar la revisión de compra
+
+Las categorías en pantallas pequeñas usan iconos sin cargar fotos originales. Las tarjetas compactan los colores y se distingue el color agotado. La búsqueda marca modelos y permite recorrer opciones sin desplazar la página. El acceso mantiene la marca centrada y el área de venta del comprador es desplegable. En la compra se corrigió un solapamiento que bloqueaba volver cuando no había métodos de pago. Se comprobó el acceso por correo simulado, entrega, retiro y bloqueo de confirmación sin métodos. Compilación, lint, 295 pruebas web, 195 de reglas compartidas y 22 recorridos de navegador locales en Chromium y WebKit. Pruebas sin pagos ni datos reales. El panel integrado en la Mac conserva las ofertas en privado y su publicación está autorizada una vez verificado. Pendiente validar la tienda con la capa privada. Sigue la comprobación de posventa, editor y aplicación.
+
 ## 26 diciembre 2026 · Agilizar el panel, conservar filtros y confirmar cambios de tienda
 
 El resumen y el buscador de secciones llevan a las vistas de trabajo del perfil activo. Los filtros de pedidos se mantienen al volver de un detalle en la misma sesión de consulta. El cambio de estado de tienda muestra el efecto, comprueba el operador y compara el estado previo. En local pasaron 91 pruebas de administración, 38 de herramientas, tipos, lint, exportación y 28 recorridos de navegador, incluidos los dos perfiles a 320 y 1280 px. No se modificaron tiendas reales ni se publicó. Continúa la tienda pública y la integración con las ofertas privadas, que se mantienen fuera de Git.

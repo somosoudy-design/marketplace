@@ -29,6 +29,7 @@ function Account() {
     onSuccess: () => {
       if (!alive.current) return;
       if (window.location.pathname + window.location.search !== '/cuenta') router.replace('/cuenta');
+      else window.scrollTo({ top: 0, behavior: 'instant' });
     },
   });
   if (!configured)
@@ -50,7 +51,7 @@ function Account() {
         <header className="buyer-heading">
           <UserRound size={26} aria-hidden="true" />
           <div>
-            <h1>Mi cuenta</h1>
+            <h1 id="account-heading" tabIndex={-1}>Mi cuenta</h1>
             {session.user.email && <p>{session.user.email}</p>}
           </div>
         </header>
@@ -121,7 +122,13 @@ function Account() {
     );
   return <BuyerLogin key={back} back={back} onSignedIn={() => {
     // The session can update before the email mutation completes.
-    if (alive.current && back !== window.location.pathname + window.location.search) router.replace(back);
+    if (!alive.current) return;
+    if (back !== window.location.pathname + window.location.search) router.replace(back);
+    else requestAnimationFrame(() => {
+      if (!alive.current || back !== window.location.pathname + window.location.search) return;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.getElementById('account-heading')?.focus({ preventScroll: true });
+    });
   }} />;
 }
 export default function Page() {

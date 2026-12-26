@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
-import { ArrowUp, ArrowUpRight, LayoutGrid, Cable, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, LayoutGrid, Shirt, Cross, Headphones, House, Laptop, PawPrint, ShoppingBag, Sparkles, type LucideIcon } from 'lucide-react';
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
@@ -18,7 +18,7 @@ import { DiscoveryFeed } from '@/components/discovery-feed';
 import { categoryNavigationMask } from '@/lib/category-navigation-art';
 const categoryIcons = new Map<string, LucideIcon>([
   ['tecnologia', Laptop], ['audio', Headphones], ['belleza', Sparkles], ['odontologia', Cross],
-  ['hogar', House], ['mascotas', PawPrint], ['accesorios', Cable],
+  ['hogar', House], ['mascotas', PawPrint], ['accesorios', Shirt],
 ]);
 
 const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
@@ -101,6 +101,7 @@ export default async function Home() {
                   prefetch={false}
                   key={c.id}
                   className="market-category-tile"
+                  data-department={c.slug}
                   href={`/buscar?category=${encodeURIComponent(c.slug)}`}
                 >
                   <div className="market-category-art" aria-hidden="true">
@@ -111,6 +112,7 @@ export default async function Home() {
                         demo={product?.is_demo ?? false}
                         exact
                         title=""
+                        compactArt={<CategoryIcon className="market-category-icon" size={26} aria-hidden="true" />}
                         alphaMask={categoryNavigationMask(c.slug, photoPath)}
                       />
                     ) : (

@@ -33,13 +33,20 @@ export function HeaderSearchInput(props: React.InputHTMLAttributes<HTMLInputElem
       else restoreUnlessEditing();
     };
     restoreUnlessEditing();
+    const field = input.current;
+    // The notification control appears after sign-in and can leave a very narrow input.
+    const size = field && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(([entry]) => {
+      if (entry) field.placeholder = entry.contentRect.width < 164 ? 'Buscar' : 'Buscar productos';
+    }) : undefined;
+    if (field) size?.observe(field);
     window.addEventListener('pageshow', onPageShow);
     window.addEventListener('popstate', afterHistoryRestoration);
     return () => {
       clearTimeout(timer);
+      size?.disconnect();
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('popstate', afterHistoryRestoration);
     };
   }, [pathname, query]);
-  return <input key={`${pathname}:${query}`} {...props} ref={input} id="header-product-query" type="search" name="q" aria-label="Buscar productos" placeholder="Buscar productos" defaultValue={query} />;
+  return <input key={`${pathname}:${query}`} {...props} ref={input} id="header-product-query" type="search" name="q" aria-label="Buscar productos" placeholder="Buscar" defaultValue={query} />;
 }
