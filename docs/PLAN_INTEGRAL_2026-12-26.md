@@ -101,7 +101,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Nueva dirección seleccionada al volver, edición y nueva elección de envío con datos simulados. |
 | [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Entrega propia, motivo explícito, destinatario, plazo, intervención y conservación del texto. Sesiones con entrega en espera, entregada, caso previo y conversación activa. |
 | [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
-| [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Lista guardada por cuenta, búsqueda en nombre, tienda y categoría. Tarjeta centrada si hay un resultado. Acceso como visitante, restaurar el último eliminado y diferenciar datos pendientes, sin conexión o productos retirados. |
 | [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Envío único y reenvío tras la espera. Comprobación de código erróneo y contraseña con una sesión simulada. |
 | [`/my-store`](../apps/mobile/src/app/my-store/index.tsx) | Localizar pendientes de la tienda | Acceso con vendedor simulado y comprobación de enlaces del comprador sin tienda |
 | [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Guía, pago, paso explícito, confirmación y sesión en pruebas aisladas de Expo web. |
@@ -359,3 +359,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - En «Audio» se redujeron las repeticiones y se agruparon las opciones de precio. Las categorías que no caben se abren en una lista. En la captura de 320 px con un resultado, el primer producto de la tienda de prueba subió aproximadamente 186 px.
 - Pruebas de perfil sin acceso, colección vencida, límites con coma y punto, 20 productos exactos, varias categorías, diálogos y desconexión. Los enlaces de tienda solo trasladan filtros conocidos. Se mantiene la lista continua de la app, sin convertir la página de la web en un desplazamiento artificial.
 - 28 recorridos de navegador de la app, 216 verificaciones de integración, 216 del núcleo y 300 de tienda web. El validador de precios se comparte sin cambiar la regla comercial de la web. La entrega a sistemas móviles sigue separada de la tienda web.
+
+
+### Guardados en la app
+
+- Una única lectura de la selección alimenta las tarjetas. La app evita pedir fichas en segundo plano y conserva el corazón hasta completar el cambio. Comprueba la misma cuenta tras perder la respuesta. Muestra un aviso si no puede recuperar un producto y conserva su identificador.
+- Se probó la paginación con hasta 441 entradas, las búsquedas sin tildes, el aislamiento por cuenta y la pérdida de respuesta. 227 comprobaciones de integración y 24 recorridos con datos simulados entre Chromium y WebKit. No se cambiaron favoritos reales.

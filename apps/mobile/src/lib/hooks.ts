@@ -1,4 +1,4 @@
-import { favoriteState, type FavoriteEntry, type CheckoutSummary, type ProductDetail, type ProductVariant, type SearchParams } from '@kora/api';
+import { setSavedProduct, favoriteState, type FavoriteEntry, type CheckoutSummary, type ProductDetail, type ProductVariant, type SearchParams } from '@kora/api';
 import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useAuth } from './auth';
@@ -173,7 +173,12 @@ export function useFavorites() {
   const guest = useGuestFavoritesState();
   const key = [...qk.favorites, user?.id];
   const mutationKey = ['favorite-write', user?.id ?? 'guest'];
-  const q = useQuery({ queryKey: key, queryFn: () => api.account.favoritesForBuyer(user!.id), enabled: !!user && !favoritesSyncing });
+  const q = useQuery({ queryKey: key, queryFn: async () => {
+      const bound = await captureActorApi(user!.id);
+      const rows = await bound.api.account.favoritesForBuyer(bound.actorId);
+      await bound.assertCurrent();
+      return rows;
+    }, enabled: !!user && !favoritesSyncing });
   const held = useQuery({ queryKey: pendingFavoritesKey(user?.id), queryFn: () => guestFavorites.pendingMerge(user!.id), enabled: !!user, networkMode: 'always', retry: false });
   const ids = useMemo(() => new Set(user
     ? [...(q.data ?? []).map(entry => entry.product_id), ...(held.data?.productIds ?? [])]
@@ -192,9 +197,7 @@ export function useFavorites() {
       const bound = await captureActorApi(userId);
       const reserved = await guestFavorites.pendingMerge(userId);
       if (reserved?.productIds.includes(productId)) throw new Error('Primero comprobaremos los favoritos pendientes. Conservamos tu selección.');
-      await bound.assertCurrent();
-      await bound.api.account.setFavorite(userId, productId, on);
-      await bound.assertCurrent();
+      await setSavedProduct(bound,userId,productId,on);
     },
     onMutate: async ({ userId, productId, on }) => {
       if (!userId) return null;
@@ -216,7 +219,7 @@ export function useFavorites() {
       try { await assertCurrentActor(variables.userId); } catch { return; }
       if (qc.isMutating({ mutationKey: ['favorite-write', variables.userId] }) === 1) {
         await qc.invalidateQueries({ queryKey: [...qk.favorites, variables.userId], exact: true });
-        await qc.invalidateQueries({ queryKey: ['favorite-products', variables.userId] });
+        await qc.invalidateQueries({ queryKey: ['favorite-products', variables.userId], refetchType: 'none' });
       }
       await qc.invalidateQueries({ queryKey: qk.product(variables.productId) });
     },
@@ -224,12 +227,15 @@ export function useFavorites() {
   return {
     ids, isFavorite: (id: string) => ids.has(id), enabled: true,
     pendingIds: user ? held.data?.productIds ?? [] : [],
+    working: pending,
+    paused: !!user && q.fetchStatus === 'paused',
     loading: user ? q.isPending || favoritesSyncing || held.isPending || !!favoritesSyncError : guest.isPending,
     refreshing: user ? q.isFetching || favoritesSyncing : guest.isFetching,
-    error: user ? q.error : guest.error,
+    error: user ? q.error ?? held.error : guest.error,
     syncing: favoritesSyncing, syncError: user ? favoritesSyncError : null, retrySync: retryFavoritesSync,
     retry: async () => {
       if (!user) return guest.refresh();
+      if (held.isError && (await held.refetch()).isError) return { isError: true };
       if (favoritesSyncError) {
         try {
           await retryFavoritesSync();
@@ -242,7 +248,7 @@ export function useFavorites() {
     toggle: ({ productId, on }: { productId: string; on: boolean }, callbacks?: { onSuccess?: () => void; onError?: (error: unknown) => void }) => {
       const sourceKey = user ? [...qk.favorites, user.id] : guestFavoritesKey;
       if (qc.getQueryState(sourceKey)?.status !== 'success' || qc.getMutationCache().findAll({ mutationKey, status: 'pending' }).some(mutation => (mutation.state.variables as { productId: string }).productId === productId)) return false;
-      if (user && (favoritesSyncing || favoritesSyncError || held.data?.productIds.includes(productId))) return false;
+      if (user && (favoritesSyncing || favoritesSyncError || held.isError || held.isPending || held.data?.productIds.includes(productId))) return false;
       toggle.mutate({ userId: user?.id ?? null, productId, on }, callbacks);
       return true;
     },

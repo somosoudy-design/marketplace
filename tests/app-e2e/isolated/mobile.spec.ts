@@ -1,3 +1,4 @@
+import { savedItems } from './saved-items';
 import { sellerCatalog, storeEditor } from './store-editor';
 import { avatarFixture, choosePhoto } from './avatar-fixture';
 import { buyerPreferences } from './buyer-preferences';
@@ -1570,3 +1571,81 @@ for (const width of [320, 768])
     await expect(page.getByTestId('catalog-count')).toHaveText('18 productos');
     await expect(page.getByRole('button', { name: 'Color Verde', exact: true }).first()).toBeVisible();
   });
+
+for (const kind of ['normal', 'pérdida', 'fallo', 'sin ficha', 'búsqueda'] as const)
+  test('Lista de favoritos en la app · ' + kind, async ({ page }) => {
+    const state = await savedItems(
+      page,
+      kind === 'sin ficha' ? [978] : kind === 'búsqueda' ? [1, 2, 3, 4, 5, 978] : [1],
+      'mobile',
+    );
+    await signIn(page);
+    const before = state.reads;
+    await page.goto('/favorites');
+    const heart = page.getByTestId('card-favorite-audifonos-anc-over-ear'),
+      count = page.getByTestId('favorites-count');
+    if (kind === 'sin ficha') {
+      await expect(page.getByTestId('favorites-unlisted')).toContainText('Sigue en tu lista');
+      await expect(page.getByText('Aún no tienes favoritos')).toHaveCount(0);
+      expect(state.changes).toHaveLength(0);
+      return;
+    }
+    await expect(heart).toBeVisible();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await expect(count).toContainText(kind === 'búsqueda' ? '6 productos' : '1 producto');
+    await checkPage(page);
+    expect(state.reads - before).toBe(1);
+    if (kind === 'búsqueda') {
+      const input = page.getByTestId('favorites-search');
+      await input.fill('audifonos bluetooth');
+      await expect(page.getByTestId('card-title')).toHaveCount(1);
+      await expect(page.getByTestId('card-title')).toContainText('Audífonos Bluetooth');
+      await input.fill('sin una coincidencia');
+      await expect(page.getByText('Sin coincidencias', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Ver todos', exact: true }).click();
+      await expect(input).toHaveValue('');
+      await expect(page.getByTestId('card-title')).toHaveCount(5);
+      await expect(page.getByTestId('favorites-unlisted')).toBeVisible();
+      expect(state.changes).toHaveLength(0);
+      return;
+    }
+    state.offline = kind === 'fallo';
+    state.loseResponse = kind === 'pérdida';
+    state.delay = 230;
+    await heart.click();
+    await expect(heart).toBeDisabled();
+    await expect(heart).toBeVisible();
+    if (state.offline) {
+      await expect(page.getByTestId('favorite-error')).toBeVisible();
+      await expect(heart).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('favorite-undo')).toHaveCount(0);
+      state.offline = false;
+      await page.getByTestId('favorite-error').getByRole('button', { name: 'Reintentar', exact: true }).click();
+    }
+    await expect(page.getByText('Aún no tienes favoritos', { exact: true })).toBeVisible();
+    expect(state.ids).toEqual([]);
+    await page.getByTestId('favorite-undo').click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('favorite-undo')).toHaveCount(0);
+    expect(state.ids).toEqual([uuid(1)]);
+    expect(state.changes).toHaveLength(kind === 'fallo' ? 3 : 2);
+    await checkPage(page);
+  });
+test('Visitante en la app · guardar, deshacer y volver desde el acceso', async ({ page }) => {
+  await page.goto('/favorites');
+  await expect(page.getByText('Guarda lo que te gusta', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Explorar', exact: true }).click();
+  const first = page.getByTestId('explore-list').getByTestId('card-favorite-audifonos-anc-over-ear');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForLoadState('networkidle');
+  await page.goto('/favorites');
+  const heart = page.getByTestId('favorites-list').getByTestId('card-favorite-audifonos-anc-over-ear');
+  await expect(page.getByTestId('favorites-count')).toContainText('1 producto');
+  await heart.click();
+  await page.getByTestId('favorite-undo').click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+  await expect(page).toHaveURL(/sign-in/);
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/favorites');
+});

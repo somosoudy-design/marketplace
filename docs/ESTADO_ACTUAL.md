@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Buscar, recuperar y comprobar favoritos en la app
+
+Lectura paginada por cuenta con selección visible hasta confirmar el cambio, deshacer y acceso para visitantes. Se verificaron 24 recorridos y 227 comprobaciones de integración. Sin cambios de datos en producción. Sigue la misma mejora en la tienda web.
+
 ## 26 diciembre 2026 · Conservar los filtros de la tienda y adaptar el catálogo móvil
 
 Se comparte la validación de importes, se comprueba la tienda antes de obtener el catálogo y se compactan cabecera, pestañas y precio. Pasaron 28 recorridos, 216 verificaciones de integración, 216 del núcleo y 300 de tienda web. Se mantienen los límites de distribución. Siguen favoritos y carrito.

@@ -1,4 +1,5 @@
 // Typed, error-normalized access to the marketplace backend. Shared by the Expo app and the web panel.
+import {favoriteEntries,type FavoriteEntry} from './favorite-state';
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
 import { addressSchema, type AddressInput, toAppError, sellerNumericChangesSchema, type AppError } from '@kora/core';
@@ -510,8 +511,9 @@ export function createApi(client: KoraClient) {
       run<City[]>(from('cities').select('*').eq('country_code', country).eq('region_code', regionCode).order('is_capital', { ascending: false }).order('name')),
     favorites: () =>
       run<{ product_id: string; created_at: string }[]>(from('favorites').select('product_id, created_at').order('created_at', { ascending: false })),
-    favoritesForBuyer: (userId: string) =>
-      run<{ product_id: string; created_at: string }[]>(from('favorites').select('product_id, created_at').eq('user_id', userId).order('created_at', { ascending: false })),
+    favoritesForBuyer: (userId: string) => favoriteEntries((fromRow,toRow)=>run<FavoriteEntry[]>(
+      from('favorites').select('product_id, created_at').eq('user_id', userId)
+        .order('created_at', { ascending: false }).order('product_id').range(fromRow,toRow))),
     favoriteProducts: async () => favoriteCards(await account.favorites()),
     favoriteProductsForBuyer: async (userId: string) => favoriteCards(await account.favoritesForBuyer(userId)),
     /** A durable receipt prevents an uncertain guest import from reapplying after a later unfavorite. */
