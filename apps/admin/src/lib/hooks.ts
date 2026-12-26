@@ -23,7 +23,7 @@ export function useStoresIndex() {
     staleTime: 60_000,
   });
   const map = new Map((q.data ?? []).map((s) => [s.id, s]));
-  return { list: q.data ?? [], name: (id: string | null | undefined) => (id ? map.get(id)?.name ?? '—' : '—') };
+  return { list: q.data ?? [], isPending: q.isPending, error: q.error, refetch: q.refetch, name: (id: string | null | undefined) => (id ? map.get(id)?.name ?? '—' : '—') };
 }
 
 export function useCategoriesIndex() {

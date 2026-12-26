@@ -1,5 +1,5 @@
 'use client';
-import { FLOW_LABEL } from '@kora/core';
+import { buyerDeliveryLabel, FLOW_LABEL } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useToast } from './toast';
@@ -20,7 +20,7 @@ export function useSteps() {
   const steps = q.data ?? [];
   return {
     steps,
-    label: (flow: string, code: string) => steps.find((s) => s.flow === flow && s.code === code)?.label ?? code,
+    label: (flow: string, code: string) => buyerDeliveryLabel(code, steps.find((s) => s.flow === flow && s.code === code)?.label),
     next: (flow: string, code: string, role: 'admin' | 'seller') => {
       const cur = steps.find((s) => s.flow === flow && s.code === code);
       if (!cur || cur.is_terminal) return [];

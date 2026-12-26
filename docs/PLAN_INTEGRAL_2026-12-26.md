@@ -53,7 +53,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/inventario`](../apps/admin/src/app/%28panel%29/admin/inventario/page.tsx) | Identificar la variante correcta y la disponibilidad | Vista en ambos motores y prueba de conflicto al guardar |
-| [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Saldo libre por tienda, confirmaciones, importes exactos, historial y respuesta interrumpida con pagos simulados. |
 | [`/admin/opiniones`](../apps/admin/src/app/%28panel%29/admin/opiniones/page.tsx) | Acceder a preguntas y moderación pendientes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Prioridad de pendientes y acceso directo a tiendas y solicitudes |
 | [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Abono y rechazo separados, revisión previa y resultado incierto. Historial con 201 registros ficticios. Prueba de lectura y botones entre 320 y 1920 px. |
@@ -68,17 +68,17 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Filtro desde resumen, cancelación sin escritura, cambio rechazado y sin reenvío |
 | [`/admin/tiendas/perfil`](../apps/admin/src/app/%28panel%29/admin/tiendas/perfil/page.tsx) | Revisar identidad de la tienda y volver | Mismo perfil que el vendedor, lectura de la tienda seleccionada con usuario ficticio. |
 | [`/admin/usuarios`](../apps/admin/src/app/%28panel%29/admin/usuarios/page.tsx) | Buscar y distinguir acceso sin exponer datos extra | Entrada desde resumen a solicitudes con el cierre deshabilitado |
-| [`/vendedor/balance`](../apps/admin/src/app/%28panel%29/vendedor/balance/page.tsx) | Separar disponible, por liquidar y movimientos | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor/balance`](../apps/admin/src/app/%28panel%29/vendedor/balance/page.tsx) | Separar disponible, por liquidar y movimientos | Resumen compacto, filtros programadas, pagadas y anuladas. Histórico aislado entre dos tiendas ficticias. |
 | [`/vendedor/envios`](../apps/admin/src/app/%28panel%29/vendedor/envios/page.tsx) | Encontrar pedidos que requieren despacho | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/opiniones`](../apps/admin/src/app/%28panel%29/vendedor/opiniones/page.tsx) | Contestar consultas pertinentes de la tienda | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Alerta de inventario y acceso al editor desde el resumen |
+| [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Alerta de inventario y acceso al editor desde el resumen. Saldo contable y reserva separados. |
 | [`/vendedor/pedidos`](../apps/admin/src/app/%28panel%29/vendedor/pedidos/page.tsx) | Conservar pedido, tienda y filtros al volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/productos/editar`](../apps/admin/src/app/%28panel%29/vendedor/productos/editar/page.tsx) | Volver al listado correcto sin perder el contexto | Relleno y validación en móvil, inventario, variantes, fotos, condición y cierre de borrador |
 | [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Alta en blanco. Primer error enfocado sin enviar ni crear artículo |
 | [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo en cuatro anchos, búsqueda de sección y pestaña de inventario |
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Perfil con dos tiendas locales, salida, foto temporal, comparación de cambios simultáneos y guardado simulado. |
-| [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Búsqueda, cancelación y devolución por separado. Límite visible a 500 filas, grupos de 25 y prueba de búsqueda de la última. |
 | [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px |
 | [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local |
 | [`/sin-acceso`](../apps/admin/src/app/sin-acceso/page.tsx) | Explicar permisos y permitir salir o reintentar | Perfil local de comprador sin roles |
@@ -180,3 +180,9 @@ Los datos del abono y la respuesta al cliente se capturan por separado. Se valid
 ### Tercera publicación de tienda web
 
 La versión de 04584d2 recibió todo el tráfico. Verificados la ficha real y sus controles en móvil de 390 px y portátil de 1280 × 720. La compra del caso de prueba se hizo exclusivamente en local.
+
+### Pagos, liquidaciones y ventas
+
+Publicada la revisión de pagos de 2041daf. Verificados el archivo de la ruta publicado, su protección y el retorno tras identificarse. Se comprobó cada decisión con operaciones locales interceptadas.
+
+En liquidaciones se distingue el saldo contable de lo que aún se puede programar, tienda por tienda. Una lectura incompleta se reintenta y no produce totales ficticios. Se comprobaron el cambio de tienda, la separación de los ajustes y la confirmación de referencias sin transferir ni registrar fondos. La consulta de ventas del servidor limita el resultado a las 500 líneas más recientes. El panel lo indica cuando llega al límite. En líneas devueltas se etiqueta la comisión original del pedido y se remite al balance para el importe liquidable. No se ha modificado la contabilidad.

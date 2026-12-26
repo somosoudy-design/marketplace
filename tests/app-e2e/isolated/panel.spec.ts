@@ -803,3 +803,243 @@ test('pagos, botones legibles y columnas completas en portátiles y escritorio',
     expect(Math.max(...layout.heights), 'botones ' + width).toBeLessThanOrEqual(46);
   }
 });
+
+const draftId = '10000000-0000-4000-8000-000000000060';
+const rpcPayout = localPayments + 'rpc/';
+const storeName = 'Tienda de prueba';
+async function openLedger(page: Page, width = 320, role = 'admin') {
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 780 });
+  await start(page, role === 'admin' ? '/admin/liquidaciones' : '/vendedor/balance', role);
+  await expect(page.getByRole('region', { name: 'Resumen del saldo' })).toContainText('200,10');
+  await expect(page.getByRole('row', { name: /Corte semanal/ })).toBeVisible();
+  await fits(page);
+}
+async function mockLedger(page: Page, status = 200) {
+  const calls: { name: string; body: unknown }[] = [];
+  for (const name of ['create_payout', 'post_adjustment', 'mark_payout_paid', 'cancel_payout']) {
+    await page.route(rpcPayout + name, async (r) => {
+      calls.push({ name, body: r.request().postDataJSON() });
+      if (status === 503) return r.fulfill({ status, json: { message: 'Interrumpida' } });
+      if (['cancel_payout', 'mark_payout_paid'].includes(name)) return r.fulfill({ status: 204 });
+      return r.fulfill({ json: draftId });
+    });
+  }
+  return calls;
+}
+test('liquidaciones, el vendedor solo ve su tienda, sin acciones, y conserva el historial por estado', async ({
+  page,
+}) => {
+  const calls = await mockLedger(page);
+  const scopes: string[] = [];
+  await page.route(localPayments + 'payouts?**', (route) => {
+    scopes.push(new URL(route.request().url()).searchParams.get('store_id') ?? '');
+    return route.continue();
+  });
+  await openLedger(page, 320, 'seller');
+  await expect(
+    page.getByRole('button', { name: /Programar pago|Registrar pago|Ajustar saldo|Anular liquidación/ }),
+  ).toHaveCount(0);
+  const filter = page.getByRole('combobox', { name: 'Estado de la liquidación' });
+  await filter.selectOption('paid');
+  await expect(page.getByText('Corte semanal')).toHaveCount(0);
+  await expect(page.getByText('Pago móvil', { exact: true })).toBeVisible();
+  await expect(page.getByText(/REF-LQ/)).toBeVisible();
+  expect(page.url()).not.toContain('REF-LQ');
+  await filter.selectOption('cancelled');
+  await expect(page.getByText('Anulada', { exact: true })).toBeVisible();
+  expect(scopes.length).toBeGreaterThanOrEqual(3);
+  expect([...new Set(scopes)]).toEqual(['eq.' + id]);
+  expect(calls).toEqual([]);
+  await fits(page);
+});
+test('liquidaciones, monto reservado, campos limpios y revisión antes de programar', async ({ page }) => {
+  const calls = await mockLedger(page);
+  await openLedger(page);
+  const open = page.getByRole('button', { name: 'Programar pago a ' + storeName });
+  await open.click();
+  const modal = page.getByRole('dialog');
+  const input = modal.getByLabel('Monto en USD');
+  const submit = modal.getByRole('button', { name: 'Programar pago' });
+  for (const bad of ['', '0', '-12', '12.300', '200,11', '1e2', 'text']) {
+    await input.fill(bad);
+    await expect(submit).toBeDisabled();
+  }
+  await modal.getByRole('button', { name: 'Usar todo lo disponible' }).click();
+  await expect(input).toHaveValue('200,10');
+  await modal.getByLabel(/Nota para el vendedor/).fill('Corte visible');
+  await modal.getByRole('checkbox').check();
+  await input.fill('10,50');
+  await expect(submit).toBeDisabled();
+  await modal.getByRole('button', { name: 'Volver' }).click();
+  await open.click();
+  await expect(input).toHaveValue('');
+  await expect(modal.getByLabel(/Nota para el vendedor/)).toHaveValue('');
+  await input.fill('105,70');
+  await modal.getByLabel(/Nota para el vendedor/).fill(' Segundo corte ');
+  await modal.getByRole('checkbox', { name: /Programar .*105,70/ }).check();
+  await fits(page);
+  await submit.dblclick();
+  await expect(modal).toHaveCount(0);
+  expect(calls).toEqual([
+    { name: 'create_payout', body: { p_store_id: id, p_amount: 105.7, p_notes: 'Segundo corte' } },
+  ]);
+});
+test('liquidaciones, el ajuste muestra el efecto y distingue el cargo del crédito', async ({ page }) => {
+  const calls = await mockLedger(page);
+  await openLedger(page, 1280);
+  await page.getByRole('button', { name: 'Ajustar saldo de ' + storeName }).click();
+  const modal = page.getByRole('dialog');
+  const type = modal.getByRole('combobox', { name: 'Tipo de ajuste' });
+  const input = modal.getByLabel('Monto en USD');
+  await expect(type).toHaveValue('');
+  await type.selectOption('credit');
+  await input.fill('10,15');
+  await expect(modal).toContainText('230,45');
+  await modal.getByLabel('Motivo del ajuste').fill('Revisión de prueba');
+  await modal.getByRole('checkbox').check();
+  await type.selectOption('debit');
+  await expect(modal.getByRole('button', { name: 'Descontar' })).toBeDisabled();
+  await input.fill('-10,15');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await input.fill('10,15');
+  await expect(modal).toContainText('210,15');
+  await modal.getByRole('checkbox', { name: /Descontar/ }).check();
+  await modal.getByRole('button', { name: 'Descontar' }).click();
+  await expect(modal).toHaveCount(0);
+  expect(calls).toEqual([
+    { name: 'post_adjustment', body: { p_store_id: id, p_amount: -10.15, p_memo: 'Revisión de prueba' } },
+  ]);
+});
+test('liquidaciones, cancelar requiere confirmar y registrar exige referencia y medio explícito', async ({ page }) => {
+  const calls = await mockLedger(page);
+  await openLedger(page);
+  const cancel = page.getByRole('button', { name: 'Anular liquidación de ' + storeName });
+  await cancel.click();
+  const modal = page.getByRole('dialog');
+  await expect(modal).toContainText('20,20');
+  await modal.getByRole('button', { name: 'Conservar' }).click();
+  expect(calls).toEqual([]);
+  await page.getByRole('button', { name: 'Registrar pago a ' + storeName }).click();
+  const submit = modal.getByRole('button', { name: 'Registrar pago' });
+  await expect(modal.getByLabel('Medio de pago')).toHaveValue('');
+  await modal.getByRole('textbox', { name: 'Referencia', exact: true }).fill('AB-123');
+  await expect(submit).toBeDisabled();
+  await modal.getByLabel('Medio de pago').selectOption('pago_movil');
+  await modal.getByRole('checkbox', { name: /Ya pagué.*AB-123/ }).check();
+  await modal.getByRole('textbox', { name: 'Referencia', exact: true }).fill('AB-124');
+  await expect(submit).toBeDisabled();
+  await modal.getByRole('checkbox', { name: /AB-124/ }).check();
+  await submit.click();
+  await expect(modal).toHaveCount(0);
+  expect(calls).toEqual([
+    { name: 'mark_payout_paid', body: { p_payout_id: draftId, p_method: 'pago_movil', p_reference: 'AB-124' } },
+  ]);
+});
+test('liquidaciones, detecta otro saldo sin enviar operaciones', async ({ page }) => {
+  const calls = await mockLedger(page);
+  await openLedger(page, 390);
+  await page.getByRole('button', { name: /Programar pago a/ }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByLabel('Monto en USD').fill('50');
+  await modal.getByRole('checkbox').check();
+  await page.route(rpcPayout + 'seller_balance', (r) =>
+    r.fulfill({ json: { available_usd: 12, scheduled_usd: 0, paid_out_usd: 0, pending_usd: 0, commissions_usd: 0 } }),
+  );
+  await modal.getByRole('button', { name: 'Programar pago' }).click();
+  await expect(modal).toContainText('No se envió la operación');
+  await modal.getByRole('button', { name: 'Volver a la lista' }).click();
+  await expect(page.getByRole('region', { name: 'Resumen del saldo' })).toContainText('12,00');
+  expect(calls).toEqual([]);
+});
+test('liquidaciones, una respuesta perdida no repite la anulación', async ({ page }) => {
+  const calls = await mockLedger(page, 503);
+  await openLedger(page, 1280);
+  await page.getByRole('button', { name: /Anular liquidación de/ }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByRole('button', { name: 'Anular liquidación' }).click();
+  await expect(modal).toContainText('No pudimos comprobar el resultado');
+  await modal.getByRole('button', { name: 'Volver a la lista' }).click();
+  expect(calls).toEqual([{ name: 'cancel_payout', body: { p_payout_id: draftId } }]);
+});
+
+test('liquidaciones, el cambio entre tiendas descarta historial y filtros previos', async ({ page }) => {
+  await openLedger(page, 1280, 'multi');
+  const selector = page.getByRole('combobox', { name: 'Tienda', exact: true });
+  const filter = page.getByRole('combobox', { name: 'Estado de la liquidación' });
+  await filter.selectOption('paid');
+  await expect(page.getByText(/REF-LQ/)).toBeVisible();
+  await selector.selectOption({ label: 'Tienda del centro' });
+  await expect(filter).toHaveValue('');
+  await expect(page.getByText('Aún no hay liquidaciones')).toBeVisible();
+  await expect(page.getByText(/REF-LQ/)).toHaveCount(0);
+  await selector.selectOption(id);
+  await expect(page.getByRole('row', { name: /Corte semanal/ })).toBeVisible();
+});
+test('liquidaciones, un saldo incompleto no equivale a cero y admite recarga', async ({ page }) => {
+  let partial = true;
+  await page.route(rpcPayout + 'seller_balance', (route) =>
+    partial ? route.fulfill({ json: { available_usd: 20 } }) : route.continue(),
+  );
+  await page.setViewportSize({ width: 390, height: 730 });
+  await start(page, '/admin/liquidaciones', 'admin');
+  await expect(page.getByText('Saldo total sin confirmar')).toBeVisible({ timeout: 12000 });
+  await expect(page.getByRole('region', { name: 'Resumen del saldo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Programar pago a/ })).toHaveCount(0);
+  partial = false;
+  await page
+    .getByRole('row', { name: /Faltan datos/ })
+    .getByRole('button', { name: 'Reintentar' })
+    .click();
+  await expect(page.getByRole('region', { name: 'Resumen del saldo' })).toContainText('200,10');
+});
+for (const width of [320, 1280])
+  test('ventas, reembolsos, cancelaciones y filtros por producto a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 760 });
+    await start(page, '/vendedor/ventas', 'seller');
+    const totals = page.getByRole('region', { name: 'Totales de ventas visibles' });
+    await expect(totals).toContainText('125,00');
+    await expect(totals).toContainText('150,00');
+    await expect(totals).toContainText('25,00');
+    await expect(totals).toContainText('15,00');
+    await expect(page.getByRole('row', { name: /Producto devuelto/ })).toContainText('Consultar balance');
+    await expect(page.getByRole('row', { name: /Audífonos/ })).toContainText('Pago parcial');
+    await expect(page.getByRole('row', { name: /Audífonos/ })).toContainText('En camino');
+    await fits(page);
+    const search = page.getByRole('searchbox', { name: /Buscar venta/ });
+    await search.fill('audifonos');
+    await expect(totals).toContainText('45,00');
+    await expect(page.getByRole('row', { name: /Producto devuelto/ })).toHaveCount(0);
+    expect(page.url()).not.toContain('audifonos');
+    await page.getByLabel('Filtrar ventas').selectOption('cancelled');
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(search).toHaveValue('');
+    await page.getByLabel('Filtrar ventas').selectOption('cancelled');
+    await expect(totals).toHaveCount(0);
+    await expect(page.getByText('Cancelada', { exact: true })).toBeVisible();
+    await page.getByLabel('Periodo').selectOption('7');
+    await expect(page.getByLabel('Filtrar ventas')).toHaveValue('');
+    await expect(totals).toContainText('125,00');
+    await page.getByRole('link', { name: 'Ver balance' }).click();
+    await expect(page.getByRole('heading', { name: 'Balance', exact: true })).toBeVisible();
+  });
+test('ventas, avisa cuando el servidor alcanza su límite de 500 líneas', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 780 });
+  await page.route(rpcPayout + 'seller_sales', async (route) => {
+    const data = await (await route.fetch()).json();
+    return route.fulfill({
+      json: Array.from({ length: 500 }, (_, i) => ({ ...data[0], id: 'linea-' + i, order_number: 'P-' + i })),
+    });
+  });
+  await start(page, '/vendedor/ventas', 'seller');
+  await expect(page.getByText('Solo las últimas 500 líneas de venta')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Totales de ventas visibles' })).toContainText('22.500,00');
+  const rows = page.getByRole('row');
+  await expect(rows).toHaveCount(26);
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(rows.nth(1)).toContainText('P-25');
+  await page.getByRole('searchbox', { name: /Buscar venta/ }).fill('P-499');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last()).toContainText('P-499');
+  await expect(page.getByRole('region', { name: 'Totales de ventas visibles' })).toContainText('45,00');
+  await fits(page);
+});

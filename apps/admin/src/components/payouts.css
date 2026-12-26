@@ -1,0 +1,146 @@
+.settlement-stats {
+  container-type: inline-size;
+}
+.settlement-stats dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 10px;
+  padding: 16px;
+}
+.settlement-stats dl > div {
+  min-width: 0;
+  align-self: start;
+}
+.settlement-stats dt {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.settlement-stats dd {
+  margin: 3px 0 0;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(13px, 4.2cqi, 18px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.settlement-stats .settlement-free {
+  grid-column: 1/-1;
+  padding-block-end: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.settlement-free dd:first-of-type {
+  color: var(--brand);
+  font-size: clamp(20px, 6.8cqi, 30px);
+}
+.settlement-free dd:last-of-type {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--text-secondary);
+}
+.settlement-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.settlement-actions button {
+  font-size: 13px;
+  padding-inline: 10px;
+}
+@container (max-width: 639px) {
+  .settlement-stats dl > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+}
+@container (min-width: 640px) {
+  .settlement-stats dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 20px;
+    padding: 20px;
+  }
+  .settlement-stats .settlement-free {
+    grid-column: auto;
+    grid-row: span 2;
+    align-self: stretch;
+    border: 0;
+    padding: 0 18px 0 0;
+    border-right: 1px solid var(--border);
+  }
+  .settlement-stats dl > div:last-child {
+    grid-column: 2/-1;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+}
+@container (min-width: 850px) {
+  .settlement-stats dl {
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  }
+  .settlement-stats dl > div:last-child {
+    grid-column: 3/-1;
+    display: block;
+  }
+}
+@container panel-data (min-width:760px) {
+  .settlement-history td:last-child:has(.settlement-actions) {
+    min-width: 164px;
+  }
+  .settlement-actions button {
+    white-space: nowrap;
+  }
+  .settlement-balances td:nth-child(2),
+  .settlement-balances td:nth-child(3),
+  .settlement-balances td:nth-child(4) {
+    white-space: nowrap;
+  }
+}
+
+@container (min-width:640px) {
+  .sales-stats dl > div:last-child {
+    grid-column: auto;
+    display: block;
+  }
+}
+@container (min-width:850px) {
+  .sales-stats dl {
+    grid-template-columns: 1.35fr 1fr 1fr;
+  }
+}
+@container panel-data (max-width:759px) {
+  .sales-list .panel-table td[data-col='Producto'] {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+}
+@container panel-data (min-width:760px) {
+  .sales-list td:first-child {
+    min-width: 130px;
+  }
+  .sales-list td[data-col='Producto'] {
+    min-width: 155px;
+  }
+  .sales-list td[data-col='Neto'] {
+    min-width: 97px;
+  }
+}
+
+@container (max-width: 639px) {
+  .sales-stats dl > div:last-child {
+    grid-column: auto;
+    display: block;
+    border: 0;
+    padding-top: 0;
+  }
+}

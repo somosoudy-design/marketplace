@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Distinguir saldos y asegurar la revisión de liquidaciones y ventas
+
+Publicado el panel de 2041daf al 100 %, protección y acceso comprobados. En local pasaron 78 recorridos Chromium y WebKit, 143 pruebas de panel, 38 de herramientas, tipos, lint y compilación. Se distinguen saldo, reserva e importe programable por tienda. La anulación exige confirmación y se descartan referencias al cerrar. Historial y búsqueda de vendedor con alcance explícito. Se continúa con tasas y comprobación de operaciones sensibles sin modificar cuentas ni datos reales.
+
 ## 26 diciembre 2026 · Separar decisiones de pago y validar el abono antes de confirmar
 
 Publicada y verificada la tienda de 04584d2. En el panel, la revisión del pago contrasta la sesión y la última versión, separa el motivo al cliente de la nota de abono y evita repetir una decisión incierta. El historial ahora es paginado y los botones se conservan legibles. Pruebas locales con 56 recorridos en dos motores, 124 de panel, 38 de herramientas, 135 de API y 298 de tienda. Tipos, compilación del panel y revisión de estilo correctos. Sin cambios de servidor ni escrituras reales. Falta integrar esta revisión del panel con ofertas y comprobar la publicación. Sigue la revisión de saldos, liquidaciones y ventas.
