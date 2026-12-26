@@ -92,14 +92,20 @@ export function ClaimDialog({
   const draft = !!(body.trim() || resolution.trim());
   useUnsavedDraft(draft);
   const thread = useQuery({
-    queryKey: ['claim-messages', safety.actorId, claim.id, safety.ownerRevision],
+    queryKey: ['claim-messages', safety.actorId, claim.id, safety.ownerRevision, role],
     queryFn: () => safety.read((api, check) => readThread(api, check, claim)),
-    enabled: safety.actorReady && !!safety.actorId,
+    enabled: safety.actorReady && !!safety.actorId && safety.status.isSuccess && safety.status.data.actor_role === role,
     refetchInterval: mode === 'read' && activeClaims.includes(claim.status) ? 20000 : false,
     gcTime: 0,
     retry: false,
   });
-  const view = thread.data;
+  const view = safety.status.isSuccess && safety.status.data.actor_role === role ? thread.data : undefined;
+  // A claim stores its opening description twice. Prefer the moderated conversation,
+  // whose entries retain their audience even after a contact block is lifted.
+  const entries =
+    view?.messages.filter(
+      (m) => role === 'admin' || m.audience == null || m.audience === 'participants' || m.audience === 'store_admin',
+    ) ?? [];
   const record = view?.record;
   const status = safety.status.data;
   const admin = status?.actor_role === 'admin' && role === 'admin';
@@ -322,26 +328,39 @@ export function ClaimDialog({
           </Notice>
         ) : (
           <>
-            {thread.isPending ? <Loading /> : null}
+            {safety.status.isPending || (validRole && thread.isPending) ? <Loading /> : null}
+            {status && !validRole ? (
+              <Notice tone="warning">
+                El rol de tu cuenta en este caso es diferente al de esta vista. Abre el reclamo desde{' '}
+                {status.actor_role === 'buyer'
+                  ? 'tus compras'
+                  : status.actor_role === 'admin'
+                    ? 'administración'
+                    : 'la tienda'}{' '}
+                para participar.
+              </Notice>
+            ) : null}
             {thread.isError ? <ErrorBox error={thread.error} onRetry={() => thread.refetch()} /> : null}
             {safety.status.isError ? (
               <ErrorBox error={safety.status.error} onRetry={() => safety.status.refetch()} />
             ) : null}
             {view && record ? (
               <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={claimTone[record.status]}>
-                    {record.status === 'rejected' ? 'Cerrado sin lugar' : CLAIM_STATUS_LABEL[record.status]}
-                  </Badge>
-                  <span className="text-[13px] font-semibold">
-                    {CLAIM_REASON_LABEL[record.reason] ?? 'Otro motivo'}
-                  </span>
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <Badge tone={claimTone[record.status]}>
+                      {record.status === 'rejected' ? 'Cerrado sin lugar' : CLAIM_STATUS_LABEL[record.status]}
+                    </Badge>
+                    <span className="text-[13px] font-semibold">
+                      {CLAIM_REASON_LABEL[record.reason] ?? 'Otro motivo'}
+                    </span>
+                  </div>
                   {mode === 'read' ? (
                     <button
                       type="button"
                       title="Actualizar conversación"
                       aria-label="Actualizar conversación"
-                      className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-sunken focus-visible:outline-brand"
+                      className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-sunken focus-visible:outline-brand"
                       onClick={refresh}
                       disabled={thread.isFetching || pending}
                     >
@@ -355,35 +374,27 @@ export function ClaimDialog({
                 </div>
                 {mode === 'read' ? (
                   <>
-                    <section className="rounded-[16px] bg-sunken p-3 sm:p-4" aria-label="Motivo del reclamo">
-                      <p className="mb-1 text-xs font-semibold text-ink-2">Cliente · {dateTime(record.created_at)}</p>
-                      <p className="whitespace-pre-line leading-relaxed">{record.description}</p>
-                    </section>
+                    {!status?.enabled && !status?.blocked && !view.messages.length ? (
+                      <section className="rounded-[16px] bg-sunken p-3 sm:p-4" aria-label="Motivo del reclamo">
+                        <p className="mb-1 text-xs font-semibold text-ink-2">Cliente · {dateTime(record.created_at)}</p>
+                        <p className="whitespace-pre-line leading-relaxed">{record.description}</p>
+                      </section>
+                    ) : null}
                     {record.resolution ? (
                       <Notice tone={record.status === 'resolved' ? 'success' : 'info'} title="Resolución">
                         {record.resolution}
                       </Notice>
                     ) : null}
-                    {open && status && !validRole ? (
-                      <Notice tone="warning">
-                        El rol de tu cuenta en este caso es diferente al de esta vista. Abre el reclamo desde{' '}
-                        {status.actor_role === 'buyer'
-                          ? 'tus compras'
-                          : status.actor_role === 'admin'
-                            ? 'administración'
-                            : 'la tienda'}{' '}
-                        para participar.
-                      </Notice>
-                    ) : null}
+
                     {status?.blocked ? (
                       <Notice tone="warning">
                         Contacto directo bloqueado.{' '}
                         {admin ? 'Elige una sola parte al responder.' : 'Solo MAYAMI recibirá tu mensaje.'}
                       </Notice>
                     ) : null}
-                    {view.messages.length ? (
+                    {entries.length ? (
                       <ol aria-label="Conversación" className="flex flex-col gap-3">
-                        {view.messages.map((m) => (
+                        {entries.map((m) => (
                           <li
                             key={m.id}
                             className={`max-w-[94%] rounded-[14px] px-3 py-2.5 text-sm sm:max-w-[82%] ${m.author_role === role ? 'self-end bg-brand-soft' : 'self-start bg-sunken'}`}
@@ -394,7 +405,7 @@ export function ClaimDialog({
                                 : m.author_role === 'seller'
                                   ? 'Tienda'
                                   : brand.name}{' '}
-                              · {ago(m.created_at)}
+                              · {m === entries[0] ? dateTime(m.created_at) : ago(m.created_at)}
                             </p>
                             <p className="whitespace-pre-line leading-relaxed">
                               {m.hidden ? 'Mensaje retirado por moderación' : m.body}

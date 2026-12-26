@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Distinguir opiniones y respuestas y verificar el contenido antes de moderar
+
+El resumen de la tienda deja visible la primera acción a 320 px. Se muestran el producto y el alcance del motivo y se protege el texto al salir. Las acciones contrastan la versión visible de la reseña, su respuesta y su denuncia. Se conserva la audiencia de los mensajes de reclamo. En Windows pasaron 216 recorridos de panel en Chromium y WebKit, 198 pruebas de panel y 38 de herramientas, tipos, lint y exportación. Solo cuentas y datos ficticios. Siguiente paso, acceso del comprador a la conversación desde Mis pedidos y los avisos.
+
 ## 26 diciembre 2026 · Separar respuesta y cierre de reclamos y revisar el historial antes de actuar
 
 Panel de administración y tienda. Búsqueda paginada, apertura móvil, respuesta, destinatarios según los controles actuales, protección de borrador y comprobación previa de conversación y evidencia. Se eliminó el ciclo de consultas al montar los controles de mensajes. En Windows pasaron 28 recorridos de reclamos en Chromium y WebKit, 193 pruebas de panel y 38 de herramientas, tipos, lint y exportación. El servidor actual no admite versión de cierre y no se alteró. La actualización anterior de pedidos y entregas se verificó publicada. Sigue opiniones y denuncias con datos ficticios.

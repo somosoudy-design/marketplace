@@ -8,7 +8,7 @@ export default function AdminReviews() {
       <PageHeader
         eyebrow="Catálogo"
         title="Opiniones"
-        description="Solo pueden opinar compradores con la entrega completada. Oculta únicamente lo que incumple las normas (datos personales, ofensas, publicidad); el motivo queda registrado y lo ve el autor."
+        description="Solo opinan quienes recibieron su compra. El autor verá el motivo si ocultas su opinión."
       />
       <ReviewsBoard role="admin" />
     </>

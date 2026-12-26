@@ -227,3 +227,44 @@ test('reclamos · la identidad de tienda y la de administración no se intercamb
   await expect(page.getByText(/El rol de tu cuenta/)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Responder$|^Cerrar caso$|^Moderar mensaje$/ })).toHaveCount(0);
 });
+
+test('reclamos · la tienda no copia el mensaje inicial ni un mensaje dirigido solo al cliente', async ({ page }) => {
+  const messages = [
+    {
+      id: 41,
+      author_role: 'buyer',
+      created_at: '2026-12-20T12:00:00Z',
+      body: 'Solo debe leerlo el cliente.',
+      audience: 'buyer_admin',
+      hidden: false,
+    },
+    {
+      id: 42,
+      author_role: 'buyer',
+      created_at: '2026-12-20T12:01:00Z',
+      body: 'Mensaje oculto de prueba',
+      audience: 'participants',
+      hidden: true,
+    },
+    {
+      id: 43,
+      author_role: 'admin',
+      created_at: '2026-12-20T12:02:00Z',
+      body: 'Indicación para la tienda',
+      audience: 'store_admin',
+      hidden: false,
+    },
+  ];
+  await page.route(api + 'claim_messages?**', (route) =>
+    route.fulfill({
+      json: messages,
+      headers: { 'Content-Range': '0-2/3', 'Access-Control-Expose-Headers': 'Content-Range' },
+    }),
+  );
+  await start(page, '/vendedor/reclamos', 'seller');
+  await page.getByRole('button', { name: 'Abrir reclamo R-9200' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Indicación para la tienda')).toBeVisible();
+  await expect(dialog.getByText(/Solo debe leerlo|Mensaje oculto de prueba|El empaque llegó/)).toHaveCount(0);
+  await expect(dialog.getByText('Mensaje retirado por moderación')).toBeVisible();
+});

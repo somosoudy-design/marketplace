@@ -7,7 +7,11 @@ export default function SellerReviews() {
   const { store } = useStore();
   return (
     <>
-      <PageHeader eyebrow={store!.name} title="Opiniones" description="Lo que dicen tus compradores. Tu respuesta se publica debajo de la opinión, en la ficha del producto." />
+      <PageHeader
+        eyebrow={store!.name}
+        title="Opiniones"
+        description="Tus respuestas aparecen en la ficha del producto."
+      />
       <ReviewsBoard role="seller" storeId={store!.id} />
     </>
   );

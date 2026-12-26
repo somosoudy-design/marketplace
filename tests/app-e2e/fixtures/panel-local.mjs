@@ -268,8 +268,8 @@ const store = {
   status: 'active',
   contact_email: 'tienda@example.com',
   is_demo: true,
-  rating_avg: null,
-  rating_count: 0,
+  rating_avg: 3.67,
+  rating_count: 3,
   policies: {},
   created_at: now,
   updated_at: now,
@@ -385,6 +385,32 @@ const seller = {
   low_stock: 0,
   claims_open: 0,
 };
+const sampleReviews = [5, 2, 4, 3].map((rating, i) => ({
+  id: '10000000-0000-4000-8000-00000000009' + i,
+  order_item_id: id,
+  product_id: id,
+  store_id: id,
+  user_id: id,
+  rating,
+  body: [
+    'Buena calidad. Llegó bien protegido.',
+    'El color se ve distinto al de la foto.',
+    'El tamaño está perfecto.',
+    'Consulta retirada de prueba.',
+  ][i],
+  status: i === 3 ? 'hidden' : 'published',
+  hidden_reason: i === 3 ? 'Incluye datos personales' : null,
+  reply_body:
+    i === 1 ? 'Gracias por avisarnos. Estamos revisando las fotos.' : i === 2 ? 'Gracias por el comentario.' : null,
+  reply_at: i === 1 || i === 2 ? now : null,
+  reply_status: i === 2 ? 'hidden' : 'published',
+  reply_hidden_reason: i === 2 ? 'Motivo privado de prueba' : null,
+  created_at: now,
+  products: { title: 'Organizador de escritorio con bandeja y compartimientos', slug: 'organizador-de-muestra' },
+  stores: { name: 'Tienda de prueba' },
+  order_items: { variant_title: i === 1 ? 'Gris claro' : 'Única' },
+}));
+
 const rpc = {
   ugc_status: {
     version: 'local',
@@ -394,7 +420,6 @@ const rpc = {
     policy: { title: 'Reglas de prueba', paragraphs: [] },
   },
   claim_ugc_reports: { items: [], total: 0 },
-  ugc_staff_reviews_page: { items: [], total: 0 },
   ugc_reports: [],
   catalog_metadata: [
     {
@@ -509,6 +534,28 @@ export function fixture() {
         if (method === 'seller_fulfillment_detail')
           return reply(available.find((row) => row.id === args.p_fulfillment_id) ?? null);
         return reply(available.filter((row) => (args.p_scope === 'done') === (row.status === 'cancelled')));
+      }
+      if (method === 'ugc_staff_reviews_page') {
+        let text = '';
+        for await (const chunk of req) {
+          text += chunk;
+          if (text.length > 2048) return reply({}, 413);
+        }
+        let args;
+        try {
+          args = JSON.parse(text);
+        } catch {
+          return reply({}, 400);
+        }
+        const rows = sampleReviews.filter(
+          (row) =>
+            (!args.p_store_id || row.store_id === args.p_store_id) &&
+            (!args.p_status || row.status === args.p_status) &&
+            (!args.p_max_rating || row.rating <= args.p_max_rating) &&
+            (!args.p_review_id || row.id === args.p_review_id) &&
+            (!args.p_pending || row.reply_body === null),
+        );
+        return reply({ items: rows.slice(args.p_offset, args.p_offset + args.p_limit), total: rows.length });
       }
       if (method === 'claim_ugc_status')
         return reply({
@@ -672,6 +719,17 @@ export function fixture() {
         updated_at: now,
       })),
       claim_messages: [
+        ...[0, 1, 2, 3, 4].map((i) => ({
+          id: 31 + i,
+          claim_id: '10000000-0000-4000-8000-00000000008' + i,
+          author_id: id,
+          author_role: 'buyer',
+          body: 'El empaque llegó en buen estado, pero falta la tapa del frasco. ¿Me ayudan a resolverlo?',
+          created_at: new Date(Date.now() - (54 - i * 4) * 3600_000).toISOString(),
+          audience: 'participants',
+          hidden: false,
+          content_version: 1,
+        })),
         {
           id: 41,
           claim_id: '10000000-0000-4000-8000-000000000080',
