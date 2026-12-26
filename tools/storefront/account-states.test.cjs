@@ -206,3 +206,19 @@ for (const purpose of ['login', 'register']) {
     }
   });
 }
+
+test('each policy topic has a stable readable destination with a keyboard path back', () => {
+  for(const page of require(root+'/src/data/policies.json').pages) {
+    const html = render('components/information-page','InformationPage',{},false,{slug:page.slug});
+    assert.ok(html.includes(page.updatedAt ?? require(root+'/src/data/policies.json').updatedAt));
+    if(page.sections.length<=3) {
+      assert.ok(!html.includes('id="temas"'));
+      continue;
+    }
+    assert.ok(html.includes('id="temas"'));
+    const anchors = [...html.matchAll(/<section id="([a-z0-9-]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set(anchors).size,page.sections.length);
+    for(const anchor of anchors)assert.ok(html.includes('href="#'+anchor+'"'));
+    assert.ok(html.includes('href="#temas"'));
+  }
+});

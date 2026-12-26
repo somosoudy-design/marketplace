@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, Copy, Mail, Package } from 'lucide-react';
@@ -18,9 +18,11 @@ export function supportOrigin(from: string | null): SupportOrigin {
 }
 
 export function SupportIntro({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<SupportOptions from={null}>{children}</SupportOptions>}>
-    <FromCurrentPage>{children}</FromCurrentPage>
-  </Suspense>;
+  return (
+    <Suspense fallback={<SupportOptions from={null}>{children}</SupportOptions>}>
+      <FromCurrentPage>{children}</FromCurrentPage>
+    </Suspense>
+  );
 }
 
 function FromCurrentPage({ children }: { children: ReactNode }) {
@@ -31,10 +33,21 @@ function FromCurrentPage({ children }: { children: ReactNode }) {
 export function SupportOptions({ children, from }: { children: ReactNode; from: string | null }) {
   const source = supportOrigin(from);
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle');
-  const message = source.product ? '?' + new URLSearchParams({
-    subject: 'Consulta sobre un producto de MAYAMI',
-    body: 'Hola, tengo una consulta sobre este producto.\r\n' + source.product + '\r\n\r\n',
-  }).toString().replaceAll('+', '%20') : '';
+  const message = source.product
+    ? '?' +
+      new URLSearchParams({
+        subject: 'Consulta sobre un producto de MAYAMI',
+        body: 'Hola, tengo una consulta sobre este producto.\r\n' + source.product + '\r\n\r\n',
+      })
+        .toString()
+        .replaceAll('+', '%20')
+    : '';
+  useEffect(() => {
+    if (copy !== 'copied') return;
+    const timer = window.setTimeout(() => setCopy('idle'), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copy]);
+
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(brand.supportEmail);
@@ -43,27 +56,50 @@ export function SupportOptions({ children, from }: { children: ReactNode; from: 
       setCopy('manual');
     }
   }
-  return <>
-    <Link prefetch={false} className="text-link" href={source.href}>
-      <ChevronLeft size={17} aria-hidden="true" />{source.label}
-    </Link>
-    {children}
-    <nav className="information-actions support-actions" aria-label="Opciones de ayuda">
-      <div className="support-email">
-        <a href={'mailto:' + brand.supportEmail + message}><Mail size={18} aria-hidden="true" />Escribir a soporte</a>
-        <button type="button" aria-label="Copiar correo de soporte" title="Copiar correo" onClick={copyEmail}>
-          {copy === 'copied' ? <Check size={18} /> : <Copy size={18} />}
-        </button>
-      </div>
-      <Link prefetch={false} href="/pedidos">
-        <Package size={18} aria-hidden="true" />Consultar mis pedidos<ChevronRight size={17} aria-hidden="true" />
+  return (
+    <>
+      <Link prefetch={false} className="text-link" href={source.href}>
+        <ChevronLeft size={17} aria-hidden="true" />
+        {source.label}
       </Link>
-    </nav>
-    <p className="support-feedback" role="status">
-      {copy === 'copied' ? 'Correo copiado' : copy === 'manual' ? 'Copia la dirección de correo' : ''}
-      {copy === 'manual' && <input readOnly aria-label="Correo de soporte" value={brand.supportEmail}
-        onFocus={event => event.currentTarget.select()} />}
-    </p>
-    {source.product && <p className="support-context">El correo incluirá el enlace del producto. Podrás revisarlo antes de enviarlo.</p>}
-  </>;
+      {children}
+      <nav
+        className={'information-actions support-actions' + (source.href === '/pedidos' ? ' support-from-orders' : '')}
+        aria-label="Opciones de ayuda"
+      >
+        <div className="support-email">
+          <a href={'mailto:' + brand.supportEmail + message} title="Escribir a soporte">
+            <Mail size={18} aria-hidden="true" />
+            {brand.supportEmail}
+          </a>
+          <button type="button" aria-label="Copiar correo de soporte" title="Copiar correo" onClick={copyEmail}>
+            {copy === 'copied' ? <Check size={18} /> : <Copy size={18} />}
+          </button>
+        </div>
+        {source.href !== '/pedidos' && (
+          <Link prefetch={false} href="/pedidos">
+            <Package size={18} aria-hidden="true" />
+            Consultar mis pedidos
+            <ChevronRight size={17} aria-hidden="true" />
+          </Link>
+        )}
+      </nav>
+      <p className="support-feedback" role="status">
+        {copy === 'copied' ? 'Correo copiado' : copy === 'manual' ? 'Selecciona y copia la dirección' : ''}
+        {copy === 'manual' && (
+          <input
+            readOnly
+            aria-label="Correo de soporte"
+            value={brand.supportEmail}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        )}
+      </p>
+      {source.product && (
+        <p className="support-context">
+          El correo incluirá el enlace del producto. Podrás revisarlo antes de enviarlo.
+        </p>
+      )}
+    </>
+  );
 }

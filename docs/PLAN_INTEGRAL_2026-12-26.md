@@ -22,11 +22,11 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio, teclado, búsquedas con guion, categorías vacías y filtros de precio con coma o punto. Corrección con foco a 320 y 1280 px. |
 | [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Invitado con dos unidades, persistencia y acceso. También un carrito identificado |
 | [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás |
-| [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Correo visible junto a copiar, vuelta contextual al producto y una sola acción de pedidos cuando se llega desde allí. Sin enviar correos. |
 | [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador |
-| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Política existente enlazada desde la compra y la identidad pública en datos estructurados. No se infieren plazos ni tarifas. |
+| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Índice por motivo, correo de ayuda y regreso al producto. Textos comerciales originales y metadatos sin plazos inventados. |
 | [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Acceso y lista de direcciones de una cuenta simulada |
-| [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Acceso y lectura local. Sin solicitar un cierre |
+| [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Índice de solicitud y seguimiento, política y pasos conservados. No se envió ninguna solicitud. |
 | [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Ruta histórica del producto probado y variante con HTTP 308 en producción. Recorrido local y apertura por identificador. |
@@ -35,10 +35,10 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Símbolo configurable sin originales descargados en pantallas estrechas y fotos en escritorio en pruebas. |
 | [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Entregas y pago en revisión. Resumen neto, abono real, importe declarado y cuota pendiente a 320 y 1280 px. |
 | [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Resumen, foto, unidades y búsqueda local. Pago en revisión en lista y detalle, y cancelados sin recordatorio. |
-| [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Acceso por tema, enlace de eliminación y navegación por teclado disponibles sin iniciar sesión. |
 | [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Logo, ayuda y carga. Sin solicitar códigos |
 | [`/registro`](../apps/storefront/src/app/registro/page.tsx) | Entrar o crear cuenta con motivo visible | Logo y ayuda separados a 320, 390 y 768 px. Sin enviar formularios |
-| [`/terminos`](../apps/storefront/src/app/terminos/page.tsx) | Encontrar condiciones y soporte | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/terminos`](../apps/storefront/src/app/terminos/page.tsx) | Encontrar condiciones y soporte | Índice por tema, enlaces permanentes, regreso y fechas. Chromium y WebKit a 320, 768 y 1280 px. |
 | [`/tienda/[slug]`](../apps/storefront/src/app/tienda/[slug]/page.tsx) | Ver vendedor y catálogo disponible | Enlace histórico redirige con HTTP 308 y conserva búsqueda, categoría, orden y pestaña informativa con perfil activo de prueba. |
 
 ### Panel de administración y vendedor
@@ -213,3 +213,8 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Lotes, encargos sin lote y entregas en curso se consultan por separado. La búsqueda se aplica antes de limitar el resultado y la selección se conserva entre páginas de encargos.
 - Al asignar hay que identificar el lote y revisar los pedidos. Se vuelve a comprobar que cada entrega siga sin lote. La vista previa separa entregas que avanzan, pendientes de pago y sin cambios. Si falta información, cambia el grupo o falla la lectura, se detiene el avance. No se envía una segunda operación al perder la respuesta.
 - Se usa la misma regla de destino en el índice y el acceso al panel para evitar la navegación intermedia. Los enlaces de retorno validados siguen teniendo prioridad y se conservan los controles de cada rol.
+
+### Ayuda y documentos de compra
+
+- La política de privacidad, las condiciones, el cierre de cuenta y las devoluciones tienen enlaces por apartado. El móvil usa un índice desplegable. En escritorio, los temas acompañan la lectura. El texto y las fechas de las políticas publicadas permanecen intactos.
+- Contacto muestra el correo junto al botón para copiarlo. Desde una ficha se conserva el enlace público de la variante. El correo no contiene credenciales ni datos de pedidos. Si se llega desde Pedidos hay un solo enlace de vuelta.

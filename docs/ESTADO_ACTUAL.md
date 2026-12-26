@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Acceder por tema a la ayuda de compra y a las políticas de MAYAMI
+
+Lectura con índice y enlaces directos en términos, devoluciones, privacidad y cierre de cuenta. Soporte conserva el producto de origen y evita duplicar enlaces al pedido. Datos y plazos de políticas sin cambios. Pasaron 299 pruebas de tienda y 54 recorridos aislados de Chromium y WebKit, compilación, tipos y lint. Aún sin publicar esta entrega de tienda. Sigue revisar las direcciones de los compradores.
+
 ## 26 diciembre 2026 · Elegir lotes, revisar entregas agrupadas y abrir el panel sin saltos
 
 El panel filtra y pagina lotes y entregas antes de seleccionar, requiere destino y revisa cambios de pago, etapa y pertenencia. Se reduce una navegación al iniciar sesión. Pruebas locales de panel en Windows con 170 recorridos en Chromium y WebKit, 187 casos de administración, 38 de herramientas, tipos, lint y compilación. Tienda publicada en 8f08b2a. Pendiente validar y publicar el panel con las ofertas preservadas. Sin operaciones ni datos reales.

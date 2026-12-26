@@ -616,3 +616,49 @@ for (const width of [320, 1280]) {
     await expect(page.getByRole('button', { name: 'Consultar importe a pagar' })).toHaveCount(0);
   });
 }
+
+for (const width of [320, 768, 1280]) {
+  test('ayuda por tema, enlaces de retorno y correo a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 752 });
+    await page.emulateMedia({ colorScheme: width === 768 ? 'dark' : 'light' });
+    for (const [path, topic, id] of [
+      ['/terminos', 'Pagos, anticipos y cuotas', 'pagos-anticipos-y-cuotas'],
+      ['/privacidad', 'Acceso, corrección y eliminación', 'acceso-correccion-y-eliminacion'],
+      ['/devoluciones', 'Cancelar antes de la entrega', 'cancelar-antes-de-la-entrega'],
+      ['/eliminar-cuenta', 'Revisión de titularidad y operaciones', 'revision-de-titularidad-y-operaciones'],
+    ] as const) {
+      await open(page, path);
+      const nav = page.getByRole('navigation', { name: 'Temas de esta página' });
+      if (width < 960) await nav.getByText('Ir a un tema').click();
+      await fits(page);
+      const link = nav.getByRole('link', { name: topic, exact: true });
+      await expect(link).toHaveAttribute('href', '#' + id);
+      await link.click();
+      await expect(page).toHaveURL(shop + path + '#' + id);
+      const heading = page.getByRole('heading', { name: topic, exact: true });
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => heading.evaluate((h) => h.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+      if (width < 960) {
+        await page
+          .locator('#' + id)
+          .getByRole('link', { name: 'Volver a los temas' })
+          .click();
+        await expect(nav).toBeInViewport();
+      }
+    }
+    await open(page, '/contacto?desde=' + encodeURIComponent(item));
+    const help = page.getByRole('navigation', { name: 'Opciones de ayuda' });
+    const href = await help.getByRole('link', { name: 'soporte@mayami.app', exact: true }).getAttribute('href');
+    expect(href).toMatch(/^mailto:soporte@mayami\.app\?/);
+    expect(new URL(href!).searchParams.get('body')).toContain(item);
+    await expect(help.getByRole('button', { name: 'Copiar correo de soporte' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Volver al producto' })).toHaveAttribute('href', item);
+    await open(page, '/contacto?desde=%2Fpedidos');
+    await expect(page.locator('article a[href="/pedidos"]')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Volver a mis pedidos' })).toBeVisible();
+    await expect(help.getByRole('link', { name: 'soporte@mayami.app', exact: true })).toHaveAttribute(
+      'href',
+      'mailto:soporte@mayami.app',
+    );
+  });
+}

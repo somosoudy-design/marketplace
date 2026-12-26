@@ -5,6 +5,7 @@ import { Shell } from '@/components/shell';
 import { brand } from '@/lib/format';
 import './globals.css';
 import '@/components/commerce.css';
+import '@/components/information.css';
 const jakarta = localFont({
   variable: '--font-jakarta',
   display: 'swap',
