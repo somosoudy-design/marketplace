@@ -59,7 +59,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Entrada en cuatro anchos y retorno con filtros sin términos en URL |
 | [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Pedido con saldo parcial y regreso a la lista |
-| [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Ficha con tienda indicada, guardado bloqueado por errores y salida con confirmación en escritorio |
 | [`/admin/productos`](../apps/admin/src/app/%28panel%29/admin/productos/page.tsx) | Localizar por nombre, tienda, referencia y estado | Vista, moderación, teclado y retorno de foco en cuatro anchos |
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/recomendaciones`](../apps/admin/src/app/%28panel%29/admin/recomendaciones/page.tsx) | Distinguir sugeridos, productos ausentes y orden | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -73,8 +73,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/opiniones`](../apps/admin/src/app/%28panel%29/vendedor/opiniones/page.tsx) | Contestar consultas pertinentes de la tienda | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Alerta de inventario y acceso al editor desde el resumen |
 | [`/vendedor/pedidos`](../apps/admin/src/app/%28panel%29/vendedor/pedidos/page.tsx) | Conservar pedido, tienda y filtros al volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor/productos/editar`](../apps/admin/src/app/%28panel%29/vendedor/productos/editar/page.tsx) | Volver al listado correcto sin perder el contexto | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor/productos/editar`](../apps/admin/src/app/%28panel%29/vendedor/productos/editar/page.tsx) | Volver al listado correcto sin perder el contexto | Relleno y validación en móvil, inventario, variantes, fotos, condición y cierre de borrador |
+| [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Alta en blanco. Primer error enfocado sin enviar ni crear artículo |
 | [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo en cuatro anchos, búsqueda de sección y pestaña de inventario |
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -144,3 +144,8 @@ Los catálogos sintéticos simulan datos publicados para probar la presentación
 
 * 26 dic. Publicada la base 5095030 para mayami.app con el parche privado previamente comprobado. Se conservaron las 173 URL del sitemap y las ofertas por variante. Comprobada la entrada de Google como opción visible. El dispositivo de publicación revisó los 14 pares de HTML y datos de navegación del sitio.
 * Historial en web y app con búsqueda en memoria, estados de revisión, importes y unidades. Se pide solo el estado de los pagos asociados en la consulta del comprador filtrada por su cuenta. El detalle evita repetir pago o cancelación mientras se revisa un pago. El reintento de opciones de pago no ejecuta cargos. Pruebas en navegador en Windows, 26 de tienda y 18 de app, más 199 de core y 295 de tienda.
+
+### Historial desplegado y edición de artículos
+
+* 26 dic. La revisión de tienda 7c8e5d5 ya recibe el tráfico de mayami.app. Se comprobó la entrada de visitante a pedidos, el retorno, la visibilidad de Google y el aislamiento de las páginas privadas. La compilación de prueba de la aplicación también exportó paquetes para iOS y Android. Esos paquetes no se publican.
+* El editor del panel permite saltar directamente a datos, variantes, costos, galería y asignación por variante. Inventario, variantes sin activar, nombre, séptimo punto y borrador al salir se prueban en local, además de la separación entre guardado general y condición. Se conserva la confirmación específica para asignar fotos. Se protege a quien sale por enlaces del panel, cambia de tienda o cierra sesión. La recarga utiliza el aviso del navegador cuando está disponible y no guarda campos sensibles en el dispositivo.

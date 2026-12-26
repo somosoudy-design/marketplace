@@ -42,7 +42,19 @@ const product = {
   store_id: id,
   category_id: id,
   product_images: [],
-  product_variants: [{ id, sku: 'AUDIO-TEST', title: 'Negro', stock: 5, active: true, price_usd: '29.90' }],
+  product_variants: [
+    {
+      id,
+      sku: 'AUDIO-TEST',
+      title: 'Negro',
+      stock: 5,
+      active: true,
+      price_usd: '29.90',
+      updated_at: now,
+      sort: 0,
+      options: { Color: 'Negro' },
+    },
+  ],
 };
 const rate = { available: true, rate: 10, source: 'manual', observed_at: now, is_manual: true };
 const summary = {
@@ -84,7 +96,16 @@ const rpc = {
   ugc_staff_reviews_page: { items: [], total: 0 },
   ugc_reports: [],
   catalog_metadata: [
-    { product_id: id, updated_at: now, condition: null, colors: [], general_images: [], variants: [] },
+    {
+      product_id: id,
+      updated_at: now,
+      condition: null,
+      colors: [],
+      general_images: [],
+      variants: [
+        { ...product.product_variants[0], variant_id: id, media_classified: false, price_usd: 29.9, images: [] },
+      ],
+    },
   ],
   seller_product_editor_reviewed: {
     product,

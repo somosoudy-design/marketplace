@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Panel: mantener a mano el guardado y orientar la edición de fichas
+
+La tienda 7c8e5d5 quedó activa con su integración separada de ofertas. Este cambio del panel conserva borradores al intentar salir, revisa el primer error y separa la edición de las fotos. En Windows pasaron 34 pruebas en navegadores, 91 del panel y 38 de sus herramientas, además de compilación, tipos y lint. Próxima acción, revisar perfil y conflictos de edición antes de comprobar la integración de ofertas por variante en la copia aislada de publicación del panel.
+
 ## 26 diciembre 2026 · Facilita reconocer compras y consultar pagos sin repetir envíos
 
 Primera publicación de tienda f3e7c10f, 173 enlaces y acceso de Google visibles. Segundo grupo de compra listo en local, 26 pruebas de navegación de tienda y 18 de Expo, 199 core y 295 web. Historial y ayuda de pago con lecturas aisladas sin órdenes reales. Pendiente validar el conjunto con la capa privada antes de publicar. Continúa la revisión del editor y gestión de operaciones.

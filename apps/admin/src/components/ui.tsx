@@ -21,9 +21,9 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: st
   );
 }
 
-export function Card({ children, className, title, actions, padded = true }: { children: ReactNode; className?: string; title?: ReactNode; actions?: ReactNode; padded?: boolean }) {
+export function Card({ id, children, className, title, actions, padded = true }: { id?: string; children: ReactNode; className?: string; title?: ReactNode; actions?: ReactNode; padded?: boolean }) {
   return (
-    <section className={cx('min-w-0 rounded-[20px] border border-line bg-surface', className)}>
+    <section id={id} className={cx('min-w-0 rounded-[20px] border border-line bg-surface', className)}>
       {title || actions ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 className="text-[15px] font-bold text-ink">{title}</h2>

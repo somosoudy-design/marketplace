@@ -37,6 +37,7 @@ function harness() {
     'lucide-react': {}, 'next/link': { default: 'Link' },
     'next/navigation': { useSearchParams: () => new Map([['id', h.id], ['store', h.storeId]]) },
     '@/components/CatalogMetadataEditor': { CatalogMetadataEditor: 'CatalogMetadataEditor' },
+    '@/components/ProductToolbar': { ProductToolbar: 'ProductToolbar' },
   };
   function load(file) {
     const source = ts.transpileModule(fs.readFileSync(path.join(repo, file), 'utf8'), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;

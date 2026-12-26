@@ -1,4 +1,5 @@
 'use client';
+import { DraftBoundary, useLeaveForm } from './DraftBoundary';
 import {
   BadgeDollarSign, Boxes, ChartLine, ClipboardList, FileClock, FolderTree, Globe, HandCoins, LayoutDashboard, LifeBuoy, LogOut, Megaphone,
   Package, PackageCheck, Plane, Receipt, Search, Settings, ShieldCheck, Sparkles, Star, Store, Truck, Users, Wallet, X, type LucideIcon,
@@ -60,7 +61,12 @@ const SELLER: { title: string; items: Item[] }[] = [
 // The two areas have separate layouts; a client-side switch remounts Shell.
 let focusMenuAfterAreaChange = false;
 
-export function Shell({ area, children }: { area: 'admin' | 'seller'; children: ReactNode }) {
+type ShellProps = { area: 'admin' | 'seller'; children: ReactNode };
+export function Shell(props: ShellProps) {
+  return <DraftBoundary><PanelContent {...props} /></DraftBoundary>;
+}
+function PanelContent({area, children}: ShellProps) {
+  const leave = useLeaveForm();
   const path = usePathname();
   const { email, signOut, isAdmin, isSeller } = useAuth();
   const [open, setOpen] = useState(false);
@@ -113,6 +119,7 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
     focusSearch.current = false;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
       if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape') {
         if (event.target === searchField.current && searchField.current?.value) {
@@ -138,6 +145,7 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
       }
     };
     const onFocusIn = (event: FocusEvent) => {
+      if (document.querySelector('dialog[open]')) return;
       if (event.target instanceof Node && !panel.contains(event.target)) closeButton.current?.focus();
     };
     document.addEventListener('keydown', onKeyDown);
@@ -281,7 +289,7 @@ export function Shell({ area, children }: { area: 'admin' | 'seller'; children: 
             </Link>
           ) : null}
           <p className="truncate text-[13px] text-ink-3" title={email ?? ''}>{email}</p>
-          <button onClick={() => signOut()} className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold text-ink-2 hover:text-ink lg:min-h-0">
+          <button onClick={() => leave(() => void signOut())} className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold text-ink-2 hover:text-ink lg:min-h-0">
             <LogOut size={15} /> Cerrar sesión
           </button>
         </div>

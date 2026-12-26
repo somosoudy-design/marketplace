@@ -3,6 +3,7 @@ import { priceFromCost, type CostRule } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { useUnsavedDraft } from './DraftBoundary';
 import { CrudTable } from '@/components/Crud';
 import { useToast } from '@/components/toast';
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Notice, Toggle } from '@/components/ui';
@@ -207,6 +208,7 @@ function SettingsGroup({ group, rows, preview }: { group: Group; rows: Map<strin
     const before = check(s, current[s.id]!).value;
     return checks[s.id]!.value !== before || (before === null && values[s.id] !== current[s.id]);
   });
+  useUnsavedDraft(!!draft && changed.length > 0);
   const updated = group.specs.map((s) => rows.get(s.key)?.updated_at).filter(Boolean).sort().at(-1);
   const parsed: Parsed = Object.fromEntries(group.specs.map((s) => [s.id, checks[s.id]!.value]));
 

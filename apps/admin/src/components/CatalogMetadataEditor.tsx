@@ -98,9 +98,10 @@ export function CatalogMetadataEditor({ review, actorId, storeId, generalDirty, 
     });
     onDraftChange(dirtyCondition || dirtyMedia);
   }, [condition, media, q.data, onDraftChange]);
-  if (q.isPending) return <Loading rows={3} />;
-  if (q.isError) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
-  if (!q.data) return <Notice tone="warning">No pudimos leer la condición y las fotos asignadas. El formulario se conserva.</Notice>;
+  const panelTitle = 'Condición y fotos por variante';
+  if (q.isPending) return <Card id="product-media" title={panelTitle}><Loading rows={3} /></Card>;
+  if (q.isError) return <Card id="product-media" title={panelTitle}><ErrorBox error={q.error} onRetry={() => q.refetch()} /></Card>;
+  if (!q.data) return <Card id="product-media" title={panelTitle}><Notice tone="warning">No pudimos leer la condición y las fotos asignadas. El formulario se conserva.</Notice><Button variant="secondary" className="mt-3" onClick={() => q.refetch()}>Volver a consultar</Button></Card>;
   const metadata = q.data;
   const variant = metadata.variants.find((row) => row.variant_id === selectedVariant) ?? (!selectedVariant ? metadata.variants[0] : undefined);
   const chosen = variant ? media[variant.variant_id] : undefined;
@@ -119,7 +120,7 @@ export function CatalogMetadataEditor({ review, actorId, storeId, generalDirty, 
     if (destination < 0 || destination >= ids.length) return;
     [ids[index], ids[destination]] = [ids[destination]!, ids[index]!]; chooseIds(ids);
   };
-  return <Card title="Condición y fotos por variante" className="mt-5">
+  return <Card id="product-media" title={panelTitle}>
     <div className="flex flex-col gap-5">
       <p className="text-sm text-ink-2">Indica el estado real del artículo y asigna las fotos que corresponden a cada variante. «Sin clasificar» no equivale a nuevo.</p>
       {generalDirty ? <Notice tone="warning">Guarda primero los otros cambios del producto. La selección de este apartado se conserva.</Notice> : null}
@@ -146,7 +147,7 @@ export function CatalogMetadataEditor({ review, actorId, storeId, generalDirty, 
         </Field>
         {!variant ? <Notice tone="warning">La variante elegida ya no está disponible. Tu selección se conserva; elige otra para continuar.</Notice> : <>
           <p className="text-sm text-ink-2">Actual: {variant.media_state === 'unknown' ? 'Sin clasificar' : currentIds.length ? currentIds.map(imageNumber).join(', ') : 'Sin fotografías asignadas'}. La primera asignada será su portada.</p>
-          {photos.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.map((photo, index) => <label key={photo.id} className="flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl border border-line p-2">
+          {photos.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">{photos.map((photo, index) => <label key={photo.id} className="flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl border border-line p-2">
             <img src={catalogImage(photo.path) ?? ''} alt={photo.alt ?? `Foto ${index + 1}`} className="aspect-square w-full rounded-lg object-contain" />
             <span className="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" aria-label={`Asignar foto ${index + 1} a ${variant.title}`} checked={imageIds.includes(photo.id)} onChange={(event) => chooseIds(event.target.checked ? [...imageIds, photo.id] : imageIds.filter((id) => id !== photo.id))} /> Foto {index + 1}{imageIds.includes(photo.id) ? ` · posición ${imageIds.indexOf(photo.id) + 1}` : ''}</span>
           </label>)}</div> : <Notice>No hay fotos guardadas. Puedes confirmar explícitamente que la variante no tiene fotografías asignadas.</Notice>}

@@ -96,7 +96,7 @@ export function ProductCosts({ data, weightKg, draft: d, onChange, onReviewed, r
 
   const freightHint = weightKg == null ? 'Revisa el peso del producto para calcular el flete.' : rule ? `Vacío: ${String(weightKg).replace('.', ',')} kg × ${money(rule.per_kg_usd, 'USD')} por kg` : 'No se pudo leer la regla de precios.';
   return (
-    <Card title="Costos y precio" actions={snap ? <Badge tone="info">Brecha del día {pct(snap.gap_pct)}</Badge> : <Badge tone="warning">Sin brecha vigente</Badge>}>
+    <Card id="product-costs" title="Costos y precio" actions={snap ? <Badge tone="info">Brecha del día {pct(snap.gap_pct)}</Badge> : <Badge tone="warning">Sin brecha vigente</Badge>}>
       <div className="flex flex-col gap-4" data-testid="product-costs">
         <p className="text-[13px] text-ink-3">
           Solo tu tienda y la administración ven estos datos. El precio a tasa BCV sale del costo, el flete, los gastos y el margen,

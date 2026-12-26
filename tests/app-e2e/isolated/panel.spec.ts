@@ -319,3 +319,102 @@ test('atajos de escritorio y filtros de pedido conservados solo durante la consu
   await expect(state).toHaveValue('');
   await fits(page);
 });
+
+for (const width of [320, 1280]) {
+  test(`editor y borrador de ficha a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' });
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (
+        /\/rpc\/.*(update|save|edit_|patch|create|set_)/.test(r.url()) ||
+        ['PATCH', 'PUT', 'DELETE'].includes(r.method())
+      )
+        writes.push(r.url());
+    });
+    const root = width === 320 ? '/vendedor/productos' : '/admin/productos';
+    await start(page, root + '/editar?id=' + id + (width === 320 ? '' : '&store=' + id));
+    const title = page.getByRole('textbox', { name: 'Nombre', exact: true });
+    await expect(title).toHaveValue(product);
+    const save = page.getByRole('button', { name: 'Guardar cambios', exact: true });
+    const bar = page.locator('.product-tools');
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(/El producto cambió desde la revisión/)).toHaveCount(0);
+    await expect(bar).not.toContainText('Cambios sin guardar');
+    await title.fill('a');
+    await expect(bar).toContainText('Cambios sin guardar');
+    await save.click();
+    await expect(bar.getByRole('alert')).toContainText('al menos 3');
+    await expect(title).toBeFocused();
+    await title.fill(product + ' para viajes');
+    const highlights = page.getByRole('textbox', { name: 'Puntos destacados', exact: true });
+    const lines = 'A\nB\nC\nD\nE\nF\nG';
+    await highlights.fill(lines);
+    await save.click();
+    await expect(bar.getByRole('alert')).toContainText('hasta 6');
+    await expect(highlights).toBeFocused();
+    await expect(highlights).toHaveValue(lines);
+    await highlights.fill('A\nB');
+    const stock = page.getByLabel('Inventario de la variante 1');
+    await stock.fill('-1');
+    await save.click();
+    await expect(bar.getByRole('alert')).toContainText('inventario');
+    await expect(stock).toBeFocused();
+    await expect(stock).toHaveAttribute('aria-invalid', 'true');
+    await expect(stock).toHaveAccessibleDescription(/0 a 999999/);
+    await stock.fill('3');
+    await expect(stock).not.toHaveAttribute('aria-invalid', 'true');
+    await page.locator('#product-variants').getByRole('button', { name: 'Pausar', exact: true }).click();
+    await save.click();
+    const activate = page.locator('#product-variants').getByRole('button', { name: 'Activar', exact: true });
+    await expect(activate).toBeFocused();
+    await activate.click();
+    if (width === 320) await page.getByLabel('Ir a sección del producto').selectOption('product-photos');
+    else
+      await page
+        .getByRole('navigation', { name: 'Secciones del producto' })
+        .getByRole('button', { name: 'Fotos' })
+        .click();
+    const photos = page.locator('#product-photos');
+    await expect(photos.getByRole('heading').first()).toBeInViewport({ ratio: 1 });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () =>
+        Math.floor((await photos.boundingBox())!.y - (await bar.boundingBox())!.y - (await bar.boundingBox())!.height),
+      )
+      .toBeGreaterThanOrEqual(-1);
+    await fits(page);
+    const back = page.getByRole('main').getByRole('link', { name: 'Productos', exact: true });
+    await back.click();
+    const dialog = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+    await expect(title).toHaveValue(product + ' para viajes');
+    await expect(stock).toHaveValue('3');
+    await back.click();
+    await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page).toHaveURL(origin + root);
+    await expect(page.getByText(product, { exact: true })).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+}
+test('editor distingue los cambios de condición de los generales y del producto nuevo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 815 });
+  await start(page, '/vendedor/productos/editar?id=' + id, 'seller');
+  const condition = page.getByRole('combobox', { name: 'Condición del producto' });
+  await expect(condition).toBeEnabled();
+  await condition.selectOption('new');
+  await expect(page.getByRole('button', { name: 'Guardar condición', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Guardar cambios', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: /Revisar condición o fotos/ }).click();
+  await expect(condition).toBeInViewport();
+  await condition.selectOption('');
+  await expect(page.getByRole('button', { name: 'Guardar cambios', exact: true })).toBeEnabled();
+  await page.goto('/vendedor/productos/editar');
+  const create = page.getByRole('button', { name: 'Crear producto', exact: true });
+  await expect(create).toBeVisible();
+  await create.click();
+  await expect(page.getByRole('textbox', { name: 'Nombre', exact: true })).toBeFocused();
+  await expect(page.getByLabel('Ir a sección del producto').locator('option')).toHaveCount(4);
+  await fits(page);
+});

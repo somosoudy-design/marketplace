@@ -14,6 +14,7 @@ import { useCategoriesIndex, useQueryId } from '@/lib/hooks';
 import { catalogImage, koraForActor, run } from '@/lib/kora';
 import { useStore, type StoreRow } from '@/lib/store';
 import { CatalogMetadataEditor } from '@/components/CatalogMetadataEditor';
+import { ProductToolbar } from '@/components/ProductToolbar';
 
 type Variant = { id?: string; title: string; sku: string; price: string; stock: string; active: boolean };
 type Img = { id?: string; path?: string; file?: File; preview: string };
@@ -113,11 +114,12 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
 
   const errors = {
     title: f.title.trim().length < 3 ? 'Escribe un nombre de al menos 3 caracteres.' : null,
+    highlights: f.highlights.split('\n').filter(line=>line.trim()).length > 6 ? 'Elige hasta 6 puntos destacados. Cada línea cuenta como uno.' : null,
     category: !f.category_id ? 'Elige una categoría.' : null,
     variants: !active.length ? 'Deja al menos una variante activa.'
       : variants.some((v) => !v.title.trim()) ? 'Cada variante necesita un nombre.'
       : variants.some((v) => !PRICE.test(v.price.trim()) || Number(n(v.price)) <= 0) ? 'Cada variante necesita un precio en USD mayor que 0 (hasta 2 decimales).'
-      : variants.some((v) => v.stock.trim() && !/^\d{1,6}$/.test(v.stock.trim())) ? 'El inventario debe ser un número entero o quedar vacío.'
+      : variants.some((v) => v.stock.trim() && !/^\d{1,6}$/.test(v.stock.trim())) ? 'Para el inventario, usa un entero de 0 a 999999 o deja el campo vacío.'
       : null,
     compare: f.compare_at.trim() && (!PRICE.test(f.compare_at.trim()) || Number(n(f.compare_at)) <= minPrice) ? 'Debe ser mayor que el precio más bajo.' : null,
     weight: !/^\d{1,3}([.,]\d{1,3})?$/.test(f.weight.trim()) ? 'Peso inválido.' : review?.pricing.costs?.auto_price && f.weight !== fieldsFrom(p).weight && !costsReviewed ? 'Confirma la revisión de costos antes de cambiar el peso.' : null,
@@ -281,6 +283,22 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
   const setVariant = (i: number, patch: Partial<Variant>) => setVariants((vs) => vs.map((v, j) => (j === i ? { ...v, ...patch } : v)));
   const moveImage = (i: number, d: -1 | 1) => setImages((l) => { const x = [...l]; [x[i], x[i + d]] = [x[i + d]!, x[i]!]; return x; });
   const status = p?.moderation_status;
+  const [initialForm] = useState(() => ({ f, variants }));
+  const dirty = review ? generalDirty :
+    images.length > 0 || JSON.stringify(f) !== JSON.stringify(initialForm.f) || JSON.stringify(variants) !== JSON.stringify(initialForm.variants);
+  const invalidTitle = variants.findIndex(v => !v.title.trim());
+  const invalidPrice = variants.findIndex(v => !PRICE.test(v.price.trim()) || Number(n(v.price)) <= 0);
+  const invalidStock = variants.findIndex(v => v.stock.trim() && !/^\d{1,6}$/.test(v.stock.trim()));
+  const variantIssue = !active.length ? (variants.length ? '[data-toggle-variant]' : 'button:not(:disabled)') :
+    invalidTitle !== -1 ? `[aria-label="Variante ${invalidTitle+1}"]` :
+    invalidPrice !== -1 ? `[aria-label="Precio de la variante ${invalidPrice+1}"]:enabled` :
+    invalidStock !== -1 ? `[aria-label="Inventario de la variante ${invalidStock+1}"]` : undefined;
+  const firstIssue = Object.values(errors).find(Boolean) || (costsDraft && Object.values(productCostsErrors(costsDraft)).find(Boolean));
+  const editingLocked = save.isPending || requestPending || inspectCurrent.isPending || metadataBusy;
+  const toolbar = <ProductToolbar editing={!!review} dirty={dirty} mediaDirty={metadataDirty}
+    busy={metadataBusy || requestPending || inspectCurrent.isPending} saving={save.isPending}
+    canSave={valid} firstIssue={firstIssue} variantIssue={variantIssue} showIssue={tried}
+    onSave={() => { setTried(true); if (valid) save.mutate(); }} />;
 
   return (
     <>
@@ -315,14 +333,15 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
           {costsDraft ? Object.keys(backup.costs.costs).filter(id => backup.costs.costs[id] !== productCostsDraft(backup.base.pricing).costs[id]).map(id => <div key={`cost-variant:${id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3 text-sm"><span><b>Costo de variante</b><span className="block">Actual: {costsDraft.costs[id] || 'Sin costo'} · Borrador: {backup.costs.costs[id] || 'Sin costo'}</span></span><Button size="sm" variant="secondary" disabled={!(id in costsDraft.costs)} onClick={() => { setCostsDraft(x => x && ({ ...x,costs:{...x.costs,[id]:backup.costs.costs[id]!} })); setCostsReviewed(false); }}>Usar valor del borrador</Button></div>) : null}
         </div>
       </Card>)}</fieldset> : null}
-      <fieldset disabled={save.isPending || requestPending || inspectCurrent.isPending || metadataBusy} aria-busy={save.isPending || metadataBusy} className="min-w-0 grid items-start gap-5 lg:grid-cols-[1fr_360px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Card title="Información">
+      {toolbar}
+      <div aria-busy={editingLocked} className="min-w-0 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <fieldset disabled={editingLocked} className="min-w-0 flex flex-col gap-5">
+          <Card id="product-info" title="Información">
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Nombre" error={tried ? errors.title : null} className="md:col-span-2"><Input value={f.title} maxLength={140} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
               <Field label="Subtítulo" hint="Marca, modelo o detalle corto." className="md:col-span-2"><Input value={f.subtitle} maxLength={140} onChange={(e) => setF({ ...f, subtitle: e.target.value })} /></Field>
               <Field label="Descripción" hint={`${f.description.length}/8000`} className="md:col-span-2"><Textarea rows={6} maxLength={8000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-              <Field label="Puntos destacados" hint="Uno por línea, máximo 6." className="md:col-span-2"><Textarea rows={3} value={f.highlights} onChange={(e) => setF({ ...f, highlights: e.target.value })} placeholder={'Carga rápida de 65 W\nIncluye cable de 1,5 m'} /></Field>
+              <Field label="Puntos destacados" error={tried ? errors.highlights : null} hint="Uno por línea, máximo 6." className="md:col-span-2"><Textarea rows={3} value={f.highlights} onChange={(e) => setF({ ...f, highlights: e.target.value })} placeholder={'Carga rápida de 65 W\nIncluye cable de 1,5 m'} /></Field>
               <Field label="Categoría" error={tried ? errors.category : null} hint={sensitive ? 'Categoría sensible: un equipo revisa el producto antes de publicarlo.' : undefined}>
                 <Select value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}>
                   <option value="">Elegir categoría</option>
@@ -337,7 +356,7 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
             </div>
           </Card>
 
-          <Card className="@container" title="Variantes, precio e inventario" actions={<Button size="sm" variant="ghost" icon={Plus} onClick={() => setVariants([...variants, { id: review ? crypto.randomUUID() : undefined, title: '', sku: '', price: variants[0]?.price ?? '', stock: '', active: true }])}>Agregar variante</Button>}>
+          <Card id="product-variants" className="@container" title="Variantes, precio e inventario" actions={<Button size="sm" variant="ghost" icon={Plus} onClick={() => setVariants([...variants, { id: review ? crypto.randomUUID() : undefined, title: '', sku: '', price: variants[0]?.price ?? '', stock: '', active: true }])}>Agregar variante</Button>}>
             <div className="hidden grid-cols-[minmax(0,1fr)_110px_110px_150px_76px] gap-2 pb-1.5 text-[12px] font-bold uppercase tracking-wide text-ink-3 @min-[680px]:grid">
               <span>Variante</span><span>Precio USD</span><span>Inventario</span><span>SKU</span><span />
             </div>
@@ -346,29 +365,29 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
                 <div key={v.id ?? `new-${i}`} className={cx('grid grid-cols-2 gap-2 @min-[680px]:grid-cols-[minmax(0,1fr)_110px_110px_150px_76px]', !v.active && 'opacity-50')}>
                   <label className="col-span-2 flex min-w-0 flex-col gap-1.5 @min-[680px]:col-span-1">
                     <span className="text-[13px] font-semibold text-ink-2 @min-[680px]:hidden">Variante</span>
-                    <Input aria-label={`Variante ${i + 1}`} value={v.title} placeholder="Negro / Talla M" onChange={(e) => setVariant(i, { title: e.target.value })} />
+                    <Input aria-invalid={tried && i === invalidTitle || undefined} aria-describedby={tried && i === invalidTitle && active.length ? "variant-error" : undefined} aria-label={`Variante ${i + 1}`} value={v.title} placeholder="Negro / Talla M" onChange={(e) => setVariant(i, { title: e.target.value })} />
                   </label>
                   <label className="flex min-w-0 flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-ink-2 @min-[680px]:hidden">Precio (USD)</span>
-                    <Input disabled={!!costsDraft?.auto && !!review?.pricing.costs?.auto_price && !!v.id} aria-label={`Precio de la variante ${i + 1}`} inputMode="decimal" className="tabular" placeholder="0.00" value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} />
+                    <Input disabled={!!costsDraft?.auto && !!review?.pricing.costs?.auto_price && !!v.id} aria-invalid={tried && i === invalidPrice || undefined} aria-describedby={tried && i === invalidPrice && active.length && invalidTitle < 0 ? "variant-error" : undefined} aria-label={`Precio de la variante ${i + 1}`} inputMode="decimal" className="tabular" placeholder="0.00" value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} />
                   </label>
                   <label className="flex min-w-0 flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-ink-2 @min-[680px]:hidden">Inventario</span>
-                    <Input aria-label={`Inventario de la variante ${i + 1}`} inputMode="numeric" className="tabular" placeholder="Sin control" value={v.stock} onChange={(e) => setVariant(i, { stock: e.target.value })} />
+                    <Input aria-invalid={tried && i === invalidStock || undefined} aria-describedby={tried && i === invalidStock && active.length && invalidTitle < 0 && invalidPrice < 0 ? "variant-error" : undefined} aria-label={`Inventario de la variante ${i + 1}`} inputMode="numeric" className="tabular" placeholder="Sin control" value={v.stock} onChange={(e) => setVariant(i, { stock: e.target.value })} />
                   </label>
                   <label className="col-span-2 flex min-w-0 flex-col gap-1.5 @min-[680px]:col-span-1">
                     <span className="text-[13px] font-semibold text-ink-2 @min-[680px]:hidden">SKU</span>
                     <Input aria-label={`SKU de la variante ${i + 1}`} value={v.sku} onChange={(e) => setVariant(i, { sku: e.target.value })} />
                   </label>
                   {v.id && (!review || review.product.product_variants.some(row => row.id === v.id)) ? (
-                    <Button size="sm" variant="ghost" className="col-span-2 justify-self-end @min-[680px]:col-span-1 @min-[680px]:self-center @min-[680px]:justify-self-stretch" onClick={() => setVariant(i, { active: !v.active })}>{v.active ? 'Pausar' : 'Activar'}</Button>
+                    <Button size="sm" variant="ghost" data-toggle-variant="" aria-describedby={tried && !active.length ? "variant-error" : undefined} className="col-span-2 justify-self-end @min-[680px]:col-span-1 @min-[680px]:self-center @min-[680px]:justify-self-stretch" onClick={() => setVariant(i, { active: !v.active })}>{v.active ? 'Pausar' : 'Activar'}</Button>
                   ) : (
                     <Button size="sm" variant="ghost" icon={Trash2} className="col-span-2 justify-self-end @min-[680px]:col-span-1 @min-[680px]:self-center @min-[680px]:justify-self-stretch" aria-label={`Quitar variante ${i + 1}`} onClick={() => setVariants(variants.filter((_, j) => j !== i))} />
                   )}
                 </div>
               ))}
             </div>
-            {tried && errors.variants ? <p className="mt-2 text-[12.5px] font-medium text-danger">{errors.variants}</p> : null}
+            {tried && errors.variants ? <p id="variant-error" className="mt-2 text-[12.5px] font-medium text-danger">{errors.variants}</p> : null}
             <p className="mt-3 text-[12.5px] text-ink-3">El precio del producto es el de la variante activa más barata. Las variantes con ventas no se borran: se pausan. Inventario vacío significa que no se controla (por ejemplo, por encargo).</p>
             <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
               <Field label="Precio anterior (USD)" hint="Solo si de verdad lo vendiste a ese precio." error={tried ? errors.compare : null}><Input inputMode="decimal" className="tabular" value={f.compare_at} onChange={(e) => setF({ ...f, compare_at: e.target.value })} /></Field>
@@ -377,10 +396,11 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
             </div>
           </Card>
           {review && costsDraft ? <ProductCosts data={review.pricing} weightKg={draftWeight} draft={costsDraft} onChange={(next) => { setCostsDraft(next); setCostsReviewed(false); }} reviewed={costsReviewed} onReviewed={() => setCostsReviewed(true)} /> : <Card title="Costos y precio"><p className="text-[13px] text-ink-3">Crea el producto y luego registra aquí su costo: el precio puede seguir al costo y a la brecha del día.</p></Card>}
-        </div>
-
-        <div className="flex flex-col gap-5">
+        </fieldset>
+        <div className="flex min-w-0 flex-col gap-5">
+          <fieldset disabled={editingLocked} className="min-w-0">
           <Card
+            id="product-photos"
             title={`Fotos (${images.length})`}
             actions={
               <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-soft focus-within:ring-2 focus-within:ring-brand">
@@ -388,19 +408,20 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {
                   const files = [...(e.target.files ?? [])];
                   e.target.value = '';
-                  const ok = files.filter((x) => x.size <= 5 * 1024 * 1024);
-                  if (ok.length < files.length) toast.error(new Error('Cada foto debe pesar menos de 5 MB.'));
+                  const ok = files.filter(x => x.size > 0 && x.size <= 5 * 1024 * 1024 && ['image/jpeg','image/png','image/webp'].includes(x.type));
+                  if (ok.length < files.length) toast.error(new Error('Solo se agregan fotos JPG, PNG o WebP de hasta 5 MB. Revisa los archivos omitidos.'));
+                  if (ok.length > 10 - images.length) toast.error(new Error('El límite es de 10 fotos por producto. Revisa las fotos que se agregaron.'));
                   const added = ok.slice(0, Math.max(0, 10 - images.length)).map((file) => { const preview = URL.createObjectURL(file); previewUrls.current.add(preview); return { id: review ? crypto.randomUUID() : undefined, file, preview }; });
                   setImages((l) => [...l, ...added]);
                 }} />
               </label>
             }
           >
-            {!images.length ? <p className="py-6 text-center text-sm text-ink-3">Usa fotos propias o con permiso del fabricante. La primera es la portada.</p> : (
+            {!images.length ? <p className="py-6 text-center text-sm text-ink-3">Agrega hasta 10 fotos propias o autorizadas. La primera será la portada.</p> : (
               <div className="grid grid-cols-2 gap-2">
                 {images.map((img, i) => (
                   <div key={img.id ?? img.preview} className="group relative overflow-hidden rounded-[12px] border border-line bg-sunken">
-                    <img src={img.preview} alt={`Foto ${i + 1}`} className="aspect-[4/5] w-full object-cover" />
+                    <img src={img.preview} alt={`Foto ${i + 1}`} className="aspect-square w-full object-contain" />
                     {i === 0 ? <span className="absolute top-1.5 left-1.5 rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-bold">Portada</span> : null}
                     <div className="grid grid-cols-2 bg-surface/90 px-1 min-[368px]:grid-cols-3">
                       <button aria-label="Mover a la izquierda" style={{ outlineOffset: -2 }} disabled={i === 0} onClick={() => moveImage(i, -1)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-2 disabled:opacity-30"><ArrowLeft size={16} /></button>
@@ -412,6 +433,10 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
               </div>
             )}
           </Card>
+          </fieldset>
+          {review ? <CatalogMetadataEditor review={review} actorId={userId!} storeId={s.id} generalDirty={generalDirty}
+            locked={save.isPending || requestPending || inspectCurrent.isPending} onBusy={setMetadataBusy}
+            onAccepted={acceptReview} onInspect={() => inspectCurrent.mutateAsync()} onDraftChange={setMetadataDirty} /> : null}
           {p?.moderation_events.length ? (
             <Card title="Historial de revisión">
               <ol className="flex flex-col gap-2 text-[13px]">
@@ -421,16 +446,9 @@ function Editor({ initialReview, store, admin }: { initialReview: SellerProductR
               </ol>
             </Card>
           ) : null}
-          <div className="sticky bottom-4">
-            <Button className="w-full" disabled={metadataBusy || (!!review && metadataDirty && !generalDirty)} loading={save.isPending} onClick={() => { setTried(true); if (valid) save.mutate(); else toast.error(new Error('Revisa los campos marcados.')); }}>
-              {p ? 'Guardar cambios' : 'Crear producto'}
-            </Button>
-          </div>
+
         </div>
-      </fieldset>
-      {review ? <CatalogMetadataEditor review={review} actorId={userId!} storeId={s.id} generalDirty={generalDirty}
-        locked={save.isPending || requestPending || inspectCurrent.isPending} onBusy={setMetadataBusy}
-        onAccepted={acceptReview} onInspect={() => inspectCurrent.mutateAsync()} onDraftChange={setMetadataDirty} /> : null}
+      </div>
     </>
   );
 }
