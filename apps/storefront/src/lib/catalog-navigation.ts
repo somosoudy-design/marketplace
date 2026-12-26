@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition, type FormEvent } from 'react';
+import { catalogAmount } from './catalog-price-range';
 import { useRouter } from 'next/navigation';
 
 export function catalogDestination(path: string, fields: Iterable<[string, FormDataEntryValue]>) {
@@ -9,7 +10,8 @@ export function catalogDestination(path: string, fields: Iterable<[string, FormD
     if (typeof raw !== 'string') continue;
     const value = raw.trim();
     if (!value || (key === 'sort' && value === 'relevance')) continue;
-    params.set(key, value);
+    const amount = key === 'min' || key === 'max' ? catalogAmount(value) : undefined;
+    params.set(key, amount == null ? value : String(amount));
   }
   return params.size ? path + '?' + params.toString() : path;
 }

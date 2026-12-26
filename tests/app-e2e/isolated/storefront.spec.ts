@@ -373,3 +373,78 @@ test('la consulta de métodos se recupera sin generar pagos, cotizaciones ni ped
   await fits(page);
   expect(actions).toEqual([]);
 });
+
+for (const width of [320, 1280]) {
+  test('precios con coma y corrección de rango a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await open(page, '/buscar?category=audio');
+    const toggle = page.getByRole('button', { name: /^Filtros/ });
+    if (width === 320) await toggle.click();
+    const min = page.getByPlaceholder('Mínimo'),
+      max = page.getByPlaceholder('Máximo');
+    const submit = page.getByRole('button', { name: 'Aplicar filtros', exact: true });
+    await min.fill('1.999');
+    await submit.click();
+    await expect(min).toBeFocused();
+    await expect(min).toHaveAttribute('aria-invalid', 'true');
+    await expect(min).toHaveAccessibleDescription(/dos decimales/);
+    await min.fill('29,90');
+    await max.fill('19,90');
+    await submit.click();
+    await expect(max).toBeFocused();
+    await expect(max).toHaveAccessibleDescription(/máximo debe ser/);
+    await max.fill('32.50');
+    await expect(page.locator('#price-error')).toHaveCount(0);
+    await expect(max).not.toHaveAttribute('aria-invalid', 'true');
+    await submit.click();
+    await expect(page).toHaveURL(/min=29\.9&max=32\.5/);
+    await expect(page.getByRole('link', { name: new RegExp(title) }).first()).toBeVisible();
+    await expect(page.getByText('Parlante portátil resistente al agua')).toHaveCount(0);
+    await fits(page);
+    await open(page, '/buscar?category=audio&min=abc&max=30');
+    await expect(page.getByText(/Revisa el rango/)).toBeVisible();
+    await expect(page.locator('.search-sort')).toHaveCount(0);
+    if (width === 320) await page.getByRole('button', { name: 'Corregir precio' }).click();
+    await expect(min).toHaveValue('abc');
+    await expect(min).toHaveAttribute('aria-invalid', 'true');
+    if (width === 320) {
+      await expect(min).toBeFocused();
+      await expect(min).toBeInViewport({ ratio: 0.95 });
+      await expect(page.locator('#price-error')).toBeInViewport();
+      await page.getByRole('button', { name: 'Cancelar' }).click();
+    }
+    await page.getByRole('link', { name: 'Quitar rango de precios', exact: true }).click();
+    await expect(page).toHaveURL(shop + '/buscar?category=audio');
+  });
+}
+test('categoría sin productos sugiere otros departamentos y busca fuera de ella', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, '/buscar?category=descanso');
+  await expect(page.getByRole('heading', { name: 'Aún no hay productos en Descanso' })).toBeVisible();
+  await expect(page.locator('.filter-toggle, .search-sort, .results-count')).toHaveCount(0);
+  const alt = page.getByRole('navigation', { name: 'Otras categorías con productos' });
+  await expect(alt.getByRole('link')).toHaveCount(4);
+  await expect(alt.getByRole('link', { name: /Audio/ })).toHaveAttribute('href', '/buscar?category=audio');
+  const search = page.getByLabel('Buscar en todo el catálogo', { exact: true });
+  await search.fill('audífonos');
+  await search.press('Enter');
+  await expect(page).toHaveURL(shop + '/buscar?q=aud%C3%ADfonos');
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  await fits(page);
+});
+
+test('los enlaces antiguos de una tienda conservan búsqueda, categoría y orden en su ruta pública', async ({
+  page,
+}) => {
+  const old = '/buscar?store=tienda-de-prueba&category=audio&q=estuche&sort=price_asc&page=1';
+  const result = await page.request.get(shop + old, { maxRedirects: 0 });
+  expect(result.status()).toBe(308);
+  const location = new URL(result.headers().location, shop);
+  expect(location.pathname + location.search).toBe('/tienda/tienda-de-prueba?category=audio&q=estuche&sort=price_asc');
+  await open(page, old);
+  await expect(page).toHaveURL(location.href);
+  await expect(page.getByText('Audífonos Bluetooth con estuche de carga USB-C', { exact: true }).first()).toBeVisible();
+  await open(page, '/buscar?store=tienda-de-prueba&vista=tienda');
+  await expect(page).toHaveURL(shop + '/tienda/tienda-de-prueba?vista=tienda');
+  await expect(page.getByText('Envíos nacionales.', { exact: true })).toBeVisible();
+});

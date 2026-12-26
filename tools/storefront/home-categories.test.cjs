@@ -71,6 +71,23 @@ new vm.Script(
 async function render() {
   return renderToStaticMarkup(await m.exports.default());
 }
+test('the storefront publishes its actual contact and policy link without assuming return windows or free shipping', async () => {
+  const html = await render();
+  const script = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/);
+  assert.ok(script);
+  const data = JSON.parse(script[1])['@graph'];
+  const shop = data.find(entry => entry['@type'] === 'OnlineStore');
+  const policy = require('../../apps/storefront/src/data/policies.json');
+  assert.equal(shop['@id'], data.find(entry => entry['@type'] === 'WebSite').publisher['@id']);
+  assert.equal(shop.contactPoint.email, 'soporte@mayami.app');
+  assert.ok(JSON.stringify(policy).includes(shop.contactPoint.email));
+  assert.deepEqual(shop.hasMerchantReturnPolicy, {
+    '@type': 'MerchantReturnPolicy', merchantReturnLink: 'https://mayami.app/devoluciones',
+  });
+  assert.ok(JSON.stringify(policy).includes('"/devoluciones"'));
+  assert.equal(shop.shippingDetails, undefined);
+});
+
 test('every category appears once in the same navigation, including categories beyond the first four', async () => {
   const html = await render();
   assert.equal((html.match(/<nav /g) || []).length, 1);

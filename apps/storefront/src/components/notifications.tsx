@@ -6,6 +6,7 @@ import { Bell, Check, ChevronLeft, ChevronRight, Package, CreditCard, Truck, Sto
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Notification } from '@kora/api';
 import { browser } from '@/lib/browser';
+import { productSharePath } from '@/lib/product-link';
 import { useAccount } from '@/lib/providers';
 import { QueryError } from './buyer';
 import { Empty } from './states';
@@ -66,7 +67,7 @@ async function destination(n: Notification): Promise<string | null> {
   const d = (n.data ?? {}) as Record<string, unknown>;
   if (uuid(d.question_id) && uuid(d.product_id)) {
     const product = await browser().api.catalog.product(d.product_id);
-    if (product?.slug) return `/p/${encodeURIComponent(product.slug)}?section=preguntas`;
+    if (product?.slug) return productSharePath(product.slug, undefined, d.product_id) + '?section=preguntas';
     throw new Error('Este producto ya no está disponible.');
   }
   // Store notices must never open another buyer's order in the buyer surface.
@@ -74,7 +75,7 @@ async function destination(n: Notification): Promise<string | null> {
   if (uuid(d.order_id)) return `/pedidos/${d.order_id}`;
   if (uuid(d.product_id)) {
     const product = await browser().api.catalog.product(d.product_id);
-    if (product?.slug) return `/p/${encodeURIComponent(product.slug)}`;
+    if (product?.slug) return productSharePath(product.slug, undefined, d.product_id);
     throw new Error('Este producto ya no está disponible.');
   }
   return null;

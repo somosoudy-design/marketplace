@@ -25,7 +25,7 @@ export function SearchRetry({ action, query, label, children }: {
       <label htmlFor="empty-search-query">{label}</label>
       <div>
         <input key={query} id="empty-search-query" type="search" name="q" defaultValue={query}
-          enterKeyHint="search" placeholder="Busca otro producto" />
+          enterKeyHint="search" placeholder="Producto" />
         <button type="submit" className="button" disabled={pending}>{pending ? 'Buscando…' : 'Buscar'}</button>
       </div>
       <span className="sr-only" role="status">{pending ? 'Buscando productos…' : ''}</span>

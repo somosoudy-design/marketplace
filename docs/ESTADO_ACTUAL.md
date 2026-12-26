@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Mejora la búsqueda por precio y consolida los enlaces de tiendas y fichas
+
+Tienda web. Rangos con coma o punto y corrección accesible. Salidas de categorías vacías según cobertura, enlaces 308 antes de servir la vista de carga, avisos a fichas estables y datos públicos de vendedores y devoluciones. Pruebas locales de compilación y lint, 298 unitarias, 34 recorridos de Chromium y WebKit. El control de versión de tiendas del panel se confirmó activo en Marketplace por lectura del esquema. Siguiente paso: adaptar la ficha y comprobar la compra en pantallas de poca altura.
+
 ## 26 diciembre 2026 · Categorías: vista previa, controles de edición y símbolos comunes
 
 Se comprobó la edición privada de fichas sobre e0395ee en la copia aislada de la Mac. En Windows, 42 recorridos de panel, 26 de tienda, 18 de Expo web, 99 pruebas del panel, 38 de sus herramientas y 295 de tienda. Próxima acción, verificar y publicar el panel con la integración preservada y contrastar enlaces del catálogo con la indexación.

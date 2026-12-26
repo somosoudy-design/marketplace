@@ -14,6 +14,7 @@ function load(file, ports, globals = {}) {
   const source = fs.readFileSync(root + '/apps/storefront/src/' + file, 'utf8');
   new vm.Script(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, ...globals, require: n => {
     if (n === 'react/jsx-runtime') return req(n);
+    if (n === '@/lib/catalog-price-range' || n === './catalog-price-range') return load('lib/catalog-price-range.ts', {});
     if (n === '@kora/core/catalog-terms' && file === 'lib/search-suggestions.ts') return load('../../../packages/core/src/catalog-terms.ts', {});
     if (n in ports) return ports[n];
     throw Error('Unexpected import ' + n);
@@ -133,7 +134,12 @@ test('filter choices respect public store coverage, keep ancestors and never str
     assert.match(live, /value="usb"/);
     assert.doesNotMatch(live, /value="mascotas"/);
     const legacy = await markup({ category: 'mascotas' });
-    assert.match(legacy, /value="mascotas"/);
+    assert.match(legacy, /Aún no hay productos en Mascotas/);
+    assert.match(legacy, /href="\/buscar\?category=tec"/);
+    assert.doesNotMatch(legacy, /class="(filter-toggle|search-sort|results-count)"|category=mascotas/);
+    const filtered = await markup({ category: 'mascotas', min: '10' });
+    assert.match(filtered, /value="mascotas"/);
+    assert.match(filtered, /Quitar rango de precios/);
     let filteredStore;
     coveredRows = store => { filteredStore = store; return ['m']; };
     const scoped = await markup({ store: 'mayami' });
@@ -178,6 +184,7 @@ test('a direct link to an empty category offers a fresh search beyond that categ
     const form = html.split('class="empty-search"')[1].split('</form>')[0];
     assert.match(form, /Buscar en todo el catálogo/);
     assert.doesNotMatch(form, /name="category"|name="sort"/);
+    assert.doesNotMatch(html, /class="empty-departments"|class="filter-toggle"/);
   } finally { categoryRows = []; }
 });
 test('retry search keeps a native form, shares in-app navigation and announces pending results', async () => {
@@ -287,6 +294,29 @@ test('removing one active filter preserves the other filters and clears the page
   const href = html.match(/href="([^"]+)" aria-label="Quitar filtro audio"/)[1].replaceAll('&amp;', '&');
   assert.deepEqual(Object.fromEntries(new URL(href, 'http://localhost').searchParams),
     { q: 'tablet', store: 'mayami', collection: 'nueva', availability: 'on_order', min: '15', max: '150', sort: 'price_asc' });
+});
+
+test('Spanish and English decimal keyboards filter the same USD amounts and create a single URL', async () => {
+  const { catalogAmount } = load('lib/catalog-price-range.ts', {});
+  for (const [s, n] of [['0', 0], [',50', 0.5], ['19,90', 19.9], ['19.90', 19.9], ['1.299,50', 1299.5], ['1,299.50', 1299.5]]) {
+    assert.equal(catalogAmount(s), n);
+    assert.equal(nav.catalogDestination('/buscar', [['min', s]]), '/buscar?min=' + n);
+    searchCalls.length = 0;
+    const html = await markup({ min: s, max: s });
+    assert.equal(searchCalls[0].minPrice, n);
+    assert.equal(searchCalls[0].maxPrice, n);
+    assert.match(html, /[Ii]nput[Mm]ode="decimal"/);
+  }
+});
+
+test('ambiguous or repeated URL amounts never launch an unbounded query', async () => {
+  for (const min of ['10,', '-1', '1,999', '0.123', '3e2', 'NaN', '$10', '1,2.3', ['1', '2']]) {
+    searchCalls.length = 0;
+    const html = await markup({ q: 'audio', min });
+    assert.equal(searchCalls.length, 0);
+    assert.match(html, /Revisa el rango de precios/);
+    assert.doesNotMatch(html, /No encontramos productos/);
+  }
 });
 
 test('an inverted price range cannot query products', async () => {
@@ -406,11 +436,12 @@ test('departments keep their subcategories together and expand the selected fami
     { id: 'tech', slug: 'tecnologia', name: 'Tecnología', sort: 1, parent_id: null },
   ];
   try {
+    searchRows = [{ id: 'charger', availability: 'available', category_slug: 'cargadores' }];
     const html = await markup({ category: 'cargadores' });
     assert.match(html, /<details open=""><summary aria-label="Subcategorías de Tecnología"/);
     assert.match(html, /name="category" checked="" value="cargadores"/);
     assert.ok(html.indexOf('Subcategorías de Tecnología') < html.indexOf('value="audio"'));
-  } finally { categoryRows = []; }
+  } finally { categoryRows = []; searchRows = []; }
 });
 
 test('one direct product offers an edit and its department, while a scoped result retains controls', async () => {

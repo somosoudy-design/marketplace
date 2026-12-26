@@ -1,4 +1,5 @@
 import './search.css';
+import { priceRange } from '@/lib/catalog-price-range';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
 import type { SearchSort, Store } from '@kora/api';
@@ -29,8 +30,7 @@ const availabilities = {
   reservable: 'Preventa',
 };
 const single = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
-const price = (value: string) =>
-  (value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) ? Number(value) : undefined;
+const amountLabel = (value?: number) => value == null ? '' : value.toLocaleString('es-VE', { useGrouping: false, maximumFractionDigits: 2 });
 export type CatalogQuery = Record<string, string | string[] | undefined>;
 
 export function catalogHref(path: string, params: URLSearchParams): string {
@@ -61,9 +61,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const availability = Object.hasOwn(availabilities, single(s.availability))
     ? (single(s.availability) as keyof typeof availabilities)
     : undefined;
-  const minimum = price(single(s.min));
-  const maximum = price(single(s.max));
-  const invalidRange = minimum != null && maximum != null && minimum > maximum;
+  const { minimum, maximum, issue, field, invalid: invalidRange } = priceRange(s.min, s.max);
   const page = Math.max(1, Math.min(1000, Number.parseInt(single(s.page), 10) || 1));
   let products, categories, storeDetails, covered;
   try {
@@ -103,14 +101,27 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout />
     </div>
   );
-  // An unrestricted miss needs just the original query field and a way back to the catalog.
-  if (q && !products.length && page === 1 && !category && !store && !collection &&
-    !availability && minimum == null && maximum == null) {
+  // An unfiltered miss shouldn't leave the customer sorting an empty grid.
+  const priceFilter = invalidRange || minimum != null || maximum != null;
+  const canClear = !!availability || priceFilter;
+  if (!products.length && page === 1 && !canClear && !store && !collection && (!!q !== !!category)) {
+    const selected = categories.find(c => c.slug === category);
+    const ids = new Set(covered);
+    const alternatives = catalogCategoryGroups(filterCategories(categories, covered, category))
+      .filter(({parent, children}) => parent.slug !== category &&
+        (ids.has(parent.id) || children.some(child => ids.has(child.category.id))))
+      .slice(0, 4);
     return <div className="wrap search-page">
       <div className="search-empty search-miss">
-        <Empty primary title="No encontramos productos" text="Prueba con la marca o con menos palabras."
+        <Empty primary title={q ? 'No encontramos productos' : selected ? `Aún no hay productos en ${departmentName(selected)}` : 'Esta categoría no está disponible'}
+          text={q ? 'Prueba con la marca o con menos palabras.' : alternatives.length ? 'Busca en todo el catálogo o elige otra categoría.' : 'Busca por nombre o marca en todo el catálogo.'}
           href="/buscar" action="Ver todo el catálogo">
-          <EditHeaderQuery />
+          {q ? <EditHeaderQuery /> : <SearchRetry action={routePath} query="" label="Buscar en todo el catálogo">{null}</SearchRetry>}
+          {alternatives.length > 0 && <nav className="empty-departments" aria-label="Otras categorías con productos">
+            {alternatives.map(({parent}) => <Link key={parent.id} prefetch={false} href={categoryPath(parent.slug)}>
+              {departmentName(parent)} <ArrowRight size={15} aria-hidden="true" />
+            </Link>)}
+          </nav>}
         </Empty>
       </div>
     </div>;
@@ -147,14 +158,10 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
     (hasMore || page > 1 || (visibleProducts.some(item => item.availability === 'available') &&
       visibleProducts.some(item => item.availability !== 'available')));
   const clearUrl = filteredUrl(['availability', 'min', 'max', 'sort']);
-  const priceFilter = minimum != null || maximum != null;
-  const canClear = !!availability || priceFilter;
   const removeRestrictions = availability && priceFilter ? 'Quitar precio y disponibilidad'
     : availability ? 'Quitar filtro de disponibilidad' : 'Quitar rango de precios';
   const widenCategory = !!q && !!category && !canClear;
-  const emptyCategory = !!category && !q && !canClear && !store && !collection && page === 1 && !products.length;
-  const emptyHint = emptyCategory ? 'Busca en todo el catálogo o elige otra categoría.'
-    : canClear
+  const emptyHint = canClear
     ? availability && priceFilter ? 'Prueba sin el rango de precios ni el filtro de disponibilidad.'
       : availability ? 'Prueba con cualquier disponibilidad.' : 'Prueba sin el rango de precios.'
     : widenCategory ? 'Prueba en todas las categorías o cambia las palabras de tu búsqueda.'
@@ -183,8 +190,8 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const activeFilters = [
     ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
     ...(availability && !onlyAvailable && !orderHeading ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
-    ...(minimum != null || maximum != null ? [{
-      label: invalidRange ? 'Precio no válido' : minimum != null && maximum != null ? `USD ${minimum}–${maximum}` : minimum != null ? `Desde USD ${minimum}` : `Hasta USD ${maximum}`,
+    ...(priceFilter && !invalidRange ? [{
+      label: minimum != null && maximum != null ? `USD ${amountLabel(minimum)}–${amountLabel(maximum)}` : minimum != null ? `Desde USD ${amountLabel(minimum)}` : `Hasta USD ${amountLabel(maximum)}`,
       remove: ['min', 'max'],
     }] : []),
   ];
@@ -248,7 +255,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
-        {showTools && <SearchFilters action={routePath} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+        {showTools && <SearchFilters action={routePath} initialProblem={issue ? { message: issue, field } : undefined} key={`filters-${JSON.stringify(s)}`} active={activeFilters.length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
             {q && <input type="hidden" name="q" value={q} />}
             {store && !profile && <input type="hidden" name="store" value={store} />}
             {collection && <input type="hidden" name="collection" value={collection} />}
@@ -288,17 +295,17 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               <div className="price-inputs">
                 <label>
                   Desde
-                  <input type="number" name="min" min="0" step="0.01" defaultValue={single(s.min)} placeholder="Mínimo" />
+                  <input type="text" inputMode="decimal" name="min" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.min)} placeholder="Mínimo" />
                 </label>
                 <label>
                   Hasta
-                  <input type="number" name="max" min="0" step="0.01" defaultValue={single(s.max)} placeholder="Máximo" />
+                  <input type="text" inputMode="decimal" name="max" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.max)} placeholder="Máximo" />
                 </label>
               </div>
-              {invalidRange && <p className="error" role="alert">El precio máximo debe ser igual o mayor al mínimo.</p>}
+              <p id="price-hint" className="muted">Usa coma o punto, por ejemplo 19,90.</p>
             </fieldset>
         </SearchFilters>}
-        {showTools && <SearchSortControl action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
+        {showTools && !invalidRange && <SearchSortControl action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
           {Object.entries({ q, store: profile ? undefined : store, collection, category, availability, min: single(s.min), max: single(s.max) })
             .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
         </SearchSortControl>}
@@ -309,7 +316,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             </Link>)}
           </nav>}
           {invalidRange ? <p className="notice price-range-notice" role="alert">
-            Revisa el rango de precios. El mínimo supera el máximo. <Link prefetch={false} className="text-link" href={filteredUrl(['min', 'max'])}>Quitar rango de precios</Link>
+            <strong>Revisa el rango de precios.</strong> {issue} <Link prefetch={false} className="text-link" href={filteredUrl(['min', 'max'])}>Quitar rango de precios</Link>
           </p> : products.length ? (
             <>
               {count ? <ProductGrid products={visibleProducts} metadata={metadata} /> : (
@@ -336,14 +343,14 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             <div className="search-empty">
               <Empty kind={storeEmpty ? 'store' : 'search'}
                 title={page > 1 ? 'No hay más productos en esta página' : storeEmpty ? `${storeName} aún no tiene productos publicados`
-                  : emptyCategory ? (selectedCategory ? `Aún no hay productos en ${selectedCategory.name}` : 'Esta categoría no está disponible') : 'No encontramos productos'}
+                  : 'No encontramos productos'}
                 text={page > 1 ? 'Vuelve a los resultados anteriores sin cambiar tu búsqueda.' : storeEmpty ? 'Puedes volver más adelante o explorar las otras tiendas de MAYAMI.' : emptyHint}
                 href={page > 1 ? pagination(page - 1) : storeEmpty ? '/' : canClear ? filteredUrl(['availability', 'min', 'max']) : widenCategory ? filteredUrl(['category']) : filteredUrl(['q', 'category'])}
                 action={page > 1 ? 'Volver a la página anterior' : storeEmpty ? 'Explorar MAYAMI' : canClear ? removeRestrictions : widenCategory ? 'Buscar en todas las categorías' : store ? 'Ver productos de la tienda' : collection ? 'Ver colección' : 'Ver todo el catálogo'}
               >
                 {!storeEmpty && page === 1 && <SearchRetry action={routePath} query={q}
-                  label={emptyCategory ? 'Buscar en todo el catálogo' : 'Editar búsqueda'}>
-                  {Object.entries({ store: profile ? undefined : store, category: emptyCategory ? undefined : category, collection, availability, min: single(s.min), max: single(s.max), sort: sort === 'relevance' ? undefined : sort })
+                  label="Editar búsqueda">
+                  {Object.entries({ store: profile ? undefined : store, category, collection, availability, min: single(s.min), max: single(s.max), sort: sort === 'relevance' ? undefined : sort })
                     .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
                 </SearchRetry>}
               </Empty>

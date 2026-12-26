@@ -2,10 +2,19 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { priceRange } from '@/lib/catalog-price-range';
 import { useCatalogSubmit } from '@/lib/catalog-navigation';
 
+function clearPriceError(form: HTMLFormElement | null) {
+  form?.querySelectorAll('.price-inputs input').forEach(field => {
+    field.removeAttribute('aria-invalid');
+    field.setAttribute('aria-describedby', 'price-hint');
+  });
+}
+
 const fields = ['category', 'availability', 'min', 'max'] as const;
-export function SearchFilters({ children, active, clearHref, applied, action = '/buscar' }: {
+export function SearchFilters({ children, active, clearHref, applied, initialProblem, action = '/buscar' }: {
+  initialProblem?: { message: string; field: 'min' | 'max' };
   action?: string;
   children: ReactNode;
   active: number;
@@ -14,6 +23,7 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
 }) {
   const [open, setOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [problem, setProblem] = useState<string | null>(initialProblem?.message ?? null);
   const { pending, submit } = useCatalogSubmit();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
@@ -21,9 +31,15 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
   const mobile = useRef(false);
   const resetDraft = useCallback(() => {
     form.current?.reset();
-    (form.current?.elements.namedItem('max') as HTMLInputElement | null)?.setCustomValidity('');
+    clearPriceError(form.current);
+    setProblem(initialProblem?.message ?? null);
+    if (initialProblem) {
+      const field = form.current?.querySelector(`input[name="${initialProblem.field}"]`);
+      field?.setAttribute('aria-invalid', 'true');
+      field?.setAttribute('aria-describedby', 'price-error');
+    }
     setDirty(false);
-  }, []);
+  }, [initialProblem]);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 900px)');
     const resize = () => {
@@ -53,8 +69,14 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
     // Let the modal enter the top layer before focusing a visible control.
     const frame = requestAnimationFrame(() => {
       const dialog = panel.current;
-      if (!dialog?.matches(':modal') || dialog.contains(document.activeElement)) return;
-      dialog.querySelector<HTMLButtonElement>('.filter-close')?.focus({ preventScroll: true });
+      if (!dialog?.matches(':modal')) return;
+      const invalid = dialog.querySelector<HTMLInputElement>('.price-inputs [aria-invalid="true"]');
+      if (invalid) {
+        invalid.focus({ preventScroll: true });
+        invalid.scrollIntoView({ block: 'center' });
+      } else if (!dialog.contains(document.activeElement)) {
+        dialog.querySelector<HTMLButtonElement>('.filter-close')?.focus({ preventScroll: true });
+      }
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -66,16 +88,21 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
     panel.current?.close();
     panel.current?.showModal();
     setOpen(true);
-    form.current?.querySelector<HTMLElement>('.filter-body input:not([type="hidden"]), .filter-body select')?.focus();
+    if (!initialProblem) form.current?.querySelector<HTMLElement>('.filter-body input:checked, .filter-body select')?.focus();
   }
   function close() { resetDraft(); panel.current?.close(); setOpen(false); trigger.current?.focus(); }
   function validateRange(event: FormEvent<HTMLFormElement>) {
     const minimum = event.currentTarget.elements.namedItem('min') as HTMLInputElement;
     const maximum = event.currentTarget.elements.namedItem('max') as HTMLInputElement;
-    if (minimum.value !== '' && maximum.value !== '' && minimum.valueAsNumber > maximum.valueAsNumber) {
+    const range = priceRange(minimum.value, maximum.value);
+    if (range.issue) {
       event.preventDefault();
-      maximum.setCustomValidity('El precio máximo debe ser igual o mayor al mínimo.');
-      maximum.reportValidity();
+      const field = range.field === 'min' ? minimum : maximum;
+      setProblem(range.issue);
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', 'price-error');
+      field.focus();
+      field.scrollIntoView({block: 'center'});
       return;
     }
     submit(event);
@@ -84,8 +111,8 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
   return (
     <aside className="search-sidebar" data-open={open}>
       <button ref={trigger} type="button" className="filter-toggle" aria-expanded={open} aria-busy={pending} aria-controls="catalog-filters" aria-haspopup="dialog" onClick={show}>
-        <SlidersHorizontal size={17} aria-hidden="true" /> {pending ? 'Filtrando…' : 'Filtros'}
-        {active > 0 && <span className="filter-count" aria-label={active === 1 ? '1 filtro activo' : `${active} filtros activos`}>{active}</span>}
+        <SlidersHorizontal size={17} aria-hidden="true" /> {pending ? 'Filtrando…' : initialProblem ? 'Corregir precio' : 'Filtros'}
+        {!initialProblem && active > 0 && <span className="filter-count" aria-label={active === 1 ? '1 filtro activo' : `${active} filtros activos`}>{active}</span>}
       </button>
       <dialog ref={panel} open id="catalog-filters" className="filter-dialog" aria-labelledby="catalog-filter-title"
         onKeyDown={event => {
@@ -99,8 +126,10 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
         onClose={() => { if (!panel.current?.open && mobile.current && open) close(); }}>
         <form ref={form} action={action} className="filter-form" onSubmit={validateRange} aria-busy={pending}
           onInput={event => {
-            const element = event.currentTarget.elements.namedItem('max') as HTMLInputElement | null;
-            element?.setCustomValidity('');
+            if (problem && (event.target as Element).closest('.price-inputs')) {
+              clearPriceError(event.currentTarget);
+              setProblem(null);
+            }
             const values = new FormData(event.currentTarget);
             setDirty(JSON.stringify(fields.map(name => String(values.get(name) ?? ''))) !== JSON.stringify(applied));
           }}>
@@ -109,8 +138,11 @@ export function SearchFilters({ children, active, clearHref, applied, action = '
             {clearHref && <Link prefetch={false} href={clearHref}>Limpiar filtros</Link>}
             <button type="button" className="filter-close" aria-label="Cerrar filtros sin aplicar" onClick={close}><X size={20} aria-hidden="true" /></button>
           </header>
-          <p className="filter-draft" role="status">{pending ? 'Actualizando productos…' : dirty ? 'Cambios pendientes de aplicar' : active ? 'Filtros aplicados' : 'Ajusta los filtros y pulsa Aplicar'}</p>
-          <div className="filter-body">{children}</div>
+          <p className="filter-draft" role="status">{pending ? 'Actualizando productos…' : problem ? 'Revisa el precio antes de aplicar' : dirty ? 'Cambios pendientes de aplicar' : active ? 'Filtros aplicados' : 'Ajusta los filtros y pulsa Aplicar'}</p>
+          <div className="filter-body" data-price-error={!!problem || undefined}>
+            {children}
+            {problem && <p id="price-error" className="error" role="alert">{problem}</p>}
+          </div>
           <footer className="filter-actions">
             <button type="button" className="button secondary filter-cancel" onClick={close}>Cancelar</button>
             <button className="button" type="submit" disabled={pending}>{pending ? 'Aplicando…' : 'Aplicar filtros'}</button>

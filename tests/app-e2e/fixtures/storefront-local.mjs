@@ -384,7 +384,7 @@ const tables = {
   product_cards: cards,
   products: cards,
   stores: [vendor],
-  categories,
+  categories: [...categories, { ...categories[0], id: id(978), name: 'Descanso', slug: 'descanso', sort: 9 }],
   payment_methods: [],
   fulfillment_steps: [],
   regions: [{ code: 'VE-G', name: 'Carabobo', country_code: 'VE' }],

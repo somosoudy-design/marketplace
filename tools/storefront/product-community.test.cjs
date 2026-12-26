@@ -155,7 +155,7 @@ test('questions: guest return URL keeps variant and section without a rejected h
 
 function destinationFixture(product = { slug: 'prueba /?á#' }) {
   const calls = [];
-  const ports = { './inbox.css': {}, react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
+  const ports = { '@/lib/product-link': require('../../apps/storefront/src/lib/product-link.ts'), './inbox.css': {}, react: {}, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': {}, 'next/navigation': {}, 'lucide-react': {}, '@tanstack/react-query': {}, '@/lib/providers': {}, './buyer': {}, './states': {}, '@/lib/browser': { browser: () => ({ api: { catalog: { product: async id => { calls.push(id); return product; } } } }) } };
   return { calls, destination: load('notifications', ports, '\nexport { destination as testDestination };').testDestination };
 }
 
@@ -163,7 +163,7 @@ test('notifications: seller and buyer question notices open the public question 
   for (const audience of ['store', 'buyer']) {
     const f = destinationFixture();
     const destination = await f.destination({ data: { audience, question_id: questionId, product_id: productId, order_id: orderId } });
-    assert.equal(destination, '/p/prueba%20%2F%3F%C3%A1%23?section=preguntas'); assert.deepEqual(f.calls, [productId]);
+    assert.equal(destination, '/p/i/AAAAAAAAQACAAAAAAAAAAQ?section=preguntas'); assert.deepEqual(f.calls, [productId]);
   }
 });
 
@@ -175,7 +175,7 @@ test('notifications: ordinary seller notices never open another buyer order', as
 test('notifications: existing buyer order and ordinary product destinations remain intact', async () => {
   const f = destinationFixture({ slug: 'producto' });
   assert.equal(await f.destination({ data: { order_id: orderId, product_id: productId } }), '/pedidos/' + orderId);
-  assert.equal(await f.destination({ data: { product_id: productId } }), '/p/producto'); assert.deepEqual(f.calls, [productId]);
+  assert.equal(await f.destination({ data: { product_id: productId } }), '/p/i/AAAAAAAAQACAAAAAAAAAAQ'); assert.deepEqual(f.calls, [productId]);
 });
 
 test('notifications: unresolvable question product rejects instead of marking a false destination', async () => {

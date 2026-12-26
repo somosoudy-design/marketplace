@@ -131,6 +131,12 @@ test('product and breadcrumbs use the live selection and encode untrusted seller
   assert.equal(p.offers.price, 25);
   assert.equal(p.offers.priceCurrency, 'USD');
   assert.equal(p.offers.seller.name, 'MAYAMI');
+  assert.equal(p.offers.seller['@id'], 'https://mayami.app/#tienda');
+  assert.equal(p.offers.seller.url, 'https://mayami.app/tienda/mayami');
+  const external = graph({ ...product, store_id: 'third', store_slug: 'independiente', store: { id:'third', name:'Independiente' } })['@graph'][0];
+  assert.equal(external.offers.seller.url, 'https://mayami.app/tienda/independiente');
+  assert.equal(external.offers.seller['@id'], undefined);
+  assert.equal(external.offers.seller.name, 'Independiente');
   assert.equal(p.offers.availability, 'https://schema.org/InStock');
   assert.equal(p.offers.itemCondition, undefined);
   assert.equal(crumbs.itemListElement[1].item, 'https://mayami.app/buscar?category=hogar');

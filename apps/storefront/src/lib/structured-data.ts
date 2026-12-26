@@ -1,5 +1,5 @@
 import { publicImageUrl, type ProductDetail } from '@kora/api';
-import { resolveProductSelection, variantDisplayTitle } from '@kora/core';
+import { MAYAMI_STORE_ID, publicStorePath, resolveProductSelection, variantDisplayTitle } from '@kora/core';
 import { reviewedSelectionInput } from './catalog-selection';
 import { productSharePath } from './product-link';
 import { categoryPath, indexableProduct, siteOrigin } from './site-index';
@@ -16,6 +16,11 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
   if (!indexableProduct(p) || !data || data.product_id !== p.id) return null;
   const canonical = siteOrigin + productSharePath(p.slug, undefined, p.id);
   const input = reviewedSelectionInput(p, data);
+  const seller = {
+    '@type': 'Organization', name: storeDisplayName(p.store),
+    '@id': p.store_id === MAYAMI_STORE_ID ? siteOrigin + '/#tienda' : undefined,
+    url: p.store_slug ? siteOrigin + publicStorePath({ id: p.store_id, slug: p.store_slug }) : undefined,
+  };
   const common = {
     name: p.title,
     description: productIntro(p) || p.title,
@@ -58,7 +63,7 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
         availability: 'https://schema.org/' + availability,
         itemCondition: data.condition === 'new' ? 'https://schema.org/NewCondition'
           : data.condition === 'refurbished' ? 'https://schema.org/RefurbishedCondition' : undefined,
-        seller: { '@type': 'Organization', name: storeDisplayName(p.store) },
+        seller,
         url,
       },
     }];

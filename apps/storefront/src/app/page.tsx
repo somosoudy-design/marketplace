@@ -62,7 +62,10 @@ const identity = JSON.stringify({
     { '@type': 'WebSite', name: 'MAYAMI', url: 'https://mayami.app/', inLanguage: 'es-VE',
       publisher: { '@id': 'https://mayami.app/#tienda' } },
     { '@type': 'OnlineStore', '@id': 'https://mayami.app/#tienda', name: 'MAYAMI',
-      url: 'https://mayami.app/', logo: 'https://mayami.app/brand/pwa/icon-512.png' },
+      url: 'https://mayami.app/', logo: 'https://mayami.app/brand/pwa/icon-512.png',
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'soporte@mayami.app',
+        availableLanguage: 'es' },
+      hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', merchantReturnLink: 'https://mayami.app/devoluciones' } },
   ],
 });
 export default async function Home() {

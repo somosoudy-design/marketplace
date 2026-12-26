@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import LoadingCatalog from './catalog-loading';
 import { permanentRedirect } from 'next/navigation';
 import { isOfficialStoreAlias, MAYAMI_STORE_ID, publicStorePath } from '@kora/core';
 import { publicStore } from '@/lib/server';
@@ -13,11 +15,17 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 export default async function Search({ searchParams }: { searchParams: Promise<CatalogQuery> }) {
   const query = await searchParams;
-  if (typeof query.store === 'string' && isOfficialStoreAlias(query.store)) {
+  if (typeof query.store === 'string' && query.store.trim()) {
     let store;
     try { store = await publicStore(query.store); }
     catch { return <Failure href="/buscar" message="No pudimos cargar esta tienda." />; }
-    if (store?.id === MAYAMI_STORE_ID) permanentRedirect(catalogHref(publicStorePath(store), storeQueryParams(query)));
+    if (store?.status === 'active' && (store.slug === query.store ||
+      (store.id === MAYAMI_STORE_ID && isOfficialStoreAlias(query.store)))) {
+      permanentRedirect(catalogHref(publicStorePath(store), storeQueryParams(query)));
+    }
   }
-  return CatalogResults({ query });
+  // Resolve store redirects before the loading boundary can send a 200 response.
+  return <Suspense key={JSON.stringify(query)} fallback={<LoadingCatalog />}>
+    <CatalogResults query={query} />
+  </Suspense>;
 }

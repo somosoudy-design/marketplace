@@ -19,16 +19,16 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
 | [`/auth/callback`](../apps/storefront/src/app/auth/callback/page.tsx) | Mantener un destino válido al volver | Entrada sin credenciales ni códigos. OAuth real sin ejercitar |
-| [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio, consulta con guion, sugerencias con teclado y fallo, colores en cuatro anchos |
+| [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio, teclado, búsquedas con guion, categorías vacías y filtros de precio con coma o punto. Corrección con foco a 320 y 1280 px. |
 | [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Invitado con dos unidades, persistencia y acceso. También un carrito identificado |
 | [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás |
 | [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
 | [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador |
-| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Política existente enlazada desde la compra y la identidad pública en datos estructurados. No se infieren plazos ni tarifas. |
 | [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Acceso y lista de direcciones de una cuenta simulada |
 | [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Acceso y lectura local. Sin solicitar un cierre |
 | [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
-| [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta local con sesión |
+| [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Reenvío de la ruta por nombre a la ficha de prueba |
 | [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en producción. Tres opciones locales, foto, precio, variante sin imagen y carrito |
 | [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
@@ -39,7 +39,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Logo, ayuda y carga. Sin solicitar códigos |
 | [`/registro`](../apps/storefront/src/app/registro/page.tsx) | Entrar o crear cuenta con motivo visible | Logo y ayuda separados a 320, 390 y 768 px. Sin enviar formularios |
 | [`/terminos`](../apps/storefront/src/app/terminos/page.tsx) | Encontrar condiciones y soporte | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
-| [`/tienda/[slug]`](../apps/storefront/src/app/tienda/[slug]/page.tsx) | Ver vendedor y catálogo disponible | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
+| [`/tienda/[slug]`](../apps/storefront/src/app/tienda/[slug]/page.tsx) | Ver vendedor y catálogo disponible | Enlace histórico redirige con HTTP 308 y conserva búsqueda, categoría, orden y pestaña informativa con perfil activo de prueba. |
 
 ### Panel de administración y vendedor
 
@@ -157,3 +157,9 @@ El perfil valida el tipo y tamaño del archivo antes de la subida y libera las U
 ### Categorías
 
 Catálogo y símbolos compartidos entre el panel, Inicio y la app. Al editar se mantiene la dirección existente, se detectan duplicados y se evita guardar enlaces cambiados sin confirmación. Los estados de las categorías restringidas conservan la revisión obligatoria. Pruebas locales sin alterar el catálogo, con cuatro casos de categorías en los dos navegadores dentro de los 42 del panel, 26 de tienda y 18 de Expo web. Se verificó el acceso antes y después de cargar los datos de Inicio para evitar interrumpir una consulta al cambiar de página en la prueba.
+
+### Búsqueda, enlaces y visibilidad de la tienda
+
+Enlaces antiguos de tienda en el catálogo se resuelven antes de empezar a mostrar la carga. El perfil activo conserva la consulta y la pestaña de información. Los avisos de preguntas abren la sección de la ficha estable. Se probó el estado vacío con y sin categorías confirmadas y se distingue de una búsqueda restringida. Los rangos admiten coma y punto, conservan los valores que necesitan corrección y enfocan el campo afectado. Se comprobó también el diseño de 320 px.
+
+La política de devoluciones tiene un enlace desde la identidad de la tienda y cada oferta indica la URL del vendedor. Se mantiene el precio que corresponde a la opción disponible. Se evita completar conjeturas sobre portes, plazos, marcas o calificaciones. Se verificaron muestras públicas del mapa, el destino de enlaces antiguos con variante y las exclusiones de búsqueda. Las cifras de la cuenta privada de búsqueda quedan fuera de Git. El rastreo de Google tiene su propio calendario.
