@@ -10,6 +10,7 @@
     "./catalog-terms": "./src/catalog-terms.ts",
     "./store-link": "./src/store-link.ts",
     "./product-url": "./src/product-url.ts",
+    "./catalog-price-range": "./src/catalog-price-range.ts",
     "./store-profile": "./src/store-profile.ts",
     "./rates": "./src/rates/index.ts",
     "./payments": "./src/payments/index.ts",

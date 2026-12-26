@@ -1372,3 +1372,201 @@ for (const scenario of [
     await checkPage(page);
   });
 }
+
+function searchRequests(page: Page) {
+  const reads: Record<string, unknown>[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url() === api + '/rest/v1/rpc/search_products') reads.push(req.postDataJSON());
+  });
+  return reads;
+}
+for (const width of [320, 390, 768, 1280]) {
+  test('Filtro de precio en una tienda · ' + width, async ({ page }) => {
+    const reads = searchRequests(page);
+    await page.setViewportSize({ width, height: width === 320 ? 620 : 844 });
+    await page.goto(
+      '/tienda/tienda-de-prueba?category=audio&q=bluetooth&availability=on_order&sort=price_desc&min=19%2C90&max=25&store=otra&token=ignorar',
+    );
+    const cards = page.getByTestId('store-catalog').getByTestId('card-title');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Audífonos Bluetooth');
+    await expect(page).toHaveURL(/\/store\/tienda-de-prueba\?/);
+    expect(page.url()).not.toMatch(/ignorar|otra/);
+    expect(reads.length).toBeGreaterThan(0);
+    for (const read of reads)
+      expect(read).toMatchObject({
+        p_query: 'bluetooth',
+        p_category: 'audio',
+        p_store: 'tienda-de-prueba',
+        p_min_price: 19.9,
+        p_max_price: 25,
+        p_availability: ['on_order'],
+        p_sort: 'price_desc',
+      });
+    await expect(page.getByTestId('catalog-filter')).toHaveAccessibleName('Filtrar, 2 activos');
+    await checkPage(page);
+    const open = page.getByTestId('catalog-filter'),
+      min = page.getByTestId('catalog-min'),
+      max = page.getByTestId('catalog-max'),
+      apply = page.getByTestId('catalog-apply-filters');
+    await open.click();
+    await expect(min).toHaveValue('19,90');
+    await expect(max).toHaveValue('25');
+    await min.fill('28,51');
+    await expect(apply).toBeDisabled();
+    await expect(page.getByTestId('catalog-price-issue')).toContainText('máximo');
+    await expect(max).toHaveAttribute('aria-invalid', 'true');
+    await checkPage(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('catalog-filters')).toHaveCount(0);
+    await open.click();
+    await expect(min).toHaveValue('19,90');
+    await min.fill('7e8');
+    await expect(apply).toBeDisabled();
+    await min.fill('20,19');
+    await max.fill('20.20');
+    await expect(apply).toBeEnabled();
+    await apply.click();
+    await expect(page.getByText('No encontramos productos', { exact: true })).toBeVisible();
+    expect(reads.at(-1)).toMatchObject({ p_min_price: 20.19, p_max_price: 20.2 });
+    await page.getByTestId('catalog-reset-filters').click();
+    await expect(cards).toHaveCount(2);
+    expect(reads.at(-1)).toMatchObject({
+      p_query: 'bluetooth',
+      p_category: null,
+      p_store: 'tienda-de-prueba',
+      p_sort: 'relevance',
+      p_availability: null,
+      p_min_price: null,
+      p_max_price: null,
+    });
+    await expect(page.getByTestId('catalog-search')).toHaveValue('bluetooth');
+    await checkPage(page);
+  });
+}
+test('Enlace de tienda y colección · contexto vencido, inexistente o inválido', async ({ page }) => {
+  const reads = searchRequests(page);
+  for (const [path, title] of [
+    ['/tienda/inexistente', 'Esta tienda no está disponible'],
+    ['/tienda/tienda-de-prueba?min=20&max=5', 'Revisa los filtros del enlace'],
+    ['/catalog?min=desconocido', 'No pudimos aplicar los filtros'],
+    ['/tienda/tienda-de-prueba?collection=terminada', 'Esta colección no está disponible'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(title, { exact: true })).toBeVisible();
+    await expect(page.getByTestId('card-title')).toHaveCount(0);
+  }
+  expect(reads).toHaveLength(0);
+  await page.getByRole('button', { name: 'Ver la tienda sin filtros' }).click();
+  await expect(page.getByTestId('store-name')).toBeVisible();
+  await expect(page.getByTestId('card-title').first()).toBeVisible();
+  expect(reads.at(-1)).toMatchObject({ p_store: 'tienda-de-prueba', p_collection: null });
+  // Option prices are a separate request. A direct document navigation would abort it in WebKit.
+  await expect(page.getByRole('button', { name: 'Color Verde', exact: true }).first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+});
+test('Enlace de tienda y colección · selección de productos y precio', async ({ page }) => {
+  const reads = searchRequests(page);
+  await page.goto('/tienda/tienda-de-prueba?collection=sonido&min=15');
+  await expect(page.getByTestId('store-collection')).toContainText('Sonido en casa');
+  await expect(page.getByTestId('card-title').first()).toBeVisible();
+  expect(reads.at(-1)).toMatchObject({ p_store: 'tienda-de-prueba', p_collection: 'sonido', p_min_price: 15 });
+});
+
+test('Resultados móviles completos sin sugerir otra página y sin filas anteriores al escribir', async ({ page }) => {
+  await page.route(api + '/rest/v1/rpc/search_products', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const body = route.request().postDataJSON();
+    if (body.p_query) return route.continue();
+    const response = await route.fetch();
+    const rows = await response.json();
+    expect(body.p_limit).toBe(21);
+    expect(body.p_offset).toBe(0);
+    const more = [1, 2].map((n) => ({ ...rows[0], id: uuid(30 + n), slug: 'extra-' + n }));
+    await route.fulfill({ response, json: [...rows, ...more] });
+  });
+  await page.goto('/explore');
+  const count = page.getByTestId('catalog-count');
+  await expect(count).toHaveText('20 productos');
+  const input = page.getByTestId('catalog-search');
+  await input.fill('sin resultados 784');
+  await expect(page.getByTestId('card-title')).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(count).toHaveText('Sin resultados');
+  await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
+  await expect(count).toHaveText('20 productos');
+  await expect(input).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Color Verde', exact: true }).first()).toBeVisible();
+});
+test('Tienda móvil sin conexión y recuperación del enlace', async ({ page, context }) => {
+  await page.route(api + '/rest/v1/rpc/store_profile', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const response = await route.fetch();
+    const store = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...store,
+        policies: { warranty: 'Presenta la factura de compra', custom: { ok: true } },
+        reviews: [
+          {
+            id: uuid(52),
+            rating: 5,
+            author: 'Comprador',
+            body: 'Comentario de ejemplo',
+            created_at: '2026-12-25T12:00:00.000Z',
+            product_title: 'Artículo uno',
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/store/tienda-de-prueba');
+  await expect(page.getByTestId('store-name')).toBeVisible();
+  await expect(page.getByText('Comentario de ejemplo')).toHaveCount(0);
+  await page.getByTestId('store-reviews').click();
+  await expect(page.getByText('Comentario de ejemplo')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver productos' }).click();
+  await page.getByTestId('store-policies').click();
+  await expect(page.getByText('Presenta la factura de compra', { exact: true })).toBeVisible();
+  await checkPage(page);
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await page.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await expect(page.getByTestId('store-name')).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByTestId('card-title').first()).toBeVisible();
+});
+
+for (const width of [320, 768])
+  test('Elegir una categoría fuera de vista y ajustar el precio · ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 680 });
+    const requests = searchRequests(page);
+    await page.goto('/explore');
+    await page.getByTestId('all-categories').click();
+    await page.getByRole('radio', { name: 'Odontología', exact: true }).click();
+    await expect(page.getByTestId('catalog-count')).toContainText('Odontología');
+    await expect(page.getByTestId('catalog-count')).toContainText('2 productos');
+    await expect(page.getByTestId('card-title')).toContainText(['Espejos dentales', 'Guantes de nitrilo']);
+    await expect(page.getByTestId('chip-category-odontologia')).toHaveAttribute('aria-pressed', 'true');
+    await checkPage(page);
+    await page.getByTestId('catalog-filter').click();
+    await page.getByRole('radio', { name: '15 a 50 USD', exact: true }).click();
+    await expect(page.getByTestId('catalog-min')).toHaveValue('15');
+    await expect(page.getByTestId('catalog-max')).toHaveValue('50');
+    await page.getByTestId('catalog-apply-filters').click();
+    await expect.poll(() => requests.at(-1)?.p_max_price).toBe(50);
+    expect(requests.at(-1)).toMatchObject({ p_min_price: 15, p_category: 'odontologia' });
+    await expect(page.getByTestId('card-title')).toHaveCount(1);
+    await expect(page.getByTestId('card-title')).toContainText('Espejos dentales');
+    await page.getByTestId('catalog-filter').click();
+    await page.getByRole('button', { name: 'Restablecer precio y disponibilidad' }).click();
+    await expect(page.getByRole('radio', { name: 'Cualquier precio' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('catalog-apply-filters').click();
+    await expect(page.getByTestId('catalog-filter')).toHaveAccessibleName('Filtrar');
+    await expect(page.getByTestId('catalog-count')).toContainText('Odontología');
+    await page.getByTestId('all-categories').click();
+    await page.getByRole('radio', { name: 'Todo', exact: true }).click();
+    await expect(page.getByTestId('catalog-count')).toHaveText('18 productos');
+    await expect(page.getByRole('button', { name: 'Color Verde', exact: true }).first()).toBeVisible();
+  });

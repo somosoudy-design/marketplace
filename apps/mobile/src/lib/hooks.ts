@@ -69,11 +69,11 @@ const DIVISAS_SHORT: Record<string, string> = { zelle: 'Zelle', usdt_trc20: 'USD
 const PAGE = 20;
 export function useSearch(params: Omit<SearchParams, 'limit' | 'offset'>) {
   return useInfiniteQuery({
-    queryKey: qk.search(params),
+    queryKey: [...qk.search(params), 'with-next'],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => api.catalog.search({ ...params, limit: PAGE, offset: pageParam }),
-    getNextPageParam: (last, all) => (last.length < PAGE ? undefined : all.length * PAGE),
-    placeholderData: (prev) => prev,
+    queryFn: ({ pageParam }) => api.catalog.search({ ...params, limit: PAGE + 1, offset: pageParam }),
+    getNextPageParam: (last, all) => (last.length > PAGE ? all.length * PAGE : undefined),
+    select: data => ({...data, pages: data.pages.map(page => page.slice(0, PAGE))}),
   });
 }
 

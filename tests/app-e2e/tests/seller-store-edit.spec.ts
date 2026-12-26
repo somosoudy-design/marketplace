@@ -32,7 +32,7 @@ for (const colorScheme of ['light', 'dark'] as const) test.describe(`Store editi
     const image = await page.request.get(`http://127.0.0.1:54321/storage/v1/object/public/stores/${row.cover_path}`); expect(image.ok()).toBe(true); expect(await image.body()).toEqual(png);
     await page.reload(); await expect(page.getByTestId('store-name')).toHaveValue('Atelier de prueba'); await expect(page.getByTestId('store-returns')).toHaveValue('Cambios dentro de siete días');
     await page.screenshot({ path: `${shots}/${colorScheme}-store-saved.png`, fullPage: true });
-    await page.goto(`/store/${row.slug}`); await expect(page.getByText('Atelier de prueba', { exact: true }).first()).toBeVisible(); await expect(page.getByText('Descripción actualizada desde el móvil', { exact: true })).toBeVisible();
+    await page.goto(`/store/${row.slug}`); await expect(page.getByText('Atelier de prueba', { exact: true }).first()).toBeVisible(); await page.getByTestId('store-policies').click(); await expect(page.getByText('Descripción actualizada desde el móvil', { exact: true })).toBeVisible(); await page.getByRole('button', { name:'Entendido', exact:true }).click();
     await page.screenshot({ path: `${shots}/${colorScheme}-public-store.png`, fullPage: true });
   });
   test('failed save preserves draft; validation, dirty back confirmation, offline recovery and duplicate lock', async ({ page, context }) => {

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Conservar los filtros de la tienda y adaptar el catálogo móvil
+
+Se comparte la validación de importes, se comprueba la tienda antes de obtener el catálogo y se compactan cabecera, pestañas y precio. Pasaron 28 recorridos, 216 verificaciones de integración, 216 del núcleo y 300 de tienda web. Se mantienen los límites de distribución. Siguen favoritos y carrito.
+
 ## 26 diciembre 2026 · Buscar en todo el catálogo del vendedor y proteger los cambios de perfil
 
 Se comparte la comparación del perfil con el panel. Vista previa, deshacer imágenes y confirmación del guardado en la app. Comprobación local con 24 recorridos móviles, 78 del panel, 208 de integración y 267 controles del panel. Sin cambios de permisos, datos reales ni publicación nativa. Siguiente bloque, continuidad en enlaces de tienda, filtros, favoritos y carrito.

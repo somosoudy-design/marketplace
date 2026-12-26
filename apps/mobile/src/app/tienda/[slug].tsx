@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-
-/** Universal link https://<domain>/tienda/<slug> → store screen. */
+import { storeParams } from '@/lib/catalog-params';
 export default function StoreLink() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
-  return <Redirect href={{ pathname: '/store/[slug]', params: { slug } }} />;
+  const params = storeParams(useLocalSearchParams());
+  if (!params.slug) return <Redirect href="/explore" />;
+  return <Redirect href={{ pathname: '/store/[slug]', params: { ...params, slug: params.slug } }} />;
 }

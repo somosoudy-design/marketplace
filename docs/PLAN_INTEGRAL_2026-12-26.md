@@ -91,13 +91,13 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/_layout.web`](../apps/mobile/src/app/%28tabs%29/_layout.web.tsx) | Comprobar contenedor web de Expo | El recorrido de las cuatro pestañas usa este contenedor en dos motores |
 | [`/account`](../apps/mobile/src/app/%28tabs%29/account.tsx) | Acceder a perfil y compras | Ayuda sin contacto configurado, accesos según perfil. Confirmar o cancelar el cambio de foto, detectar una foto más reciente, recuperar una respuesta perdida y mostrar iniciales si falta la imagen. |
 | [`/cart`](../apps/mobile/src/app/%28tabs%29/cart.tsx) | Actualizar cantidad y comprobar totales | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | USB‑C, precios y tres colores en una fila. 44 px por control y foto ausente |
+| [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | USB‑C, precios y tres colores en una fila. 44 px por control y foto ausente. Pestañas completas y selector de todas las categorías, chip activo siempre visible, sin resultados previos durante una búsqueda. Comprueba el registro siguiente antes de mostrar que hay más productos. |
 | [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Vista a 320, 390 y 1280. Productos destacados y colecciones con disponibilidad. Se conserva la exhibición privada. Se evita la carga de la portada oculta y se mantiene el punto de lectura al volver. Portada y preferencias separadas por cuenta, también en la copia sin conexión. |
 | [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Prueba de retorno en arranque y con la app abierta. Sin OAuth real. |
 | [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Teléfonos, sugerencias y entrada manual de ciudad. Nuevo destino, edición, enlace inválido y guardado incierto en la app local. |
 | [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Lista, límite de datos privados por sesión, selección principal y retorno a la compra en simulación local. |
 | [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Un enlace antiguo no crea sesiones. Conserva un destino interno y pide iniciar sesión. |
-| [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Se consulta la colección por su clave, sin confiar en el título del enlace. Salida de listas vacías y recuperación de página. |
+| [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Se consulta la colección por su clave, sin confiar en el título del enlace. Salida de listas vacías y recuperación de página. Filtros de importes libres y predefinidos en USD, rechazo de montos ambiguos, orden editorial vigente y enlaces a colecciones. |
 | [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Nueva dirección seleccionada al volver, edición y nueva elección de envío con datos simulados. |
 | [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Entrega propia, motivo explícito, destinatario, plazo, intervención y conservación del texto. Sesiones con entrega en espera, entregada, caso previo y conversación activa. |
 | [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
@@ -120,8 +120,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Ajustes por sesión, recarga y desconexión, confirmación antes de borrar el historial y estado de la solicitud de eliminación. Los invitados ven los ajustes del dispositivo. |
 | [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Marca centrada y foto de la tienda. Google primero si el proveedor nativo está disponible. Alternativa por correo y foco correcto en horizontal. |
 | [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Registro por correo, vuelta a compra, campos inválidos y paso privado de verificación. |
-| [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Portada compacta e iniciales cuando faltan imágenes |
-| [`/tienda/[slug]`](../apps/mobile/src/app/tienda/[slug].tsx) | Comprobar el enlace de tienda en español | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Portada compacta e iniciales cuando faltan imágenes. Cabecera compacta con información, envíos y opiniones bajo demanda. Estado no disponible, tienda sin conexión e imagen fallida. Productos solo después de resolver la tienda activa. |
+| [`/tienda/[slug]`](../apps/mobile/src/app/tienda/[slug].tsx) | Comprobar el enlace de tienda en español | Redirige al perfil correcto con búsqueda, categoría, colección, precio, orden y disponibilidad. Aísla la tienda de parámetros ajenos y evita consultas al catálogo con filtros inválidos. |
 | [`/verify-email`](../apps/mobile/src/app/verify-email.tsx) | Aclarar código, tiempo y reenvío | La dirección no viaja en la URL. Un enlace externo o usado no inicia envíos. El formulario de código valida antes de continuar. |
 
 ## Repetir el recorrido aislado del panel
@@ -352,3 +352,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - El vendedor puede encontrar y editar artículos que están más allá de la primera página, con filtros de título y estado. Se probó con 60 productos y una coincidencia en el último.
 - La misma comparación de campos se usa en el panel y en la app. Se leen los permisos de la cuenta antes de guardar. Se filtra por tienda y versión y se conserva el borrador si no se puede confirmar el resultado. Los archivos ya subidos se reutilizan al reintentar dentro del editor. La política actual de almacenamiento limita la limpieza de imágenes sin vínculo.
 - 24 recorridos en Chromium y WebKit sobre la compilación local de Expo para web y 208 comprobaciones de integración. Se verificaron conflictos, opciones de descarte, pérdida de respuesta y lectura de la imagen seleccionada con datos de prueba. No se editó una tienda real.
+
+
+### Enlaces del catálogo en la app
+
+- En «Audio» se redujeron las repeticiones y se agruparon las opciones de precio. Las categorías que no caben se abren en una lista. En la captura de 320 px con un resultado, el primer producto de la tienda de prueba subió aproximadamente 186 px.
+- Pruebas de perfil sin acceso, colección vencida, límites con coma y punto, 20 productos exactos, varias categorías, diálogos y desconexión. Los enlaces de tienda solo trasladan filtros conocidos. Se mantiene la lista continua de la app, sin convertir la página de la web en un desplazamiento artificial.
+- 28 recorridos de navegador de la app, 216 verificaciones de integración, 216 del núcleo y 300 de tienda web. El validador de precios se comparte sin cambiar la regla comercial de la web. La entrega a sistemas móviles sigue separada de la tienda web.
