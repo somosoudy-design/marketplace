@@ -17,6 +17,8 @@ const store = {
   rating_count: 0,
   policies: {},
   created_at: now,
+  updated_at: now,
+  accent: 'jade',
   store_members: [],
   products: [{ count: 1 }],
 };
@@ -152,7 +154,7 @@ export function fixture() {
       } catch {
         return reply({}, 400);
       }
-      const name = /^(admin|vendedor|seller|both|buyer)@example\.com$/.exec(data.email)?.[1];
+      const name = /^(admin|vendedor|seller|both|buyer|multi)@example\.com$/.exec(data.email)?.[1];
       const role = name === 'vendedor' ? 'seller' : name;
       if (!role || !['LocalFixture-26', 'Demo-1234'].includes(data.password))
         return reply({ message: 'Invalid login credentials' }, 400);
@@ -165,7 +167,7 @@ export function fixture() {
       });
     }
     if (path === '/auth/v1/logout') return reply({});
-    const role = /^Bearer local-test-(admin|seller|both|buyer)$/.exec(req.headers.authorization ?? '')?.[1];
+    const role = /^Bearer local-test-(admin|seller|both|buyer|multi)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!role) return reply({}, 401);
     if (path.startsWith('/rest/v1/rpc/')) {
       const method = path.slice('/rest/v1/rpc/'.length);
@@ -173,10 +175,17 @@ export function fixture() {
     }
     if (!path.startsWith('/rest/v1/') || !['GET', 'HEAD'].includes(req.method)) return reply({}, 405);
     const table = path.slice('/rest/v1/'.length);
+    const accessible =
+      role === 'multi'
+        ? [
+            store,
+            { ...store, id: '10000000-0000-4000-8000-000000000002', name: 'Tienda del centro', slug: 'centro-local' },
+          ]
+        : [store];
     const rows = {
       user_roles: ['admin', 'both'].includes(role) ? [{ role: 'admin', user_id: id }] : [],
-      store_members: ['seller', 'both'].includes(role)
-        ? [{ user_id: id, store_id: id, stores: store, role: 'owner' }]
+      store_members: ['seller', 'both', 'multi'].includes(role)
+        ? accessible.map((s) => ({ user_id: id, store_id: s.id, stores: s, role: 'owner' }))
         : [],
       app_settings: [
         { key: 'commission.default_pct', value: 0, updated_at: now },
@@ -222,7 +231,7 @@ export function fixture() {
           is_demo: true,
         },
       ],
-      stores: [store],
+      stores: accessible,
       categories: [category],
       products: [product],
       product_variants: [

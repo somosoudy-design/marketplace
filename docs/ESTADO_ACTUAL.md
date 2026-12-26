@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Perfil de tienda: comparar cambios simultáneos y simplificar fotos y navegación
+
+Comprobado en los dos motores el cambio de identidad y de tienda, el uso por teclado, la protección del borrador y un conflicto entre editores de perfil con respuestas locales. Build estático, tipos y lint en verde. La tienda y el panel siguen con las versiones anteriores ya publicadas, sin cambios de datos. Próxima acción, eliminar campos técnicos al organizar las categorías y verificar la integración privada del editor de fichas.
+
 ## 26 diciembre 2026 · Panel: mantener a mano el guardado y orientar la edición de fichas
 
 La tienda 7c8e5d5 quedó activa con su integración separada de ofertas. Este cambio del panel conserva borradores al intentar salir, revisa el primer error y separa la edición de las fotos. En Windows pasaron 34 pruebas en navegadores, 91 del panel y 38 de sus herramientas, además de compilación, tipos y lint. Próxima acción, revisar perfil y conflictos de edición antes de comprobar la integración de ofertas por variante en la copia aislada de publicación del panel.

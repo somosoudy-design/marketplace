@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import { db, run } from './kora';
 
 export interface StoreRow {
-  id: string; slug: string; name: string; tagline: string | null; description: string | null; logo_path: string | null; cover_path: string | null;
+  id: string; updated_at: string; slug: string; name: string; tagline: string | null; description: string | null; logo_path: string | null; cover_path: string | null;
   accent: string | null; kind: 'platform' | 'seller'; status: 'pending' | 'active' | 'suspended'; shipping_info: string | null;
   policies: Record<string, string> | null; contact_email: string | null; rating_avg: number | null; rating_count: number | null; is_demo: boolean;
 }

@@ -1,0 +1,113 @@
+.profile-editor :is(input, textarea, button, section),
+.profile-conflict {
+  scroll-margin: 160px 0 24px;
+}
+.profile-conflict {
+  margin-bottom: 20px;
+  border-radius: 21px;
+}
+.profile-conflict:focus {
+  outline: 2px solid var(--brand);
+}
+.profile-editor [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.profile-editor :is(.profile-fields, .profile-visual, .profile-state) {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+}
+.profile-sections {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-areas: 'fields' 'visual' 'state';
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile-fields {
+  grid-area: fields;
+}
+.profile-visual {
+  grid-area: visual;
+}
+.profile-state {
+  grid-area: state;
+}
+.profile-cover {
+  overflow: hidden;
+}
+.profile-logo {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+.profile-logo span {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-size: 18px;
+  background: rgb(0 0 0 / 0.35);
+  width: 100%;
+  height: 100%;
+}
+.profile-accent {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 12px;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+.profile-accent.selected {
+  border-color: var(--text);
+  background: var(--surface-sunken);
+}
+.profile-accent:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) {
+  .profile-sections {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: min-content 1fr;
+    grid-template-areas: 'fields visual' 'fields state';
+  }
+  .profile-editor :is(input, textarea, button, section),
+  .profile-conflict {
+    scroll-margin-top: 112px;
+  }
+  .profile-cover {
+  }
+}
+.profile-cover {
+  position: relative;
+  isolation: isolate;
+}
+.profile-identity {
+  position: relative;
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  color: white;
+  background: linear-gradient(103deg, rgba(16, 8, 33, 0.89), rgba(16, 8, 33, 0.65));
+}
+.profile-editor section:has(h2:focus) {
+  border-color: var(--brand);
+}
+.profile-editor h2:focus {
+  outline: none;
+}

@@ -66,7 +66,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/tarifas`](../apps/admin/src/app/%28panel%29/admin/tarifas/page.tsx) | Leer reglas de envío y unidades sin ambigüedad | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/tasas`](../apps/admin/src/app/%28panel%29/admin/tasas/page.tsx) | Distinguir tasa disponible, fuente y error | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Filtro desde resumen, cancelación sin escritura, cambio rechazado y sin reenvío |
-| [`/admin/tiendas/perfil`](../apps/admin/src/app/%28panel%29/admin/tiendas/perfil/page.tsx) | Revisar identidad de la tienda y volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/tiendas/perfil`](../apps/admin/src/app/%28panel%29/admin/tiendas/perfil/page.tsx) | Revisar identidad de la tienda y volver | Mismo perfil que el vendedor, lectura de la tienda seleccionada con usuario ficticio. |
 | [`/admin/usuarios`](../apps/admin/src/app/%28panel%29/admin/usuarios/page.tsx) | Buscar y distinguir acceso sin exponer datos extra | Entrada desde resumen a solicitudes con el cierre deshabilitado |
 | [`/vendedor/balance`](../apps/admin/src/app/%28panel%29/vendedor/balance/page.tsx) | Separar disponible, por liquidar y movimientos | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/envios`](../apps/admin/src/app/%28panel%29/vendedor/envios/page.tsx) | Encontrar pedidos que requieren despacho | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -77,7 +77,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Alta en blanco. Primer error enfocado sin enviar ni crear artículo |
 | [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo en cuatro anchos, búsqueda de sección y pestaña de inventario |
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Perfil con dos tiendas locales, salida, foto temporal, comparación de cambios simultáneos y guardado simulado. |
 | [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px |
 | [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local |
@@ -149,3 +149,7 @@ Los catálogos sintéticos simulan datos publicados para probar la presentación
 
 * 26 dic. La revisión de tienda 7c8e5d5 ya recibe el tráfico de mayami.app. Se comprobó la entrada de visitante a pedidos, el retorno, la visibilidad de Google y el aislamiento de las páginas privadas. La compilación de prueba de la aplicación también exportó paquetes para iOS y Android. Esos paquetes no se publican.
 * El editor del panel permite saltar directamente a datos, variantes, costos, galería y asignación por variante. Inventario, variantes sin activar, nombre, séptimo punto y borrador al salir se prueban en local, además de la separación entre guardado general y condición. Se conserva la confirmación específica para asignar fotos. Se protege a quien sale por enlaces del panel, cambia de tienda o cierra sesión. La recarga utiliza el aviso del navegador cuando está disponible y no guarda campos sensibles en el dispositivo.
+
+### Perfil de vendedor y administración
+
+El perfil valida el tipo y tamaño del archivo antes de la subida y libera las URL de vista previa. Guarda únicamente campos con cambios, exige la versión de tienda revisada y permite comparar conflictos de dos editores sin reintentar automáticamente. Pruebas del panel en Windows con 38 casos en navegador y 95 unitarios, además de los 38 de herramientas. Se simuló el conflicto y la confirmación con respuestas locales. La selección de imagen y el cambio entre tiendas no escribieron en almacenamiento remoto.

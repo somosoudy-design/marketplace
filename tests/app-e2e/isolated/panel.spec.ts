@@ -418,3 +418,108 @@ test('editor distingue los cambios de condición de los generales y del producto
   await expect(page.getByLabel('Ir a sección del producto').locator('option')).toHaveCount(4);
   await fits(page);
 });
+
+test('perfil móvil valida, compara y conserva campos sin sobrescribir otra edición', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  let remote: Record<string, unknown> | undefined;
+  let attempts = 0;
+  const patches: Record<string, unknown>[] = [];
+  const versions: string[] = [];
+  const version2 = '2026-12-21T12:35:01.000Z';
+  await page.route('http://127.0.0.1:54831/rest/v1/stores?**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.continue();
+    if (req.method() === 'PATCH') {
+      attempts++;
+      patches.push(req.postDataJSON());
+      versions.push(new URL(req.url()).searchParams.get('updated_at') || '');
+      if (attempts === 1) {
+        remote = { ...remote, name: 'Tienda del vecino', tagline: 'Esta frase es más reciente', updated_at: version2 };
+        return route.fulfill({ status: 200, json: [] });
+      }
+      remote = { ...remote, ...req.postDataJSON(), updated_at: '2026-12-21T12:36:01.000Z' };
+      return route.fulfill({ status: 200, json: remote });
+    }
+    if (!remote) {
+      const res = await route.fetch();
+      remote = (await res.json())[0];
+      return route.fulfill({ response: res });
+    }
+    return route.fulfill({ json: [remote] });
+  });
+  await start(page, '/vendedor/tienda', 'seller');
+  const save = page.getByRole('button', { name: 'Guardar perfil', exact: true });
+  const name = page.getByRole('textbox', { name: 'Nombre', exact: true });
+  await expect(save).toBeDisabled();
+  await page.getByLabel('Ir a sección del perfil').selectOption({ label: 'Fotos y color' });
+  await expect(page.getByRole('heading', { name: 'Vista previa' })).toBeInViewport();
+  await name.fill('a');
+  await save.click();
+  await expect(name).toBeFocused();
+  expect(attempts).toBe(0);
+  await name.fill('Nueva tienda');
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'El perfil cambió mientras editabas' })).toBeVisible();
+  expect(patches).toEqual([{ name: 'Nueva tienda' }]);
+  const resume = page.getByRole('button', { name: 'Continuar editando' });
+  await expect(resume).toBeDisabled();
+  await page.getByRole('radio', { name: /Conservar mi cambio/ }).check();
+  await resume.click();
+  await expect(name).toHaveValue('Nueva tienda');
+  await expect(page.getByRole('textbox', { name: 'Frase corta' })).toHaveValue('Esta frase es más reciente');
+  expect(attempts).toBe(1);
+  await fits(page);
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(page.getByText('Perfil actualizado.')).toBeVisible();
+  expect(patches).toEqual([{ name: 'Nueva tienda' }, { name: 'Nueva tienda' }]);
+  expect(versions[0]).toMatch(/^eq\./);
+  expect(versions[1]).toBe('eq.' + version2);
+  await fits(page);
+});
+
+test('perfil protege tienda, identidad, color por teclado y fotos sin subir', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  let writes = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/storage/v1/') || r.method() === 'PATCH') writes++;
+  });
+  await start(page, '/vendedor/tienda', 'multi');
+  const input = page.getByLabel('Cambiar logo', { exact: true });
+  await input.setInputFiles({
+    name: 'prueba.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0yYAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  const preview = page.getByRole('img', { name: 'Logo de la tienda' });
+  const src = await preview.getAttribute('src');
+  expect(src).toMatch(/^blob:/);
+  const name = page.getByRole('textbox', { name: 'Nombre', exact: true });
+  await name.fill('Casa nueva');
+  await expect(preview).toHaveAttribute('src', src!);
+  await page.getByRole('button', { name: 'Deshacer cambio de logo' }).click();
+  await expect(preview).toHaveCount(0);
+  const first = page.getByRole('radio', { name: 'Jade' });
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Ámbar' })).toBeChecked();
+  const picker = page.getByRole('combobox', { name: 'Tienda', exact: true });
+  await picker.selectOption({ label: 'Tienda del centro' });
+  const dialog = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+  await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(picker).toHaveValue(id);
+  await expect(name).toHaveValue('Casa nueva');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveValue('Casa nueva');
+  await picker.selectOption({ label: 'Tienda del centro' });
+  await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
+  await expect(name).toHaveValue('Tienda del centro');
+  await expect(page.getByRole('button', { name: 'Guardar perfil' })).toBeDisabled();
+  expect(writes).toBe(0);
+  await fits(page);
+});
