@@ -1,0 +1,70 @@
+.offer-choice.wrap {
+  max-width: 720px;
+  margin: clamp(24px, 5vw, 60px) auto;
+}
+.offer-choice h1 {
+  font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.offer-choice p {
+  color: var(--text-secondary);
+  line-height: 1.5;
+  font-size: 15px;
+  margin: 6px 0 0;
+}
+.offer-choice-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.offer-choice-list a {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(64px, 18vw, 96px) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  min-width: 0;
+}
+.offer-choice-list a:hover,
+.offer-choice-list a:focus-visible {
+  border-color: var(--brand);
+}
+.offer-choice-list a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.offer-choice-list strong {
+  display: block;
+  font-size: 16px;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.offer-choice-list a > svg {
+  color: var(--brand);
+}
+.offer-choice-list .product-photo {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.offer-choice-list img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.offer-choice > .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  font-size: 14px;
+}

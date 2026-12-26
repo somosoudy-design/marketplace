@@ -2,6 +2,7 @@
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
 import { addressSchema, type AddressInput, toAppError, sellerNumericChangesSchema, type AppError } from '@kora/core';
+import { publicOffersBySlug, offerWithVariant, type LegacyOffer } from './product-destinations';
 import { editorialOrder, orderedCollection, readCollection } from './collections';
 import { createClaimUgcApi } from './claim-ugc';
 import { createUgcApi } from './ugc';
@@ -135,12 +136,11 @@ export function createApi(client: KoraClient) {
       ),
     product: (id: string) => run<ProductDetail | null>(rpc('product_detail', { p_id: id })),
     productIdBySlug: async (slug: string) => {
-      const rows = await run<{ id: string }[]>(from('products').select('id').eq('slug', slug).limit(1));
-      return rows[0]?.id ?? null;
+      const rows = await publicOffersBySlug(client, slug);
+      return rows.length === 1 ? rows[0]!.id : null;
     },
-    // Slugs are unique per store. Two public matches are enough to detect ambiguity.
-    productMatchesBySlug: (slug: string) =>
-      run<{ id: string }[]>(from('products').select('id').eq('slug', slug).limit(2)),
+    productMatchesBySlug: (slug: string, page?: number) => publicOffersBySlug(client, slug, page),
+    productForVariant: (matches: LegacyOffer[], option: string | undefined) => offerWithVariant(client, matches, option),
     categories: () => run<Category[]>(from('categories').select('*').eq('active', true).order('sort')),
     // An incomplete read must never remove a valid department from navigation.
     categoryCoverage: async (store?: string): Promise<string[] | null> => {

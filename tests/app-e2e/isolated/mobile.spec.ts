@@ -769,3 +769,111 @@ for (const slug of ['proxima', 'oculta', 'finalizada', 'inexistente']) {
     await expect(page.getByTestId('explore-list')).toBeVisible();
   });
 }
+
+for (const width of [320, 390, 768, 1280]) {
+  test('app · enlace de ficha compacto al compartir una variante a ' + width, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 390 || width === 1280 ? 'dark' : 'light' });
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (value: string) => {
+            (window as Window & { testCopy?: string }).testCopy = value;
+          },
+        },
+      });
+    });
+    await page.goto('/p/audifonos-anc-over-ear?variant=' + uuid(111));
+    await expect(page.getByTestId('variant-Blanco')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('product-share').click();
+    const url = 'https://mayami.app/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=oKAAAAAAQACAAAAAAAABEQ';
+    await expect(page.getByTestId('product-share-link')).toHaveText(url);
+    await page.getByTestId('product-share-copy').click();
+    await expect(page.getByTestId('product-share-copy')).toHaveText('Enlace copiado');
+    const copy = await page.evaluate(() => (window as Window & { testCopy?: string }).testCopy);
+    expect(copy).toBe(url);
+    await checkPage(page);
+    const target = new URL(copy!);
+    await page.goto(target.pathname + target.search);
+    await expect(page.getByTestId('variant-Blanco')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('variant-Azul').click();
+    await page.getByTestId('product-share').click();
+    await expect(page.getByTestId('product-share-link')).toHaveText(
+      'https://mayami.app/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=oKAAAAAAQACAAAAAAAABEg',
+    );
+    await page.goto('/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=oKAAAAAAQACAAAAAAAABEg');
+    await expect(page.getByTestId('variant-Azul')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('product-add')).toHaveCount(0);
+    await checkPage(page);
+  });
+}
+for (const width of [320, 1280]) {
+  test('app · enlace de ficha con vendedor ambiguo, variante ajena y coincidencia a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto('/p/sonido-inalambrico');
+    await expect(page.getByRole('heading', { name: 'Elige la tienda' })).toBeVisible();
+    await expect(page.getByTestId('product-title')).toHaveCount(0);
+    await checkPage(page);
+    await page.getByRole('link', { name: /La Casa del Sonido, Audífonos/ }).click();
+    await expect(page.getByTestId('product-title')).toContainText('Audífonos Bluetooth');
+    await expect(page).toHaveURL(base + '/product/' + uuid(942));
+    await page.goto('/p/sonido-inalambrico?v=oKAAAAAAQACAAAAAAAACkQ');
+    await expect(page.getByTestId('variant-Blanco')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(base + '/product/' + uuid(941) + '?variant=' + uuid(291));
+    await page.goto('/p/sonido-inalambrico?v=oKAAAAAAQACAAAAAAAABEQ');
+    await expect(page.getByText(/No encontramos la opción indicada/)).toBeVisible();
+    await expect(page.getByTestId('product-title')).toHaveCount(0);
+  });
+}
+test('app · enlace de ficha con código incorrecto y opciones en conflicto', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/p/i/oKAAAAAAQACAAAAAAAAAAB');
+  await expect(page.getByText('Este producto no está disponible')).toBeVisible();
+  await expect(page.getByTestId('product-title')).toHaveCount(0);
+  await page.goto('/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=invalido');
+  await expect(page.getByText('No pudimos identificar la opción')).toBeVisible();
+  await checkPage(page);
+  await page.getByText('Ver todas las opciones').click();
+  await expect(page.getByTestId('product-title')).toBeVisible();
+  await page.goto('/p/audifonos-anc-over-ear?v=oKAAAAAAQACAAAAAAAABEQ&variant=' + uuid(110));
+  await expect(page.getByText('No pudimos identificar la opción')).toBeVisible();
+  await expect(page.getByTestId('product-title')).toHaveCount(0);
+});
+
+test('enlace de ficha · una visita directa no solicita la portada oculta', async ({ page }) => {
+  const paths: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().startsWith(api) && r.method() === 'POST') paths.push(new URL(r.url()).pathname);
+  });
+  await page.goto('/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=oKAAAAAAQACAAAAAAAABEQ');
+  await expect(page.getByTestId('variant-Blanco')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForLoadState('networkidle');
+  expect(paths.filter((p) => p.endsWith('/home_feed'))).toHaveLength(0);
+  await expect(page.getByTestId('home-masthead')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await expect(page.getByTestId('home-masthead')).toBeVisible();
+  await expect(page.getByTestId('home-category-bridge')).toBeVisible();
+  expect(paths.filter((p) => p.endsWith('/home_feed'))).toHaveLength(1);
+});
+
+test('app · regresar desde una ficha conserva el lugar de Inicio y sus colecciones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const shelf = page.getByTestId('collection-sonido');
+  const result = shelf.getByRole('link', { name: /Parlante portátil/ });
+  await expect(result).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await result.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await expect(result).toBeInViewport();
+  const before = await result.boundingBox();
+  expect(before).toBeTruthy();
+  await result.click();
+  await expect(page.getByTestId('product-title')).toContainText('Parlante portátil');
+  await page.getByTestId('product-back').click();
+  await expect(result).toBeInViewport();
+  await expect.poll(async () => Math.abs(((await result.boundingBox())?.y ?? -1000) - before!.y)).toBeLessThan(15);
+  await shelf.getByRole('link', { name: 'Ver todo: Sonido en casa' }).click();
+  await expect(page.getByTestId('collection-context')).toContainText('Sonido en casa');
+  await expect(page.getByTestId('catalog-list').getByTestId('card-title')).toHaveCount(3);
+});

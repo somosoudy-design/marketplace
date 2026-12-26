@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Abrir la variante compartida y elegir tienda ante nombres repetidos
+
+Lectura de enlaces compactos en Expo y resolución de vendedores en web y app, sin cargar la portada oculta al entrar por ficha. 146 recorridos web y 116 de Expo web, 300 pruebas de tienda, 216 de core y 187 de API. Sin publicación nativa. Panel publicado en 4d699c08 con 372 recorridos de panel y 8 pruebas de ofertas en la copia aislada. Tienda en 53421cbd, próxima validación de colecciones y enlaces en la copia con ofertas. Sigue acceso, privacidad y preferencias en la app.
+
 ## 26 diciembre 2026 · Respetar programación, productos y orden de las colecciones en web y app
 
 La consulta anónima encontró colecciones pero no asociaciones de productos. Se verificaron los casos con catálogo ficticio y sin cambiar contenidos publicados. 136 recorridos de tienda, 98 de Expo web, 184 pruebas de API, 300 de tienda, tipos, compilación y estilo. El panel se verifica en la copia privada desde 2dcf60c. Siguiente bloque de tienda y app, enlaces canónicos y nombres ambiguos.

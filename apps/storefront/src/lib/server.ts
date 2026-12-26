@@ -22,8 +22,8 @@ export const publicApi = cache(() => {
 /** React resets this memoization for each server request. No session or persistent catalog cache. */
 export const publicProductMatches = cache((slug: string) => publicApi().catalog.productMatchesBySlug(slug));
 export const publicProduct = cache(async (slug: string) => {
-  const [match] = await publicProductMatches(slug);
-  return match ? publicProductById(match.id) : null;
+  const matches = await publicProductMatches(slug);
+  return matches.length === 1 ? publicProductById(matches[0]!.id) : null;
 });
 
 /** Reviewed, anonymous SSR enrichment; failures propagate instead of hiding an absent RPC. */

@@ -17,7 +17,7 @@ const stubs = {
   '@/lib/guest-errors': 'export const guestError=e=>e;',
   'react-native': "import React from 'react';export const Platform={get OS(){return window.testOS||'web'}};export const Share={share:p=>window.nativeShare(p)};export const View=({children})=><div>{children}</div>;",
   'expo-clipboard': 'export const setStringAsync=link=>window.mobileCopy(link);',
-  '@/lib/links': 'export const appOnlyLinks=false;', '@/lib/brand': "export const brand={name:'mayami'};", '@/lib/haptics': 'export const haptics={success(){}};',
+  '@/lib/share-link': 'export const useShareLink=raw=>raw;', '@/lib/links': 'export const appOnlyLinks=false;', '@/lib/brand': "export const brand={name:'mayami'};", '@/lib/haptics': 'export const haptics={success(){}};',
   '@/theme': 'export const useTheme=()=>({radii:{sm:8},colors:{surfaceSunken:"#eee"}});',
   './Button': "import React from 'react';export const Button=({testID,title,disabled,onPress})=><button data-testid={testID} disabled={disabled} onClick={onPress}>{title}</button>;",
   './Sheet': "import React from 'react';export const Sheet=({visible,title,testID,onClose,footer,children})=>visible?<section role='dialog' aria-label={title} data-testid={testID}><h2>{title}</h2><button onClick={onClose}>Cerrar móvil</button>{children}{footer}</section>:null;",

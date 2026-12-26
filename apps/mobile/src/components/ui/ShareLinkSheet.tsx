@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { useShareLink } from '@/lib/share-link';
 import { appOnlyLinks } from '@/lib/links';
 import { brand } from '@/lib/brand';
 import { haptics } from '@/lib/haptics';
@@ -11,10 +12,11 @@ import { Banner } from './States';
 import { Text } from './Text';
 
 /** A working copy fallback on browsers without the native share menu. */
-export function ShareLinkSheet({ visible, title, name, link, onClose, testID }: {
+export function ShareLinkSheet({ visible, title, name, link:original, onClose, testID }: {
   visible: boolean; title: string; name: string; link: string; onClose: () => void; testID: string;
 }) {
   const t = useTheme();
+  const link = useShareLink(original);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);

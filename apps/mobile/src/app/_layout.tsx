@@ -89,6 +89,7 @@ function RootStack() {
           <Stack.Screen name="diagnostico" options={{ title: 'Diagnóstico' }} />
           <Stack.Screen name="claim/[fulfillmentId]" options={{ title: 'Reclamo' }} />
           <Stack.Screen name="p/[slug]" options={{ headerShown: false }} />
+          <Stack.Screen name="p/i/[code]" options={{ headerShown: false }} />
           <Stack.Screen name="tienda/[slug]" options={{ headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
           <Stack.Screen name="sign-up" options={{ title: 'Crear cuenta', presentation: 'modal' }} />

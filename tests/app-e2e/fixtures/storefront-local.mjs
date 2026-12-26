@@ -120,13 +120,27 @@ const cards = samples.map(([slug, title, c, price, availability = 'available'], 
     rating_count: 0,
   };
 });
+// Legacy slugs are only unique within a seller's catalog. Keep these offers outside fixture totals.
+const soundVendor = { ...vendor, id: id(948), slug: 'la-casa-del-sonido', name: 'La Casa del Sonido' };
+const twins = [
+  { ...cards[0], id: id(941), slug: 'sonido-inalambrico' },
+  {
+    ...cards[1],
+    id: id(942),
+    slug: 'sonido-inalambrico',
+    store_id: soundVendor.id,
+    store_slug: soundVendor.slug,
+    store_name: soundVendor.name,
+  },
+];
+const samplesById = [...cards, ...twins];
 function detail(card) {
   if (!card) return null;
-  const num = cards.indexOf(card) + 1;
+  const num = samplesById.indexOf(card) + 1;
   const images = card.image_path
     ? [{ id: id(400 + num), path: card.image_path, width: 1024, height: 1024, sort: 0, alt: card.title }]
     : [];
-  const colors = num === 1 ? ['Verde', 'Blanco', 'Azul'] : [];
+  const colors = num === 1 || card.id === twins[0].id ? ['Verde', 'Blanco', 'Azul'] : [];
   const variants = (colors.length ? colors : [null]).map((color, i) => ({
     id: id(num * 10 + i + 100),
     variant_id: id(num * 10 + i + 100),
@@ -149,7 +163,7 @@ function detail(card) {
     general_images: [],
     variant_image_links: images.map((image) => ({ image_id: image.id, variant_id: variants[0].id, sort: 0 })),
     installment_options: [],
-    store: vendor,
+    store: card.store_id === soundVendor.id ? soundVendor : vendor,
     catalog_metadata: {
       product_id: card.id,
       condition: card.condition,
@@ -249,9 +263,9 @@ const publicData = {
     personalized: false,
   }),
   search_products: search,
-  product_detail_commercial: (p) => detail(cards.find((item) => item.id === p.p_id)),
-  product_detail: (p) => detail(cards.find((item) => item.id === p.p_id)),
-  catalog_metadata: (p) => cards.filter((c) => p.p_ids?.includes(c.id)).map((c) => detail(c).catalog_metadata),
+  product_detail_commercial: (p) => detail(samplesById.find((item) => item.id === p.p_id)),
+  product_detail: (p) => detail(samplesById.find((item) => item.id === p.p_id)),
+  catalog_metadata: (p) => samplesById.filter((c) => p.p_ids?.includes(c.id)).map((c) => detail(c).catalog_metadata),
   recommended_products: (p) => cards.filter((c) => !p.p_exclude?.includes(c.id)).slice(0, p.p_limit ?? 4),
   product_questions: () => ({ items: [], count: 0, can_ask: false, can_answer: false, can_moderate: false }),
   product_reviews: () => ({
@@ -502,6 +516,9 @@ const tables = {
   collections: editorial.map(({ products, ...data }) => data),
   collection_products: links,
   product_cards: cards,
+  product_variants: samplesById.flatMap((card) =>
+    detail(card).variants.map((v) => ({ id: v.id, product_id: card.id })),
+  ),
   products: cards,
   stores: [vendor],
   categories: [...categories, { ...categories[0], id: id(978), name: 'Descanso', slug: 'descanso', sort: 9 }],
@@ -690,6 +707,12 @@ export function storefrontFixture() {
                 : null;
         if (rows) {
           let out = rows;
+          if (key === 'product_cards' && url.searchParams.get('slug') === 'eq.sonido-inalambrico') out = twins;
+          if (key === 'product_cards' && url.searchParams.get('slug') === 'eq.incompleto')
+            out = [
+              { ...twins[0], slug: 'incompleto' },
+              { ...twins[1], slug: 'incompleto', store_id: null },
+            ];
           if (signedIn && key === 'orders' && (url.searchParams.has('fulfillments.id') || url.searchParams.has('id')))
             out = [order, ...supportOrders];
           if (
@@ -712,7 +735,7 @@ export function storefrontFixture() {
             if (filter.startsWith('in.('))
               out = out.filter((row) => filter.slice(4, -1).split(',').includes(String(row[key])));
           }
-          if (key === 'collection_products' && url.searchParams.has('offset'))
+          if (['collection_products', 'product_cards'].includes(key) && url.searchParams.has('offset'))
             out = out.slice(Number(url.searchParams.get('offset')));
           if (url.searchParams.has('limit')) out = out.slice(0, Number(url.searchParams.get('limit')));
           return reply(req.headers.accept?.includes('vnd.pgrst.object') ? (out[0] ?? null) : out);

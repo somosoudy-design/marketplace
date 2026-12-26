@@ -30,6 +30,12 @@ async function shot(name, url, { scroll = 0, wait = 1200, full = false } = {}) {
     await page.mouse.wheel(0, scroll);
     await page.waitForTimeout(700);
   }
+  if (isolated) {
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    if (await page.locator('body').innerText().then(text => /Unmatched Route|Something went wrong|NaN\b|Invalid Date/.test(text))) {
+      throw new Error('Pantalla incompleta ' + name);
+    }
+  }
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: full });
 }
 
@@ -45,6 +51,18 @@ await shot('09-account', '/account', { wait: 1500 });
 await shot('10-sign-in', '/sign-in', { wait: 1200 });
 await shot('11-sign-up', '/sign-up', { wait: 1200 });
 
+if (isolated) {
+  await shot('21-ficha-compartida', '/p/i/oKAAAAAAQACAAAAAAAAAAQ?v=oKAAAAAAQACAAAAAAAABEQ');
+  await page.getByTestId('product-share').click();
+  await shot('22-compartir-opcion', null, {wait: 550});
+  await shot('23-elegir-tienda', '/p/sonido-inalambrico');
+  await shot('24-seleccion', '/catalog?collection=sonido');
+  await shot('25-acceso-desde-compra', '/sign-in?returnTo=%2Fcheckout');
+  await shot('26-recuperar', '/forgot-password');
+  await shot('27-verificar', '/verify-email');
+  await shot('28-codigo', '/auth-callback');
+  await shot('29-clave', '/reset-password');
+}
 // signed in as the local seed's demo buyer (local stack only; these accounts never exist remotely)
 await page.goto(base + '/sign-in');
 await page.getByTestId('sign-in-email').fill(isolated ? 'buyer@example.com' : 'comprador@example.com');
@@ -67,5 +85,23 @@ await shot('17-favorites', '/favorites', { wait: 2000 });
 await shot('18-account-signed', '/account', { wait: 2000 });
 await shot('19-notifications', '/notifications', { wait: 1500 });
 await shot('20-addresses', '/addresses', { wait: 1500 });
+if (isolated) {
+  await shot('30-ajustes', '/settings');
+  await shot('31-ajustes-mas', null, {scroll: 620});
+  const vendor = await browser.newPage({ ...devices['Pixel 7'], locale:'es-VE', colorScheme:scheme });
+  await vendor.route('**/*',route=>[base,'http://127.0.0.1:54832'].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+  await vendor.goto(base+'/sign-in');
+  await vendor.getByTestId('sign-in-email').fill('seller@example.com');
+  await vendor.getByTestId('sign-in-password').fill('LocalFixture-26');
+  await vendor.getByTestId('sign-in-submit').click();
+  await vendor.waitForURL(u=>!u.pathname.startsWith('/sign-in'));
+  await vendor.waitForLoadState('networkidle');
+  for (const [path,goal,name] of [['/my-store','seller-product-count','32-mi-tienda'],['/my-store/products','seller-product-a0a00000-0000-4000-8000-000000000001','33-productos'],['/my-store/settings','store-name','34-perfil-tienda']]){
+    await vendor.goto(base+path);
+    await vendor.getByTestId(goal).first().waitFor({state:'visible'});
+    await vendor.waitForLoadState('networkidle');
+    await vendor.screenshot({path:out+'/'+name+'.png'});
+  }
+}
 await browser.close();
 console.log(`screens in ${out}`);

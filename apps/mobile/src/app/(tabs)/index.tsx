@@ -1,5 +1,5 @@
 import { collectionHighlights, type CollectionBlock, type ProductCard as Card } from '@kora/api';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { palette } from '@kora/design-tokens';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, StatusBar, View, useWindowDimensions, type ViewToken } from 'react-native';
@@ -46,6 +46,15 @@ const SEARCH_BOTTOM = 112; // initial estimate; the inline search reports its ac
 // The store front: a compact masthead, search one tap away, categories, then merchandise. Nothing institutional
 // (rates, payment methods, guarantees) competes with the products here; those live where they decide something.
 export default function HomeScreen() {
+  // The tab stack is also mounted beneath cold deep links. Don't load a second catalog until
+  // the buyer actually visits Home. Once open, keep its scroll position across navigation.
+  const navigation = useNavigation();
+  const [visited, setVisited] = useState(() => navigation.isFocused());
+  useFocusEffect(useCallback(() => { setVisited(true); }, []));
+  return visited ? <HomeFeedScreen /> : null;
+}
+
+function HomeFeedScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();

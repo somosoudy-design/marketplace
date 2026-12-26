@@ -1,3 +1,5 @@
+import { productSharePath } from '../../../packages/core/src/product-url';
+import { brand } from '../../../config/brand-presentation';
 import { expect, test } from '@playwright/test';
 for (const colorScheme of ['light', 'dark'] as const)
   test(`compartir ${colorScheme}: error recuperable, guardado y cierre protegen la selección`, async ({
@@ -47,7 +49,10 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.evaluate(() => ((window as any).copyFails = false));
     await copy.click();
     await expect(copy).toHaveText('Enlace copiado');
-    expect(await page.evaluate(() => (window as any).copied)).toContain('/p/ugreen-cable-usb-c-100w');
+    const productId = new URL(page.url()).pathname.split('/').pop()!;
+    const sharedPath = productSharePath('ugreen-cable-usb-c-100w', undefined, productId);
+    expect(sharedPath).toMatch(/^\/p\/i\/[\w-]{22}$/);
+    expect(await page.evaluate(() => (window as any).copied)).toBe((brand.publicWebOrigin ?? new URL(page.url()).origin) + sharedPath);
     await expect(sheet).not.toContainText('No pudimos compartir el enlace');
     const share = page.getByTestId('product-share-native');
     await share.evaluate((b) => {

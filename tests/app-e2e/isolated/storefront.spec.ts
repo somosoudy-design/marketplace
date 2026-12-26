@@ -1110,3 +1110,34 @@ for (const slug of ['proxima', 'finalizada', 'oculta', 'vacia', 'inexistente']) 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 }
+
+for (const width of [320, 390, 768, 1280]) {
+  test('enlace de ficha con nombre repetido · ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 390 || width === 1280 ? 'dark' : 'light' });
+    await open(page, '/p/sonido-inalambrico');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elige la tienda');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(page.getByRole('link', { name: /Tienda de prueba Audífonos/ })).toHaveAttribute(
+      'href',
+      '/p/i/oKAAAAAAQACAAAAAAAAJQQ',
+    );
+    const second = page.getByRole('link', { name: /La Casa del Sonido Audífonos/ });
+    await expect(second).toHaveAttribute('href', '/p/i/oKAAAAAAQACAAAAAAAAJQg');
+    await second.click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Audífonos Bluetooth');
+    await expect(page).toHaveURL(shop + '/p/i/oKAAAAAAQACAAAAAAAAJQg');
+    await open(page, '/p/sonido-inalambrico?v=oKAAAAAAQACAAAAAAAACkQ');
+    await expect(page).toHaveURL(shop + '/p/i/oKAAAAAAQACAAAAAAAAJQQ?v=oKAAAAAAQACAAAAAAAACkQ');
+    await expect(page.getByRole('button', { name: 'Color Blanco' })).toHaveAttribute('aria-pressed', 'true');
+  });
+}
+test('enlace de ficha sin tienda definida, variante ajena o respuesta parcial', async ({ page }) => {
+  await open(page, '/p/sonido-inalambrico?v=oKAAAAAAQACAAAAAAAABEQ');
+  await expect(page.getByText(/No encontramos la opción indicada/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elige la tienda');
+  await page.goto('/p/incompleto');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No pudimos cargar el producto.');
+  await expect(page.getByRole('button', { name: 'Volver a intentar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Audífonos/ })).toHaveCount(0);
+});

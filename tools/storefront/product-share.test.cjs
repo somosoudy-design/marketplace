@@ -22,7 +22,7 @@ function fixture(kind = 'web', os = 'web') {
     '@/lib/product-link': links,
     '../../../../config/brand-presentation': { publicBrandLink: p => 'https://mayami.app' + p },
     'react-native': { Platform: { OS: os }, Share: { share: p => share(p) }, View: 'View' },
-    'expo-clipboard': { setStringAsync: p => copy(p) }, '@/lib/links': { appOnlyLinks: false }, '@/lib/brand': { brand: { name: 'mayami' } },
+    'expo-clipboard': { setStringAsync: p => copy(p) }, '@/lib/share-link': { useShareLink: raw => raw }, '@/lib/links': { appOnlyLinks: false }, '@/lib/brand': { brand: { name: 'mayami' } },
     '@/lib/haptics': { haptics: { success() {} } }, '@/theme': { useTheme: () => ({ radii: { sm: 8 }, colors: {} }) },
     './Button': { Button: 'Button' }, './Sheet': { Sheet: 'Sheet' }, './States': { Banner: 'Banner' }, './Text': { Text: 'Text' },
   };

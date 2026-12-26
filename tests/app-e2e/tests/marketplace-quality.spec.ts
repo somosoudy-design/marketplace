@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
+import { productSharePath } from '../../../packages/core/src/product-url';
+import { brand } from '../../../config/brand-presentation';
 import { asOn, databaseUrl, unpaidOrderFor } from './support/db';
 
 const fixtures: Awaited<ReturnType<typeof unpaidOrderFor>>[] = [];
@@ -133,13 +135,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/p/ugreen-cable-usb-c-100w');
       await expect(page.getByTestId('product-title')).toBeVisible();
       await page.getByTestId('product-share').click();
-      const link = `${baseURL}/p/ugreen-cable-usb-c-100w`;
+      const productId = new URL(page.url()).pathname.split('/').pop()!;
+      const sharedPath = productSharePath('ugreen-cable-usb-c-100w', undefined, productId);
+      expect(sharedPath).toMatch(/^\/p\/i\/[\w-]{22}$/);
+      const link = (brand.publicWebOrigin ?? baseURL) + sharedPath;
       await expect(page.getByTestId('product-share-link')).toHaveText(link);
       await page.getByTestId('product-share-copy').click();
       await expect(page.getByTestId('product-share-copy')).toHaveText('Enlace copiado');
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
       const other = await context.newPage();
-      await other.goto(link);
+      await other.goto(sharedPath);
       await expect(other.getByTestId('product-title')).toContainText('UGREEN cable');
     });
 

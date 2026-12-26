@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./catalog-terms": "./src/catalog-terms.ts",
     "./store-link": "./src/store-link.ts",
+    "./product-url": "./src/product-url.ts",
     "./rates": "./src/rates/index.ts",
     "./payments": "./src/payments/index.ts",
     "./import": "./src/import/index.ts"
