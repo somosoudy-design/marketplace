@@ -29,7 +29,10 @@ test('explicit local request selects its actual parent without moving HEAD; inva
 });
 test('packaging is deterministic for the same export despite filesystem timestamps, and refuses symlinks',()=>{
  const dir=mkdtempSync(join(tmpdir(),'mayami-archive-')),out=join(dir,'export');mkdirSync(out);
- try{writeFileSync(join(out,'x.txt'),'same');archive(out,join(dir,'a.tgz'));utimesSync(join(out,'x.txt'),new Date(0),new Date(1000));archive(out,join(dir,'b.tgz'));assert.equal(hash(readFileSync(join(dir,'a.tgz'))),hash(readFileSync(join(dir,'b.tgz'))));symlinkSync('/etc/passwd',join(out,'outside'));assert.throws(()=>inventory(out),/symlinks/);}finally{rmSync(dir,{recursive:true,force:true});}
+ try{writeFileSync(join(out,'x.txt'),'same');archive(out,join(dir,'a.tgz'));utimesSync(join(out,'x.txt'),new Date(0),new Date(1000));archive(out,join(dir,'b.tgz'));assert.equal(hash(readFileSync(join(dir,'a.tgz'))),hash(readFileSync(join(dir,'b.tgz'))));
+  // A directory junction is an unprivileged external link on Windows.
+  const sibling=join(dir,'outside'); mkdirSync(sibling); writeFileSync(join(sibling,'private.txt'),'must not ship');
+  symlinkSync(sibling, join(out,'outside'), process.platform === 'win32' ? 'junction' : 'dir');assert.throws(()=>inventory(out),/symlinks/);}finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('frozen manifest detects swapped source, altered export and modified archive',()=>{
  const dir=mkdtempSync(join(tmpdir(),'mayami-package-')),out=join(dir,'export');mkdirSync(join(out,'_expo'),{recursive:true});
@@ -47,7 +50,7 @@ test('frozen manifest detects swapped source, altered export and modified archiv
 test('controlled snapshot excludes local ignored env and untracked pages, and detects injected build inputs',()=>{
  const root=mkdtempSync(join(tmpdir(),'mayami-snapshot-')),repo=join(root,'repo'),snap=join(root,'snapshot');mkdirSync(repo);
  const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8',stdio:'pipe'}).trim();
- try{git('init','-q');mkdirSync(join(repo,'apps/admin/src/app'),{recursive:true});writeFileSync(join(repo,'.gitignore'),'.env.local\n');writeFileSync(join(repo,'apps/admin/src/app/page.tsx'),'tracked');git('add','.');git('-c','user.name=Local test','-c','user.email=test@example.com','commit','-qm','fixture');const source=git('rev-parse','HEAD');
+ try{git('init','-q');git('config','core.autocrlf','true');mkdirSync(join(repo,'apps/admin/src/app'),{recursive:true});writeFileSync(join(repo,'.gitignore'),'.env.local\n');writeFileSync(join(repo,'apps/admin/src/app/page.tsx'),'tracked');git('add','.');git('-c','user.name=Local test','-c','user.email=test@example.com','commit','-qm','fixture');const source=git('rev-parse','HEAD');
   writeFileSync(join(repo,'apps/admin/.env.local'),'UNTRUSTED_LOCAL_INPUT=1');writeFileSync(join(repo,'apps/admin/src/app/extra.tsx'),'untracked');
   snapshotSource(repo,source,snap);assert.deepEqual(inventory(join(snap,'apps/admin/src')).map(x=>x.path),['app/page.tsx']);verifySnapshot(repo,source,snap);
   writeFileSync(join(snap,'apps/admin/src/app/extra.tsx'),'injected');assert.throws(()=>verifySnapshot(repo,source,snap),/no versionado/);

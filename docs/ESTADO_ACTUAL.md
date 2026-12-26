@@ -1,12 +1,18 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Inventariar recorridos y habilitar las pruebas completas del panel en Windows
+
+Oliver retoma las mejoras en tienda, administración, vendedores y app. [Plan y cobertura](PLAN_INTEGRAL_2026-12-26.md). Al inicio, Cloudflare sirve la tienda 041f0704 y el panel e9866bfe. La Mac no está conectada al entorno. Mantener las ofertas activas en ambos servicios. Una lectura pública verificó portada con productos, referencia válida, Monstera y mapa con 173 URL. Se capturaron las vistas públicas de teléfono y el acceso al panel en escritorio.
+
+El panel resolvía mal el alias de módulos en Windows. La exportación heredaba las conversiones de fin de línea del equipo y la prueba de empaquetado asumía Python y enlaces Unix. Se conservaron las comprobaciones de integridad. Pasaron 77 pruebas del panel, 38 de herramientas, 293 de tienda y 195 de reglas compartidas. Próxima acción en curso, acceso al panel y pruebas locales de vistas protegidas sin cuentas reales.
+
 ## 15 diciembre 2026 · Cerrar la entrega de acceso y guardar el punto de pausa de la tienda
 
 Publicado al 100 % en mayami.app con Cloudflare Workers Free. El Worker 041f0704-e38a-40f5-9f72-2031734dff08, BUILD_ID c1Jml7vfd0HvPQtDZKCpw, integra 321c8f7 con el parche de ofertas aislado en la Mac. La versión anterior era 1c24d83e. Se conserva el manifiesto de recuperación en la carpeta de entrega MAYAMI-bloque-321c8f7.
 
 Pasaron 96 comprobaciones de Chromium y WebKit, 14 pares HTML/RSC y el noindex de 11 rutas privadas. El acceso muestra Google, correo, recuperación y registro. La vuelta a Preguntas y Opiniones conserva la variante y el foco. Cinco lecturas de producción devolvieron 200 y la muestra inicial de Cloudflare dio seis solicitudes correctas sin errores ni excesos. Otra lectura desde Windows confirmó Mis pedidos con noindex y nofollow. El último recorrido completo de SEO previo al cierre cubrió 173 URL, 318 ofertas y 11 categorías enlazadas sin errores ni avisos. El mapa fue procesado por Google. Sin compras, sesiones reales ni pagos de prueba.
 
-Trabajo en pausa por solicitud de Oliver. Se cerraron los procesos de prueba. Al retomar, comprobar el espacio de compilación de la Mac antes de construir y contrastar la capa local de ofertas con el manifiesto. Después de git -c safe.directory=C:/Users/yorwi/Documents/Codex/2026-12-12/nec/work/marketplace fetch origin y git -c safe.directory=C:/Users/yorwi/Documents/Codex/2026-12-12/nec/work/marketplace status -sb, consultar docs/PENDIENTES.md y las métricas disponibles en Search Console.
+Trabajo en pausa por solicitud de Oliver. Se cerraron los procesos de prueba. Al retomar, comprobar el espacio de compilación de la Mac antes de construir y contrastar la capa local de ofertas con el manifiesto. Después de git fetch origin y git status -sb, consultar docs/PENDIENTES.md y las métricas disponibles en Search Console.
 
 ## 15 diciembre 2026 · Entrar directamente a la tarea y volver a la sección visible del producto
 

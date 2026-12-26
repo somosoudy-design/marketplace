@@ -51,7 +51,7 @@ with open(sys.argv[2],'xb') as raw:
      info=tarfile.TarInfo('export/'+p.relative_to(root).as_posix());info.size=p.stat().st_size;info.mode=0o644;info.mtime=0;info.uid=0;info.gid=0;info.uname='';info.gname=''
      with p.open('rb') as f:tar.addfile(info,f)
 `;
-  execFileSync('python3',['-c',script,root,destination],{stdio:'pipe'});
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3',['-c',script,root,destination],{stdio:'pipe'});
 }
 export function verifyExport(out, source, buildVersion) {
   const marker=readMarker(join(out,'release.json'));
@@ -64,7 +64,8 @@ export function verifyExport(out, source, buildVersion) {
 export function snapshotSource(cwd, source, destination) {
   mkdirSync(destination);
   const tar=destination+'.tar';
-  execFileSync('git',['archive','--format=tar','-o',tar,source],{cwd,stdio:'pipe'});
+  // Verify the committed bytes, independent of checkout line-ending preferences.
+  execFileSync('git',['-c','core.autocrlf=false','archive','--format=tar','-o',tar,source],{cwd,stdio:'pipe'});
   execFileSync('tar',['-xf',tar,'-C',destination],{stdio:'pipe'});
   for(const name of ['.env','.env.local','.env.production','.env.production.local'])
     if(existsSync(join(destination,'apps/admin',name))) throw new Error('El snapshot contiene un .env de build no permitido.');
