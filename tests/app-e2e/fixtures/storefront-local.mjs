@@ -228,6 +228,25 @@ const publicData = {
   track_event: () => null,
   track_recommendation: () => null,
 };
+const deliverySteps = [
+  ['received', 'Pedido recibido', 'Pedido recibido', null],
+  ['confirmed', 'Confirmado', 'Confirmado por la tienda', 'full'],
+  ['preparing', 'Preparando', 'Preparando tu pedido', 'full'],
+  ['dispatched', 'Despachado', 'Despachado', 'full'],
+  ['in_transit', 'En tránsito', 'En tránsito', 'full'],
+  ['delivered', 'Entregado', 'Entregado', 'full'],
+  ['cancelled', 'Cancelado', 'Entrega cancelada', null],
+].map(([code, label, buyer_label, requires_payment], n) => ({
+  flow: 'seller_shipping',
+  seq: n + 1,
+  code,
+  label,
+  buyer_label,
+  requires_payment,
+  is_terminal: ['delivered', 'cancelled'].includes(code),
+  seller_can_set: n > 0 && code !== 'cancelled',
+  notify_buyer: n > 0,
+}));
 const buyerAddress = {
   id: id(770),
   user_id: user.id,
@@ -386,7 +405,7 @@ const tables = {
   stores: [vendor],
   categories: [...categories, { ...categories[0], id: id(978), name: 'Descanso', slug: 'descanso', sort: 9 }],
   payment_methods: [],
-  fulfillment_steps: [],
+  fulfillment_steps: deliverySteps,
   regions: [{ code: 'VE-G', name: 'Carabobo', country_code: 'VE' }],
   app_settings: [{ key: 'support', value: {} }],
 };
@@ -416,7 +435,11 @@ const sellerDelivery = {
   placed_at: now,
   order_status: order.status,
   payment_level: 'none',
-  shipping_kind: 'home',
+  status: 'received',
+  flow: 'seller_shipping',
+  carrier_name: null,
+  tracking_number: null,
+  shipping_kind: 'home_delivery',
   ship_to: buyerAddress,
   items: [{ ...sampleLine, refunded_qty: 0 }],
 };

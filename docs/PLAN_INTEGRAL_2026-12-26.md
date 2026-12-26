@@ -58,7 +58,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Prioridad de pendientes y acceso directo a tiendas y solicitudes |
 | [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Abono y rechazo separados, revisión previa y resultado incierto. Historial con 201 registros ficticios. Prueba de lectura y botones entre 320 y 1920 px. Desde el pedido abre el ingreso exacto y distingue lo recibido de lo reportado. |
 | [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Saldo sin descuento repetido. Buscador y filtros al volver, 201 filas y acceso a las páginas previas. |
-| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Abono, saldo, plan, pago por enlace, cantidades, cambios simultáneos, reembolsos y referencias con simulación local. |
+| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Abono, saldo, plan, pago por enlace, cantidades, cambios simultáneos, reembolsos y referencias con simulación local. También se comprueban los artículos y el pago antes de despachar. |
 | [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Ficha con tienda indicada, guardado bloqueado por errores y salida con confirmación en escritorio |
 | [`/admin/productos`](../apps/admin/src/app/%28panel%29/admin/productos/page.tsx) | Localizar por nombre, tienda, referencia y estado | Vista, moderación, teclado y retorno de foco en cuatro anchos |
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -72,7 +72,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/envios`](../apps/admin/src/app/%28panel%29/vendedor/envios/page.tsx) | Encontrar pedidos que requieren despacho | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/opiniones`](../apps/admin/src/app/%28panel%29/vendedor/opiniones/page.tsx) | Contestar consultas pertinentes de la tienda | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor`](../apps/admin/src/app/%28panel%29/vendedor/page.tsx) | Identificar tienda activa y siguientes tareas | Alerta de inventario y acceso al editor desde el resumen. Saldo contable y reserva separados. |
-| [`/vendedor/pedidos`](../apps/admin/src/app/%28panel%29/vendedor/pedidos/page.tsx) | Conservar pedido, tienda y filtros al volver | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/vendedor/pedidos`](../apps/admin/src/app/%28panel%29/vendedor/pedidos/page.tsx) | Conservar pedido, tienda y filtros al volver | Búsqueda por pedido, guía y producto. Entregas, pago, artículos y guía revisados antes de despachar. Dos motores con datos ficticios. |
 | [`/vendedor/productos/editar`](../apps/admin/src/app/%28panel%29/vendedor/productos/editar/page.tsx) | Volver al listado correcto sin perder el contexto | Relleno y validación en móvil, inventario, variantes, fotos, condición y cierre de borrador |
 | [`/vendedor/productos/nuevo`](../apps/admin/src/app/%28panel%29/vendedor/productos/nuevo/page.tsx) | Validar campos y recuperar un formulario incompleto | Alta en blanco. Primer error enfocado sin enviar ni crear artículo |
 | [`/vendedor/productos`](../apps/admin/src/app/%28panel%29/vendedor/productos/page.tsx) | Cambiar tienda y buscar productos propios | Catálogo en cuatro anchos, búsqueda de sección y pestaña de inventario |
@@ -103,8 +103,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/my-store`](../apps/mobile/src/app/my-store/index.tsx) | Localizar pendientes de la tienda | Acceso con vendedor simulado y comprobación de enlaces del comprador sin tienda |
-| [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Guía, pago, paso explícito, confirmación y sesión en pruebas aisladas de Expo web. |
+| [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Búsqueda y filtros de entregas en Expo web a 320 y 1280 px. |
 | [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Edición y alta locales sin guardar |
 | [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
@@ -201,3 +201,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Los pedidos y las cuotas se recorren por páginas. La vista de cuotas identifica qué filas incluye cada suma. Se preservó el corte UTC anterior y se corrigió el detalle, que marcaba como vencido un compromiso durante todo su último día.
 - El operador identifica unidades, motivo y reposición de inventario antes de reembolsar. Registrar dinero ya devuelto al cliente es una acción distinta. La lectura debe cubrir todos los asientos de esa cuenta antes de aceptar una referencia. Si faltan registros, cambia el pedido o se pierde la respuesta, el panel detiene la acción y pide revisar. La autorización y la contabilización siguen en el servidor.
 - Pruebas con datos ficticios en ambos motores, incluida la recuperación de comprobantes PDF y el control de la vista móvil clara y oscura. No se hizo una operación real.
+
+### Entregas individuales de vendedores y administración
+
+- El vendedor puede encontrar una entrega por pedido, transportista, guía o artículo. Se indica cuándo el historial llega al límite de la consulta y se distinguen las entregas cerradas.
+- Antes de despachar se comprueban artículos, pago y estado. Sin adelantar una etapa por defecto. Entregar requiere confirmación expresa. La guía se exige al despachar a domicilio, con el transporte de la tienda, si aún no existe.
+- El panel y la app vuelven a leer la entrega antes de guardar y descartan cambios de sesión. Se probó la respuesta perdida con datos ficticios. Estas comprobaciones complementan la validación del servidor y no sustituyen una transacción.

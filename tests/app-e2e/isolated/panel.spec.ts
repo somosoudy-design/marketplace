@@ -974,6 +974,9 @@ test('liquidaciones, un saldo incompleto no equivale a cero y admite recarga', a
 for (const width of [320, 1280])
   test('ventas, reembolsos, cancelaciones y filtros por producto a ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 });
+    // Exercise both the fallback label and a configured step.
+    if (width === 320)
+      await page.route('http://127.0.0.1:54831/rest/v1/fulfillment_steps?*', (r) => r.fulfill({ json: [] }));
     await start(page, '/vendedor/ventas', 'seller');
     const totals = page.getByRole('region', { name: 'Totales de ventas visibles' });
     await expect(totals).toContainText('125,00');
@@ -982,7 +985,9 @@ for (const width of [320, 1280])
     await expect(totals).toContainText('15,00');
     await expect(page.getByRole('row', { name: /Producto devuelto/ })).toContainText('Consultar balance');
     await expect(page.getByRole('row', { name: /Audífonos/ })).toContainText('Pago parcial');
-    await expect(page.getByRole('row', { name: /Audífonos/ })).toContainText('En camino');
+    await expect(page.getByRole('row', { name: /Audífonos/ })).toContainText(
+      width === 320 ? 'En camino' : 'En tránsito',
+    );
     await fits(page);
     const search = page.getByRole('searchbox', { name: /Buscar venta/ });
     await search.fill('audifonos');

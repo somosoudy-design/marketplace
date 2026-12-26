@@ -313,3 +313,74 @@ test('los enlaces de pago de un pedido cancelado no abren otro intento', async (
   await expect(page.getByTestId('pay-quote')).toHaveCount(0);
   await expect(page.getByTestId('pay-base-amount')).toHaveCount(0);
 });
+
+test('vendedor encuentra una variante y entiende por qué aún no puede preparar la entrega', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  await signIn(page, 'seller');
+  await visit(page, [['/my-store/orders', 'seller-order-' + uuid(782)]]);
+  const input = page.getByTestId('seller-order-filter');
+  await input.fill('verde pr1024');
+  await expect(page.getByTestId('seller-order-' + uuid(782))).toBeVisible();
+  await input.fill('otro pedido');
+  await expect(page.getByText('Sin coincidencias')).toBeVisible();
+  await page.getByText('Limpiar búsqueda').click();
+  await expect(page).not.toHaveURL(/otro|verde/);
+  await page.getByTestId('seller-open-delivery-' + uuid(782)).click();
+  await expect(page.getByTestId('seller-next-action')).toContainText('Espera a que la plataforma');
+  await expect(page.getByTestId('delivery-review')).toHaveCount(0);
+  await checkPage(page);
+});
+
+for (const change of [false, true]) {
+  test(
+    'vendedor, guía requerida y ' + (change ? 'control de cambios antes de guardar' : 'solo se envían campos visibles'),
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 790 });
+      await signIn(page, 'seller');
+      const sent: unknown[] = [];
+      let changed = false;
+      await page.route(api + '/rest/v1/rpc/seller_fulfillment_detail', async (route) => {
+        const response = await route.fetch();
+        const sample = await response.json();
+        const row = {
+          ...sample,
+          payment_level: 'full',
+          tracking_number: changed ? 'GUIA-NUEVA' : null,
+          status: sent.length ? 'preparing' : 'received',
+        };
+        await route.fulfill({ response, json: row });
+      });
+      await page.route(api + '/rest/v1/rpc/advance_fulfillment', (route) => {
+        sent.push(route.request().postDataJSON());
+        return route.fulfill({ status: 204 });
+      });
+      await visit(page, [['/my-store/order?id=' + uuid(782), 'seller-next-action']]);
+      const review = page.getByTestId('delivery-review');
+      await expect(review).toBeDisabled();
+      await page.getByTestId('delivery-step').click();
+      await page.getByTestId('delivery-step-dispatched').click();
+      await review.click();
+      await expect(page.getByText('Agrega el número de guía para despachar.')).toBeVisible();
+      await page.getByTestId('delivery-tracking').fill('GUIA-PRUEBA');
+      await page.getByTestId('delivery-step').click();
+      await page.getByTestId('delivery-step-preparing').click();
+      await expect(page.getByTestId('delivery-tracking')).toHaveCount(0);
+      await page.getByTestId('delivery-note').fill('Preparando');
+      await review.click();
+      await expect(page.getByTestId('delivery-confirm')).toBeVisible();
+      await expect(page.getByTestId('delivery-confirm')).not.toContainText('GUIA-PRUEBA');
+      await checkPage(page);
+      changed = change;
+      await page.getByTestId('delivery-confirm-confirm').click();
+      if (change) {
+        await expect(page.getByTestId('delivery-confirm')).toContainText('Esta acción ya no está permitida');
+        expect(sent).toEqual([]);
+      } else {
+        await expect(page.getByText(/Estado confirmado.*Preparando/)).toBeVisible();
+        expect(sent).toEqual([
+          { p_fulfillment_id: uuid(782), p_step: 'preparing', p_note: 'Preparando', p_tracking: null, p_carrier: null },
+        ]);
+      }
+    },
+  );
+}

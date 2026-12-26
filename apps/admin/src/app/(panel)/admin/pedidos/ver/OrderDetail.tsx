@@ -1,6 +1,7 @@
 'use client';
 import {
   orderBalanceUsd,
+  deliveryPayment,
   obligationBalanceUsd,
   paymentRecordAmount,
   OBLIGATION_KIND_LABEL,
@@ -188,7 +189,16 @@ function Detail({ id }: { id: string }) {
             {[...o.fulfillments]
               .sort((a, b) => a.seq - b.seq)
               .map((f) => (
-                <FulfillmentCard key={f.id} f={f} role="admin" storeName={stores.name(f.store_id)} />
+                <FulfillmentCard
+                  key={f.id}
+                  f={f}
+                  role="admin"
+                  storeName={stores.name(f.store_id)}
+                  paymentLevel={deliveryPayment(o)}
+                  orderNumber={o.number}
+                  closed={o.status === 'cancelled'}
+                  items={o.order_items.filter((i) => i.fulfillment_id === f.id)}
+                />
               ))}
           </div>
         </Card>

@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Revisar las entregas antes de despachar desde el panel y la app
+
+La página de pedidos del vendedor permite buscar y revisar entregas. Se comprueban pago, estado, artículos, guía y sesión antes de guardar. Pruebas con datos ficticios en Windows, con 150 casos de navegador de panel, 179 de administración, 38 de herramientas, 209 de core y 28 de Expo web. Panel 2f8facd y tienda 8f08b2a en producción. Pendiente publicar el panel de pedidos después de revisar los lotes. Sin pedidos, envíos ni cambios financieros reales.
+
 ## 26 diciembre 2026 · Conectar pedidos con sus abonos y revisar las devoluciones antes de registrarlas
 
 Pedido y cuotas con saldo neto, paginación, vínculo al pago exacto, importes confirmados, devolución separada de la reposición de inventario y control de cambios concurrentes. Pasaron 179 pruebas del panel, 38 de herramientas y 116 más 18 casos de navegador en la simulación local, tipos, lint y compilación. Sin pagos, cambios de inventario ni devoluciones reales. La publicación previa de Tasas y Liquidaciones está confirmada al 100 %. Siguen entregas, lotes y tarifas.

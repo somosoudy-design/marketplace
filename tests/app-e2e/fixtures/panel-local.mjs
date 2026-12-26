@@ -86,6 +86,119 @@ const obligation = {
   paid_usd: '20.00',
   waived_usd: '20.00',
 };
+const upcoming = {
+  ...obligation,
+  orders: { ...obligation.orders, number: 'P-10042' },
+  id: second,
+  order_id: second,
+  due_date: '2034-01-02',
+  amount_usd: '25',
+  paid_usd: '0',
+  waived_usd: '0',
+  status: 'pending',
+  kind: 'installment',
+};
+const upcomingOrder = {
+  id: second,
+  number: 'P-10042',
+  buyer_id: id,
+  order_items: [{ ...lines[1], order_id: second, unit_price_usd: 25, line_total_usd: 25 }],
+  updated_at: now,
+  fulfillments: [],
+  payment_obligations: [upcoming],
+  payments: [],
+  refunds: [],
+  placed_at: now,
+  status: 'placed',
+  payment_status: 'unpaid',
+  items_usd: 25,
+  total_usd: 25,
+  paid_usd: 0,
+  refunded_usd: 0,
+  discount_usd: 0,
+  financing_usd: 0,
+  shipping_usd: 0,
+  plan_code: 'installment',
+  ship_to: { city: 'Valencia' },
+  is_demo: true,
+};
+const deliverySteps = [
+  ['received', 'Pedido recibido', 'Pedido recibido', null],
+  ['confirmed', 'Confirmado', 'Confirmado por la tienda', 'full'],
+  ['preparing', 'Preparando', 'Preparando tu pedido', 'full'],
+  ['dispatched', 'Despachado', 'Despachado', 'full'],
+  ['in_transit', 'En tránsito', 'En tránsito', 'full'],
+  ['delivered', 'Entregado', 'Entregado', 'full'],
+  ['cancelled', 'Cancelado', 'Entrega cancelada', null],
+].map(([code, label, buyer_label, requires_payment], n) => ({
+  flow: 'seller_shipping',
+  seq: n + 1,
+  code,
+  label,
+  buyer_label,
+  requires_payment,
+  is_terminal: ['delivered', 'cancelled'].includes(code),
+  seller_can_set: n > 0 && code !== 'cancelled',
+  notify_buyer: n > 0,
+}));
+const delivery = {
+  id,
+  order_id: id,
+  order_number: 'P-10038',
+  order_status: 'in_progress',
+  seq: 1,
+  store_id: id,
+  flow: 'seller_shipping',
+  status: 'received',
+  shipping_method_name: 'Envío a domicilio',
+  shipping_kind: 'home_delivery',
+  shipping_usd: 0,
+  tracking_number: null,
+  carrier_name: null,
+  cargo_batch_id: null,
+  delivered_at: null,
+  placed_at: now,
+  created_at: now,
+  eta_min_date: '2026-12-28',
+  eta_max_date: '2026-12-30',
+  ship_to: {
+    recipient: 'Ana de prueba',
+    city: 'Valencia',
+    line1: 'Avenida de ejemplo, casa 9',
+    region_name: 'Carabobo',
+  },
+  payment_level: 'none',
+  items: lines,
+  fulfillment_events: [
+    { id: 1, step_code: 'received', note: null, source: 'system', visible_to_buyer: true, created_at: now },
+  ],
+};
+const paidDelivery = {
+  ...delivery,
+  id: second,
+  order_id: second,
+  order_number: 'P-10044',
+  payment_level: 'full',
+  items: [
+    {
+      ...lines[1],
+      fulfillment_id: second,
+      order_id: second,
+      title: 'Cable de carga USB-C de dos metros',
+      variant_title: 'Gris',
+    },
+  ],
+};
+const doneDelivery = {
+  ...delivery,
+  id: '10000000-0000-4000-8000-000000000003',
+  order_number: 'P-11059',
+  order_status: 'cancelled',
+  status: 'cancelled',
+  items: [{ ...lines[0], refunded_qty: 3 }],
+  ship_to: { anonymized: true, city: 'Valencia' },
+  tracking_number: 'VERIFICACION-MUY-LARGA-123456789012345678901234567890',
+};
 const store = {
   id,
   name: 'Tienda de prueba',
@@ -267,7 +380,7 @@ const rpc = {
   })),
   admin_users: [],
   rate_status: rate,
-  seller_fulfillments: [],
+  seller_orders_ready: true,
   account_closure_capabilities: false,
   admin_dashboard: summary,
   seller_dashboard: seller,
@@ -319,6 +432,23 @@ export function fixture() {
     if (!role) return reply({}, 401);
     if (path.startsWith('/rest/v1/rpc/')) {
       const method = path.slice('/rest/v1/rpc/'.length);
+      if (['seller_fulfillments', 'seller_fulfillment_detail'].includes(method) && req.method === 'POST') {
+        let body = '';
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 2048) return reply({}, 413);
+        }
+        let args;
+        try {
+          args = JSON.parse(body);
+        } catch {
+          return reply({}, 400);
+        }
+        const available = args.p_store_id === id ? [delivery, paidDelivery, doneDelivery] : [];
+        if (method === 'seller_fulfillment_detail')
+          return reply(available.find((row) => row.id === args.p_fulfillment_id) ?? null);
+        return reply(available.filter((row) => (args.p_scope === 'done') === (row.status === 'cancelled')));
+      }
       if (method === 'rate_status' && req.method === 'POST') {
         let text = '';
         for await (const chunk of req) {
@@ -394,21 +524,9 @@ export function fixture() {
         },
       ],
       payments: samplePayments,
+      fulfillment_steps: deliverySteps,
       order_items: lines,
-      payment_obligations: [
-        obligation,
-        {
-          ...obligation,
-          orders: { ...obligation.orders, number: 'P-10042' },
-          id: second,
-          due_date: '2034-01-02',
-          amount_usd: '25',
-          paid_usd: '0',
-          waived_usd: '0',
-          status: 'pending',
-          kind: 'installment',
-        },
-      ],
+      payment_obligations: [obligation, upcoming],
       ledger_entries: [
         {
           id: 4,
@@ -464,7 +582,7 @@ export function fixture() {
           id,
           order_items: lines,
           updated_at: now,
-          fulfillments: [],
+          fulfillments: [delivery],
           payment_obligations: [obligation],
           payments: [samplePayments[3]],
           refunds: [
@@ -485,6 +603,7 @@ export function fixture() {
           ship_to: { city: 'Valencia' },
           is_demo: true,
         },
+        upcomingOrder,
       ],
       stores: accessible,
       categories: sampleCategories,
