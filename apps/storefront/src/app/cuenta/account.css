@@ -75,3 +75,15 @@
 .selling-help summary svg:last-child { margin-left: auto; color: var(--text-secondary); }
 .selling-help[open] summary svg:last-child { transform: rotate(180deg); }
 .buyer-dashboard .selling-help p { margin-block: 4px; font-size: 14px; line-height: 1.5; }
+
+.buyer-heading { flex-wrap: wrap; gap: 12px; }
+.buyer-heading > div { min-width: 0; flex: 1 1 192px; }
+.account-preferences {
+  display: inline-flex; gap: 8px; justify-content: center; align-items: center;
+  font-size: 14px; font-weight: 700; min-height: 44px; padding: 8px 14px;
+  border-radius: 12px; color: var(--brand-pressed); background: var(--brand-soft);
+}
+@media (max-width: 540px) {
+  .buyer-heading > div { flex-basis: calc(100% - 70px); }
+  .account-preferences { width: 100%; }
+}

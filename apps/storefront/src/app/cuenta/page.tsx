@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Heart, ShoppingBag, ShoppingCart, CircleHelp, LogOut, ArrowRight, UserRound, Bell, MapPin } from 'lucide-react';
+import { Heart, ShoppingBag, ShoppingCart, CircleHelp, LogOut, ArrowRight, UserRound, Bell, MapPin, SlidersHorizontal } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { browser } from '@/lib/browser';
 import { BuyerLogin } from '@/components/buyer-login';
@@ -54,6 +54,10 @@ function Account() {
             <h1 id="account-heading" tabIndex={-1}>Mi cuenta</h1>
             {session.user.email && <p>{session.user.email}</p>}
           </div>
+          <Link href="/cuenta/preferencias" prefetch={false} className="account-preferences">
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            Preferencias
+          </Link>
         </header>
         <nav className="account-options" aria-label="Compras y servicios">
           <Link prefetch={false} href="/pedidos">

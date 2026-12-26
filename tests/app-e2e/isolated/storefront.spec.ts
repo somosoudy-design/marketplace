@@ -1,3 +1,4 @@
+import { buyerPreferences } from './buyer-preferences';
 import { cancellationCases, observeCancel } from './buyer-cancel';
 import { test, expect, type Page } from '@playwright/test';
 import { addresses, version } from './address-fixture';
@@ -1141,3 +1142,114 @@ test('enlace de ficha sin tienda definida, variante ajena o respuesta parcial', 
   await expect(page.getByRole('button', { name: 'Volver a intentar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Audífonos/ })).toHaveCount(0);
 });
+
+for (const width of [320, 390, 1280]) {
+  test('preferencias privadas · avisos, personalización e historial a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 820 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
+    const local = await buyerPreferences(page);
+    await signIn(page);
+    await page.getByRole('link', { name: 'Preferencias', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Preferencias y privacidad' })).toBeVisible();
+    const news = page.getByRole('switch', { name: 'Novedades por correo' });
+    await expect(news).toHaveAttribute('aria-checked', 'false');
+    await fits(page);
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+    await news.click();
+    await expect(news).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText('Preferencia guardada.')).toBeVisible();
+    const push = page.getByRole('switch', { name: 'Avisos de la app' });
+    await push.focus();
+    await page.keyboard.press('Space');
+    await expect(push).toHaveAttribute('aria-checked', 'false');
+    const personal = page.getByRole('switch', { name: 'Recomendaciones personalizadas' });
+    await personal.click();
+    await expect(personal).toHaveAttribute('aria-checked', 'false');
+    expect(local.changes).toEqual([
+      { marketing_opt_in: true },
+      { preferences: { other: 'kept', notifications: { order: true, push: false } } },
+      { personalization_enabled: false },
+    ]);
+    const erase = page.getByRole('button', { name: 'Borrar historial', exact: true });
+    const dialog = page.getByRole('dialog');
+    await erase.click();
+    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Conservar historial' })).toBeFocused();
+    await fits(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(erase).toBeFocused();
+    expect(local.cleared).toBe(0);
+    await erase.click();
+    await page.getByRole('button', { name: 'Sí, borrar historial' }).click();
+    await expect(page.getByText('Historial borrado.')).toBeVisible();
+    expect(local.cleared).toBe(1);
+    await page.reload();
+    await expect(news).toHaveAttribute('aria-checked', 'true');
+    await expect(personal).toHaveAttribute('aria-checked', 'false');
+    expect(local.deletion).toBe(0);
+    await page.locator('main').getByRole('link', { name: 'Mi cuenta', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible();
+  });
+}
+for (const scenario of [
+  'otro perfil',
+  'versión antigua',
+  'en paralelo',
+  'sin respuesta',
+  'sin red',
+  'historial incierto',
+  'sin sesión',
+]) {
+  test('preferencias privadas · ' + scenario, async ({ page, context }) => {
+    const local = await buyerPreferences(page);
+    if (scenario === 'sin sesión') {
+      await open(page, '/cuenta/preferencias');
+      await expect(page.getByRole('heading', { name: 'Preferencias y privacidad' })).toBeVisible();
+      expect(local.reads).toBe(0);
+      await expect(page.getByRole('switch')).toHaveCount(0);
+      return;
+    }
+    await signIn(page);
+    if (scenario === 'otro perfil') local.actor = 'a0a00000-0000-4000-8000-000000000991';
+    await open(page, '/cuenta/preferencias');
+    const control = page.getByRole('switch', { name: 'Novedades por correo' });
+    if (scenario === 'otro perfil') {
+      await expect(page.getByText(/No pudimos cargar tus preferencias/)).toBeVisible();
+      await expect(control).toHaveCount(0);
+    } else if (scenario === 'sin red') {
+      await context.setOffline(true);
+      try {
+        await expect(page.getByText(/Estás sin conexión/)).toBeVisible();
+        await expect(control).toHaveAttribute('aria-disabled', 'true');
+        await expect(page.getByRole('button', { name: 'Borrar historial', exact: true })).toBeDisabled();
+      } finally {
+        await context.setOffline(false);
+      }
+      await expect(control).toHaveAttribute('aria-disabled', 'false');
+    } else if (scenario === 'historial incierto') {
+      local.historyLost = true;
+      await page.getByRole('button', { name: 'Borrar historial', exact: true }).click();
+      await page.getByRole('button', { name: 'Sí, borrar historial' }).click();
+      await expect(page.getByText(/No pudimos confirmar si se borró/)).toBeVisible();
+      expect(local.cleared).toBe(1);
+    } else {
+      if (scenario === 'versión antigua') local.updateElsewhere();
+      if (scenario === 'en paralelo') local.conflict = true;
+      if (scenario === 'sin respuesta') local.lost = true;
+      await control.click();
+      if (local.lost) {
+        await expect(control).toHaveAttribute('aria-checked', 'true');
+        await expect(page.getByText('Preferencia guardada.')).toBeVisible();
+      } else {
+        await expect(page.getByText(/Tus preferencias cambiaron/)).toBeVisible();
+        await expect(control).toHaveAttribute('aria-disabled', 'true');
+        await page.getByRole('button', { name: 'Actualizar preferencias' }).click();
+        await expect(control).toHaveAttribute('aria-disabled', 'false');
+        await expect(control).toHaveAttribute('aria-checked', 'false');
+      }
+    }
+    expect(local.changes).toHaveLength(local.conflict || local.lost ? 1 : 0);
+    await fits(page);
+  });
+}

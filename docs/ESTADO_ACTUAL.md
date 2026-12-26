@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Incorporar preferencias e historial a la cuenta web
+
+Página privada en /cuenta/preferencias con ajustes de avisos, ofertas y recomendaciones, historial confirmado y sin sobreescritura de otras opciones. Producción bce38023 desde 06071ae. En Windows pasaron 166 recorridos de tienda, 300 pruebas de tienda y 194 de API. Sigue probar la copia con ofertas y terminar los ajustes de Expo y su caché privada.
+
 ## 26 diciembre 2026 · Unificar el acceso de la app y verificar por código sin exponer el correo
 
 Acceso y recuperación local con formulario centrado, alternativa por correo y reenvíos bajo control del comprador. Pasaron 132 recorridos de Expo web, 198 pruebas de integración, 4 casos de interfaz de Google simulada y 230 comprobaciones de iconos. Sin publicación de apps. La verificación de 06071ae en Mac continúa para la tienda. Siguiente paso, aislar las preferencias del comprador por sesión y ofrecer su gestión en la web.

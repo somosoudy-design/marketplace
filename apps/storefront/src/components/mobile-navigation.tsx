@@ -7,7 +7,7 @@ export function MobileNavigation({pathname,cartUnits,cartKnown}:{pathname:string
   return <nav className="mobile-navigation" aria-label="Navegación principal">
     {destinations.map(({href,label,Icon})=>{
       const current=pathname===href;
-      const account=href==='/cuenta'&&['/pedidos','/direcciones','/favoritos','/notificaciones'].some(route=>pathname===route||pathname.startsWith(route+'/'));
+      const account=href==='/cuenta'&&['/cuenta','/pedidos','/direcciones','/favoritos','/notificaciones'].some(route=>pathname===route||pathname.startsWith(route+'/'));
       const store=href==='/buscar' && pathname.startsWith('/tienda/');
       const section=account||store;
       const isCart=href==='/carrito';

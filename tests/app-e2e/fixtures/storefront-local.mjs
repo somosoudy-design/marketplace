@@ -536,7 +536,18 @@ const tables = {
   app_settings: [{ key: 'support', value: {} }],
 };
 const account = {
-  profiles: [{ id: user.id, full_name: 'Cliente de prueba', email: user.email, phone: null }],
+  profiles: [
+    {
+      updated_at: '2026-11-22T12:00:00.000Z',
+      marketing_opt_in: false,
+      personalization_enabled: true,
+      preferences: { notifications: { push: true }, theme: 'auto' },
+      id: user.id,
+      full_name: 'Cliente de prueba',
+      email: user.email,
+      phone: null,
+    },
+  ],
   orders: [order],
   order_items: [],
   addresses: [buyerAddress],
@@ -585,7 +596,18 @@ const sellerProduct = {
   moderation_events: [],
 };
 const sellerTables = {
-  profiles: [{ id: seller.id, full_name: seller.user_metadata.full_name, email: seller.email, phone: null }],
+  profiles: [
+    {
+      updated_at: '2026-11-22T12:20:00.000Z',
+      marketing_opt_in: false,
+      personalization_enabled: false,
+      preferences: { notifications: { push: false } },
+      id: seller.id,
+      full_name: seller.user_metadata.full_name,
+      email: seller.email,
+      phone: null,
+    },
+  ],
   store_members: [
     {
       user_id: seller.id,

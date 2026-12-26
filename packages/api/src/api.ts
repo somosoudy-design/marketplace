@@ -385,6 +385,11 @@ export function createApi(client: KoraClient) {
     profile: (userId: string) => run<Profile | null>(from('profiles').select('*').eq('id', userId).maybeSingle()),
     updateProfile: (userId: string, patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'preferences' | 'personalization_enabled' | 'marketing_opt_in'>>) =>
       run<Profile>(from('profiles').update(patch).eq('id', userId).select().single()),
+    changePreference: (userId: string, version: string, patch: Partial<Pick<Profile, 'preferences' | 'personalization_enabled' | 'marketing_opt_in'>>) =>
+      run<Profile | null>(from('profiles').update(patch).eq('id', userId).eq('updated_at', version).select().maybeSingle()),
+    pendingDeletion: (userId: string) =>
+      run<{ status: 'requested' | 'in_review' } | null>(from('account_deletion_requests').select('status')
+        .eq('user_id', userId).in('status', ['requested', 'in_review']).limit(1).maybeSingle()),
     /** Uploads a profile photo to the private avatars bucket, in the user's own folder, and returns its path. */
     uploadAvatar: async (userId: string, file: Blob | ArrayBuffer | Uint8Array, contentType: string, ext = 'jpg') => {
       const path = `${userId}/${newIdempotencyKey('avatar')}.${ext}`;

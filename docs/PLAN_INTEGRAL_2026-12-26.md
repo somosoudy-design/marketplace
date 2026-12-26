@@ -23,7 +23,8 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Invitado con dos unidades, persistencia y acceso. También un carrito identificado |
 | [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás. Corrección de dirección en la compra sin perder el plan, revisión de envío y selección al volver. |
 | [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Correo visible junto a copiar, vuelta contextual al producto y una sola acción de pedidos cuando se llega desde allí. Sin enviar correos. |
-| [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador |
+| [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador. Acceso a los ajustes de la cuenta en móvil, escritorio y con teclado. |
+| [`/cuenta/preferencias`](../apps/storefront/src/app/cuenta/preferencias/page.tsx) | Gestionar avisos, recomendaciones e historial sin perder otros ajustes | Preferencias de avisos, ofertas y recomendaciones. Historial con confirmación. Se probaron perfil ajeno, conflicto, desconexión y respuesta perdida sin duplicar la solicitud. |
 | [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Índice por motivo, correo de ayuda y regreso al producto. Textos comerciales originales y metadatos sin plazos inventados. |
 | [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Crear, editar, marcar principal, indicar una ciudad no sugerida, descartar y detectar cambios simultáneos con datos locales. |
 | [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Índice de solicitud y seguimiento, política y pasos conservados. No se envió ninguna solicitud. |
@@ -330,3 +331,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 
 - 132 recorridos de Expo web en Chromium y WebKit, con móvil vertical y horizontal y escritorio. 198 casos de integración de acceso y API. La prueba automática de iconos identifica los nombres que caerían en la etiqueta genérica. Se corrigieron la vuelta y el cierre de secciones.
 - 4 casos de interfaz de Google con proveedor simulado. Datos de prueba, sin solicitar correos a proveedores, iniciar sesiones reales, cambiar contraseñas ni publicar versiones nativas. Faltan los recorridos en un dispositivo instalado.
+
+
+### Controles de cuenta en la web y publicación de las colecciones
+
+- /cuenta/preferencias es privada y está fuera del índice. Los cambios se limitan al campo elegido, la cuenta y la versión que se revisó. La confirmación de borrar historial conserva el foco y los pedidos. No se envían operaciones reales en las pruebas.
+- 166 recorridos en Windows, 20 específicos de preferencias en dos navegadores, 300 pruebas de tienda y 194 de API. La prueba de cambios de cuenta y de conexión usa datos locales. El enlace de eliminación lleva a la página de información existente.
+- 06071ae se publicó en mayami.app en la versión bce38023 a las 22:55 UTC del 26 de diciembre. Mac con ofertas, 146 recorridos en Chromium y WebKit y 14 pares de respuestas equivalentes. 25 lecturas anónimas y 18 comprobaciones de navegador en producción. El mapa conserva 173 URL. El nombre antiguo de la Monstera da un solo 308 a la ficha canónica. La variante se conserva.

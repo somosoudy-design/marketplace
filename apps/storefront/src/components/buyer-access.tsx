@@ -23,6 +23,10 @@ export function accessContext(back: string) {
   if (path.startsWith('/pagar/')) return {
     title: 'Revisa tu pago', login: purchaseAccount, register: 'Para consultar el pago, usa la cuenta de la compra.',
   };
+  if (path === '/cuenta/preferencias') return {
+    title: 'Preferencias y privacidad', login: 'Entra para elegir los avisos y las sugerencias de tu cuenta.',
+    register: 'Elige los avisos y las sugerencias de tu cuenta.',
+  };
   if (path === '/notificaciones') return {
     title: 'Tus notificaciones', login: 'Entra para ver los avisos sobre tus compras.',
     register: 'Recibe avisos sobre tus compras en MAYAMI.',
