@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { panelLoginPath, safePanelReturn, selectedStore } from '../src/lib/panel-navigation';
+import { panelHome, panelLoginPath, safePanelReturn, selectedStore } from '../src/lib/panel-navigation';
 
 const a = '11111111-1111-4111-8111-111111111111';
 const b = '22222222-2222-4222-8222-222222222222';
 
 describe('panel navigation', () => {
+  it('resolves a single landing route after role lookup, including dual profiles', () => {
+    expect(panelHome(true, true)).toBe('/admin');
+    expect(panelHome(true, false)).toBe('/admin');
+    expect(panelHome(false, true)).toBe('/vendedor');
+    expect(panelHome(false, false)).toBe('/sin-acceso');
+  });
   it('restores the requested seller or platform profile after login', () => {
     for (const path of ['/vendedor/tienda', '/admin/tiendas/perfil']) {
       const search = '?id=' + b;
@@ -30,7 +36,8 @@ describe('panel navigation', () => {
     expect(safePanelReturn('/vendedor/tienda?id=bad')).toBe('/sin-acceso');
   });
   it('an explicitly requested shop cannot fall back to a different membership', () => {
-    const first = {id: a}, second = {id: b};
+    const first = { id: a },
+      second = { id: b };
     expect(selectedStore([first, second], b, a)).toBe(second);
     expect(selectedStore([first], b, a)).toBeNull();
     expect(selectedStore([first], '', a)).toBeNull();

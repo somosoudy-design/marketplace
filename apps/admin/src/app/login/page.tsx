@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Input, Notice } from '@/components/ui';
 import { authErrorMessage, useAuth } from '@/lib/auth';
-import { safePanelReturn } from '@/lib/panel-navigation';
+import { panelHome, safePanelReturn } from '@/lib/panel-navigation';
 import { isConfigured } from '@/lib/env';
 import { BrandMark } from '@/components/BrandMark';
 
 export default function LoginPage() {
-  const { signIn, session, ready } = useAuth();
+  const { signIn, session, ready, isAdmin, isSeller, accessError } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,9 +19,10 @@ export default function LoginPage() {
   const submitting = useRef(false);
 
   useEffect(() => {
-    if (ready && session)
-      router.replace(safePanelReturn(new URLSearchParams(window.location.search).get('returnTo')) ?? '/');
-  }, [ready, session, router]);
+    if (!ready || !session) return;
+    const requested = safePanelReturn(new URLSearchParams(window.location.search).get('returnTo'));
+    router.replace(requested ?? (accessError ? '/' : panelHome(isAdmin, isSeller)));
+  }, [ready, session, router, isAdmin, isSeller, accessError]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

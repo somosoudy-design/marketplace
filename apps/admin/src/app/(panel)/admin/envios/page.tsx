@@ -1,183 +1,351 @@
 'use client';
-import { FLOW_LABEL } from '@kora/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FLOW_LABEL, PAYMENT_STATUS_LABEL } from '@kora/core';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useSteps } from '@/components/Fulfillment';
+import { Pagination } from '@/components/Pagination';
 import { useToast } from '@/components/toast';
-import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Table, Tabs, Td, Textarea } from '@/components/ui';
-import { ago, date, dateTime } from '@/lib/format';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Empty,
+  ErrorBox,
+  Field,
+  Input,
+  Loading,
+  Notice,
+  PageHeader,
+  Table,
+  Tabs,
+  Td,
+} from '@/components/ui';
+import { ago, date, orderPayTone } from '@/lib/format';
 import { useStoresIndex } from '@/lib/hooks';
-import { db, kora, rpc, run } from '@/lib/kora';
-
-type Batch = { id: string; code: string; step_code: string; description: string | null; carrier: string | null; tracking_number: string | null; created_at: string; updated_at: string; fulfillments: { count: number }[] };
-type F = { id: string; seq: number; flow: string; status: string; store_id: string; cargo_batch_id: string | null; eta_max_date: string | null; created_at: string; orders: { id: string; number: string; payment_status: string } | null };
+import { run } from '@/lib/kora';
+import { usePanelDecision } from '@/lib/panel-decision';
+import { useOrderDay } from '@/lib/use-order-day';
+import { usePanelTab } from '@/lib/panel-filters';
+import { assignable, type Batch, type Shipment } from '@/lib/batch-review';
+import { useBatches, useShipments } from './data';
+import { BatchDialog } from './BatchDialog';
+import { Assign } from './Assign';
 
 export default function ShippingPage() {
-  const [tab, setTab] = useState<'batches' | 'unassigned' | 'active'>('batches');
-  const [creating, setCreating] = useState(false);
-  const [openBatch, setOpenBatch] = useState<Batch | null>(null);
-  const { label } = useSteps();
-  const stores = useStoresIndex();
-  const batches = useQuery({ queryKey: ['batches'], queryFn: () => run<Batch[]>(db('cargo_batches').select('*, fulfillments(count)').order('created_at', { ascending: false }).limit(100)) });
-  const fulfillments = useQuery({
-    queryKey: ['active-fulfillments'],
-    queryFn: () => run<F[]>(db('fulfillments').select('id, seq, flow, status, store_id, cargo_batch_id, eta_max_date, created_at, orders(id, number, payment_status)').not('status', 'in', '(delivered,cancelled)').order('created_at').limit(500)),
-  });
-  const unassigned = (fulfillments.data ?? []).filter((f) => f.flow === 'import_order' && !f.cargo_batch_id);
-
+  return (
+    <Suspense fallback={<Loading />}>
+      <Shipping />
+    </Suspense>
+  );
+}
+function Shipping() {
+  const [tab, setTab] = usePanelTab(['batches', 'unassigned', 'active'] as const);
+  const [creating, create] = useState(false);
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Lotes y envíos" description="Los pedidos por encargo viajan agrupados en lotes de carga: al avanzar un lote, cada entrega que cumpla sus requisitos de pago avanza con él y el cliente recibe el aviso." actions={<Button icon={Plus} onClick={() => setCreating(true)}>Nuevo lote</Button>} />
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'batches', label: 'Lotes', count: batches.data?.length }, { value: 'unassigned', label: 'Encargos sin lote', count: unassigned.length }, { value: 'active', label: 'Entregas en curso', count: fulfillments.data?.length }]} />
+      <PageHeader
+        eyebrow="Operación"
+        title="Lotes y envíos"
+        description="Agrupa los encargos o consulta el estado de cada entrega."
+        actions={
+          <Button icon={Plus} onClick={() => create(true)}>
+            Nuevo lote
+          </Button>
+        }
+      />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'batches', label: 'Lotes' },
+          { value: 'unassigned', label: 'Sin lote' },
+          { value: 'active', label: 'En curso' },
+        ]}
+      />
       {tab === 'batches' ? (
-        <Card padded={false}>
-          {batches.isPending ? <Loading /> : batches.isError ? <ErrorBox error={batches.error} /> : !batches.data.length ? <Empty title="Aún no hay lotes" body="Crea un lote cuando compres mercancía para varios encargos." /> : (
-            <Table head={['Lote', 'Estado', 'Entregas', 'Transporte', 'Actualizado', '']}>
-              {batches.data.map((b) => (
-                <tr key={b.id} className="hover:bg-sunken/50">
-                  <Td><p className="font-semibold">{b.code}</p>{b.description ? <p className="text-[12px] text-ink-3">{b.description}</p> : null}</Td>
-                  <Td><Badge tone="brand">{label('import_order', b.step_code)}</Badge></Td>
-                  <Td className="tabular">{b.fulfillments?.[0]?.count ?? 0}</Td>
-                  <Td className="text-ink-2">{[b.carrier, b.tracking_number].filter(Boolean).join(' · ') || '—'}</Td>
-                  <Td className="whitespace-nowrap text-ink-3">{ago(b.updated_at)}</Td>
-                  <Td className="text-right"><Button size="sm" variant="secondary" onClick={() => setOpenBatch(b)}>Abrir</Button></Td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </Card>
-      ) : tab === 'unassigned' ? (
-        <Unassigned rows={unassigned} batches={batches.data ?? []} storeName={stores.name} />
+        <Batches />
       ) : (
-        <Card padded={false}>
-          {fulfillments.isPending ? <Loading /> : !fulfillments.data?.length ? <Empty title="No hay entregas en curso" /> : (
-            <Table head={['Pedido', 'Entrega', 'Tienda', 'Flujo', 'Estado', 'Llega a más tardar']}>
-              {fulfillments.data.map((f) => (
-                <tr key={f.id}>
-                  <Td><Link className="font-semibold text-brand" href={`/admin/pedidos/ver?id=${f.orders?.id}`}>{f.orders?.number}</Link></Td>
-                  <Td>{f.seq}</Td><Td>{stores.name(f.store_id)}</Td><Td>{FLOW_LABEL[f.flow]}</Td>
-                  <Td><Badge tone="brand">{label(f.flow, f.status)}</Badge></Td>
-                  <Td className={f.eta_max_date && new Date(f.eta_max_date) < new Date() ? 'font-semibold text-danger' : 'text-ink-2'}>{date(f.eta_max_date)}</Td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </Card>
+        <Shipments key={tab} picking={tab === 'unassigned'} newBatch={() => create(true)} />
       )}
-      <CreateBatch open={creating} onClose={() => setCreating(false)} />
-      <BatchDialog batch={openBatch} onClose={() => setOpenBatch(null)} storeName={stores.name} />
+      {creating && <CreateBatch close={() => create(false)} />}
+    </>
+  );
+}
+function Batches() {
+  const { rows, q, term, typing, value, search, page, more, change } = useBatches();
+  const [open, set] = useState<Batch | null>(null);
+  const { label } = useSteps();
+  return (
+    <>
+      <Input
+        aria-label="Buscar lote"
+        className="mb-4 max-w-sm"
+        value={value}
+        type="search"
+        placeholder="Buscar por código de lote"
+        onChange={(e) => search(e.target.value)}
+      />
+      <Card padded={false}>
+        {typing || q.isPending ? (
+          <Loading />
+        ) : q.isError ? (
+          <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
+        ) : !rows.length ? (
+          <Empty
+            title={page ? 'No hay más lotes' : term ? 'No encontramos ese lote' : 'Aún no hay lotes'}
+            body={term ? 'Revisa el código del lote.' : 'Crea un lote para agrupar varios encargos.'}
+          />
+        ) : (
+          <Table head={['Lote', 'Estado', 'Entregas', 'Transporte', 'Actualizado', '']}>
+            {rows.map((b) => (
+              <tr key={b.id} className="hover:bg-sunken/50">
+                <Td>
+                  <p className="font-semibold">{b.code}</p>
+                  {b.description && <p className="text-xs text-ink-2">{b.description}</p>}
+                </Td>
+                <Td>
+                  <Badge tone="brand">{label('import_order', b.step_code)}</Badge>
+                </Td>
+                <Td>{b.fulfillments[0]?.count ?? 'Por revisar'}</Td>
+                <Td>{[b.carrier, b.tracking_number].filter(Boolean).join(' · ') || 'Sin registrar'}</Td>
+                <Td>{ago(b.updated_at)}</Td>
+                <Td className="text-right">
+                  <Button variant="secondary" size="sm" aria-label={'Abrir lote ' + b.code} onClick={() => set(b)}>
+                    Abrir
+                  </Button>
+                </Td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+      <Pagination label="lotes" page={page} more={more} change={change} busy={q.isFetching || typing} />
+      {open && <BatchDialog batch={open} key={open.id} close={() => set(null)} />}
     </>
   );
 }
 
-function Unassigned({ rows, batches, storeName }: { rows: F[]; batches: Batch[]; storeName: (id: string) => string }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const { label } = useSteps();
-  const [sel, setSel] = useState<string[]>([]);
-  const [batchId, setBatchId] = useState('');
-  const open = batches.filter((b) => b.step_code !== 'delivered');
-  const assign = useMutation({
-    mutationFn: () => rpc<number>('assign_to_batch', { p_batch_id: batchId || open[0]?.id, p_fulfillment_ids: sel }),
-    onSuccess: (n) => { toast.ok(`${n} entregas asignadas al lote`); setSel([]); qc.invalidateQueries(); },
-    onError: toast.error,
-  });
-  if (!rows.length) return <Card><Empty title="Todos los encargos tienen lote" /></Card>;
+function Shipments({ picking, newBatch }: { picking: boolean; newBatch: () => void }) {
+  const stores = useStoresIndex();
+  const { steps, label, query } = useSteps();
+  const today = useOrderDay();
+  const { rows, q, typing, term, value, search, page, more, change } = useShipments(picking);
+  const [items, set] = useState<Shipment[]>([]);
+  const [open, setOpen] = useState(false);
+  const reset = () => {
+    set([]);
+    setOpen(false);
+  };
+  const issue = q.isError || query.isError || !!stores.error;
   return (
-    <Card padded={false}>
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-        <span className="text-sm text-ink-2">{sel.length} seleccionadas</span>
-        <Select aria-label="Lote" value={batchId || open[0]?.id || ''} onChange={(e) => setBatchId(e.target.value)} className="h-9 w-auto">
-          {open.map((b) => <option key={b.id} value={b.id}>{b.code} · {label('import_order', b.step_code)}</option>)}
-        </Select>
-        <Button size="sm" disabled={!sel.length || !open.length} loading={assign.isPending} onClick={() => assign.mutate()}>Asignar al lote</Button>
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Input
+          aria-label="Buscar pedido"
+          type="search"
+          className="max-w-sm"
+          value={value}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Número de pedido"
+        />
+        {picking && !items.length && (
+          <p className="text-sm text-ink-2">Selecciona encargos para asignarlos a un lote.</p>
+        )}
       </div>
-      <Table head={['', 'Pedido', 'Tienda', 'Estado', 'Pago', 'Creado']}>
-        {rows.map((f) => (
-          <tr key={f.id}>
-            <Td><input type="checkbox" aria-label={`Seleccionar ${f.orders?.number}`} checked={sel.includes(f.id)} onChange={(e) => setSel((x) => (e.target.checked ? [...x, f.id] : x.filter((i) => i !== f.id)))} /></Td>
-            <Td className="font-semibold">{f.orders?.number} · {f.seq}</Td><Td>{storeName(f.store_id)}</Td>
-            <Td><Badge tone="brand">{label(f.flow, f.status)}</Badge></Td>
-            <Td>{f.orders?.payment_status === 'unpaid' ? <Badge tone="warning">Sin anticipo</Badge> : <Badge tone="success">Con pago</Badge>}</Td>
-            <Td className="text-ink-3">{ago(f.created_at)}</Td>
-          </tr>
-        ))}
-      </Table>
-    </Card>
-  );
-}
-
-function CreateBatch({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [f, setF] = useState({ code: '', description: '', carrier: '', tracking: '' });
-  const m = useMutation({
-    mutationFn: () => run(db('cargo_batches').insert({ code: f.code.trim().toUpperCase(), description: f.description.trim() || null, carrier: f.carrier.trim() || null, tracking_number: f.tracking.trim() || null })),
-    onSuccess: () => { toast.ok('Lote creado'); qc.invalidateQueries({ queryKey: ['batches'] }); setF({ code: '', description: '', carrier: '', tracking: '' }); onClose(); },
-    onError: toast.error,
-  });
-  return (
-    <Dialog open={open} onClose={onClose} title="Nuevo lote de carga" footer={<Button disabled={!f.code.trim()} loading={m.isPending} onClick={() => m.mutate()}>Crear lote</Button>}>
-      <div className="flex flex-col gap-4">
-        <Field label="Código" hint="Único. Ej.: MIA-2026-10-A"><Input autoFocus value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
-        <Field label="Descripción"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Transportista"><Input value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })} /></Field>
-          <Field label="Guía"><Input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value })} /></Field>
+      {picking && items.length > 0 && (
+        <div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-2 shadow-sm">
+          <Button size="sm" variant="secondary" onClick={reset}>
+            Limpiar
+          </Button>
+          <Button
+            disabled={issue || q.isFetching || query.isFetching || typing}
+            size="sm"
+            onClick={() => setOpen(true)}
+          >
+            Elegir lote ({items.length})
+          </Button>
         </div>
-      </div>
-    </Dialog>
+      )}
+      <Card padded={false}>
+        {typing || q.isPending || query.isPending || stores.isPending ? (
+          <Loading />
+        ) : issue ? (
+          <ErrorBox
+            error={q.error ?? query.error ?? stores.error}
+            onRetry={() => {
+              void q.refetch();
+              void query.refetch();
+              void stores.refetch();
+            }}
+          />
+        ) : !rows.length ? (
+          <Empty
+            title={
+              page
+                ? 'No hay más entregas'
+                : term
+                  ? 'No encontramos ese pedido'
+                  : picking
+                    ? 'No hay encargos sin lote'
+                    : 'No hay entregas en curso'
+            }
+            body={term ? 'Revisa el número o busca en otra pestaña.' : undefined}
+          />
+        ) : (
+          <Table
+            head={[
+              'Pedido',
+              'Tienda',
+              ...(picking ? [] : ['Flujo']),
+              'Estado',
+              'Pago',
+              picking ? 'Creación' : 'Entrega estimada',
+            ]}
+          >
+            {rows.map((f) => {
+              const o = f.orders,
+                late = f.eta_max_date && f.eta_max_date < today;
+              return (
+                <tr key={f.id} className={items.some((i) => i.id === f.id) ? 'bg-brand-soft' : 'hover:bg-sunken/50'}>
+                  <Td>
+                    <div className="flex items-center gap-2">
+                      {picking && (
+                        <>
+                          {assignable(f, steps) ? (
+                            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2">
+                              <input
+                                type="checkbox"
+                                className="size-5 accent-brand"
+                                aria-label={'Seleccionar ' + o?.number + ' entrega ' + f.seq}
+                                checked={items.some((i) => i.id === f.id)}
+                                onChange={(e) => {
+                                  const checked = e.target.checked;
+                                  set((prev) => (checked ? [...prev, f] : prev.filter((i) => i.id !== f.id)));
+                                }}
+                              />
+                            </label>
+                          ) : (
+                            <span className="text-xs">Revisar pedido</span>
+                          )}
+                        </>
+                      )}
+                      <div className="min-w-0">
+                        {o ? (
+                          <Link
+                            prefetch={false}
+                            className="font-semibold text-brand"
+                            href={'/admin/pedidos/ver?id=' + o.id}
+                          >
+                            {o.number}
+                          </Link>
+                        ) : (
+                          'Sin pedido'
+                        )}
+                        <p className="text-xs text-ink-2">Entrega {f.seq}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td>{stores.name(f.store_id)}</Td>
+                  {!picking && <Td>{FLOW_LABEL[f.flow] ?? 'Otro'}</Td>}
+                  <Td>
+                    <Badge tone="brand">{label(f.flow, f.status)}</Badge>
+                  </Td>
+                  <Td>
+                    <Badge tone={orderPayTone[o?.payment_status ?? '']}>
+                      {PAYMENT_STATUS_LABEL[o?.payment_status ?? ''] ?? 'Sin confirmar'}
+                    </Badge>
+                  </Td>
+                  {picking ? (
+                    <Td>{ago(f.created_at)}</Td>
+                  ) : (
+                    <Td className={late ? 'font-semibold text-danger' : 'text-ink-2'}>
+                      {f.eta_max_date ? date(f.eta_max_date) : 'Por definir'}
+                      {late && <div className="text-xs">Fecha superada</div>}
+                    </Td>
+                  )}
+                </tr>
+              );
+            })}
+          </Table>
+        )}
+      </Card>
+      <Pagination page={page} change={change} more={more} busy={q.isFetching || typing} label="entregas" />
+      {open && (
+        <Assign
+          rows={items}
+          close={() => setOpen(false)}
+          reset={reset}
+          newBatch={() => {
+            setOpen(false);
+            newBatch();
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function BatchDialog({ batch, onClose, storeName }: { batch: Batch | null; onClose: () => void; storeName: (id: string) => string }) {
-  const qc = useQueryClient();
+function CreateBatch({ close }: { close: () => void }) {
   const toast = useToast();
-  const { steps, label } = useSteps();
-  const [step, setStep] = useState('');
-  const [note, setNote] = useState('');
-  const items = useQuery({
-    queryKey: ['batch-items', batch?.id],
-    queryFn: () => run<F[]>(db('fulfillments').select('id, seq, flow, status, store_id, cargo_batch_id, eta_max_date, created_at, orders(id, number, payment_status)').eq('cargo_batch_id', batch!.id).order('created_at')),
-    enabled: !!batch,
-  });
-  const cur = steps.find((s) => s.flow === 'import_order' && s.code === batch?.step_code);
-  const nextSteps = steps.filter((s) => s.flow === 'import_order' && !s.is_terminal && s.code !== 'cancelled' && (!cur || s.seq > cur.seq));
-  const target = step || nextSteps[0]?.code || '';
-  const advance = useMutation({
-    mutationFn: () => kora().api.admin.updateBatch(batch!.id, target, note.trim() || undefined),
-    onSuccess: (r) => {
-      toast.ok(`Lote en «${label('import_order', target)}»: ${r.updated} entregas avanzaron${r.skipped.length ? `, ${r.skipped.length} quedaron pendientes` : ''}`);
-      qc.invalidateQueries();
-      setNote(''); setStep('');
-      onClose();
+  const [f, set] = useState({ code: '', description: '', carrier: '', tracking: '' });
+  const code = f.code.trim().toUpperCase();
+  const decision = usePanelDecision({
+    enabled: !!code,
+    invalidate: ['batches'],
+    verify: async ({ client }) =>
+      !(await run<{ id: string } | null>(client.from('cargo_batches').select('id').eq('code', code).maybeSingle())),
+    staleMessage: 'Ya existe un lote con ese código. Búscalo antes de crear otro.',
+    submit: ({ client }) =>
+      run(
+        client.from('cargo_batches').insert({
+          code,
+          description: f.description.trim() || null,
+          carrier: f.carrier.trim() || null,
+          tracking_number: f.tracking.trim() || null,
+        }),
+      ),
+    complete: () => {
+      toast.ok('Lote ' + code + ' creado');
+      close();
     },
-    onError: toast.error,
   });
-  if (!batch) return null;
   return (
-    <Dialog open onClose={onClose} wide title={`Lote ${batch.code}`} footer={nextSteps.length ? <Button loading={advance.isPending} onClick={() => advance.mutate()}>Avanzar lote</Button> : undefined}>
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-2 text-sm"><Badge tone="brand">{label('import_order', batch.step_code)}</Badge><span className="text-ink-3">creado {dateTime(batch.created_at)}</span></div>
-        {nextSteps.length ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Avanzar a"><Select value={target} onChange={(e) => setStep(e.target.value)}>{nextSteps.map((s) => <option key={s.code} value={s.code}>{s.label}</option>)}</Select></Field>
-            <Field label="Nota para los clientes (opcional)"><Textarea className="min-h-10" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-          </div>
-        ) : <Notice tone="success">El lote completó su recorrido. La entrega final se marca en cada pedido.</Notice>}
-        <Notice tone="info">Las entregas sin el pago requerido para el siguiente estado no avanzan y se informan como pendientes.</Notice>
-        <Table head={['Pedido', 'Tienda', 'Estado', 'Pago']}>
-          {(items.data ?? []).map((f) => (
-            <tr key={f.id}>
-              <Td><Link className="font-semibold text-brand" href={`/admin/pedidos/ver?id=${f.orders?.id}`}>{f.orders?.number}</Link> · {f.seq}</Td>
-              <Td>{storeName(f.store_id)}</Td><Td>{label(f.flow, f.status)}</Td>
-              <Td>{f.orders?.payment_status === 'unpaid' ? <Badge tone="warning">Sin anticipo</Badge> : <Badge tone="success">Con pago</Badge>}</Td>
-            </tr>
-          ))}
-        </Table>
-      </div>
+    <Dialog
+      open
+      busy={decision.pending}
+      onClose={close}
+      title="Nuevo lote"
+      footer={
+        <Button disabled={!code || !!decision.issue} loading={decision.pending} onClick={decision.confirm}>
+          Crear lote
+        </Button>
+      }
+    >
+      <fieldset className="grid min-w-0 gap-4" disabled={decision.pending || !!decision.issue}>
+        <Field label="Código" hint="Usa un código único. Por ejemplo, MIA-26-A.">
+          <Input
+            autoFocus
+            autoComplete="off"
+            value={f.code}
+            className="uppercase"
+            onChange={(e) => set({ ...f, code: e.target.value })}
+          />
+        </Field>
+        <Field label="Descripción (opcional)">
+          <Input value={f.description} onChange={(e) => set({ ...f, description: e.target.value })} />
+        </Field>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <Field label="Transportista (opcional)">
+            <Input value={f.carrier} onChange={(e) => set({ ...f, carrier: e.target.value })} />
+          </Field>
+          <Field label="Guía (opcional)">
+            <Input value={f.tracking} onChange={(e) => set({ ...f, tracking: e.target.value })} />
+          </Field>
+        </div>
+        {decision.issue && <Notice tone="danger">{decision.issue}</Notice>}
+      </fieldset>
     </Dialog>
   );
 }

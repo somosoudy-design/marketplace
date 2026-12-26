@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Elegir lotes, revisar entregas agrupadas y abrir el panel sin saltos
+
+El panel filtra y pagina lotes y entregas antes de seleccionar, requiere destino y revisa cambios de pago, etapa y pertenencia. Se reduce una navegación al iniciar sesión. Pruebas locales de panel en Windows con 170 recorridos en Chromium y WebKit, 187 casos de administración, 38 de herramientas, tipos, lint y compilación. Tienda publicada en 8f08b2a. Pendiente validar y publicar el panel con las ofertas preservadas. Sin operaciones ni datos reales.
+
 ## 26 diciembre 2026 · Revisar las entregas antes de despachar desde el panel y la app
 
 La página de pedidos del vendedor permite buscar y revisar entregas. Se comprueban pago, estado, artículos, guía y sesión antes de guardar. Pruebas con datos ficticios en Windows, con 150 casos de navegador de panel, 179 de administración, 38 de herramientas, 209 de core y 28 de Expo web. Panel 2f8facd y tienda 8f08b2a en producción. Pendiente publicar el panel de pedidos después de revisar los lotes. Sin pedidos, envíos ni cambios financieros reales.

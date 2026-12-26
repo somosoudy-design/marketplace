@@ -50,7 +50,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/configuracion`](../apps/admin/src/app/%28panel%29/admin/configuracion/page.tsx) | Identificar ajustes modificables y restricciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vencidas y por vencer con el mismo corte diario del panel. Saldo neto, consulta por número, 161 filas y enlace a la sección Saldo. |
-| [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Lotes y entregas por páginas. Asignación explícita, revisión de etapa, pagos y notas públicas, resultados parciales y pérdida de respuesta con simulación local. |
 | [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/inventario`](../apps/admin/src/app/%28panel%29/admin/inventario/page.tsx) | Identificar la variante correcta y la disponibilidad | Vista en ambos motores y prueba de conflicto al guardar |
 | [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Saldo libre por tienda, confirmaciones, importes exactos, historial y respuesta interrumpida con pagos simulados. |
@@ -79,7 +79,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Perfil con dos tiendas locales, salida, foto temporal, comparación de cambios simultáneos y guardado simulado. |
 | [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Búsqueda, cancelación y devolución por separado. Límite visible a 500 filas, grupos de 25 y prueba de búsqueda de la última. |
-| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px |
+| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px. Entrada directa por rol cuando no hay un destino de retorno. |
 | [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local |
 | [`/sin-acceso`](../apps/admin/src/app/sin-acceso/page.tsx) | Explicar permisos y permitir salir o reintentar | Perfil local de comprador sin roles |
 
@@ -207,3 +207,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - El vendedor puede encontrar una entrega por pedido, transportista, guía o artículo. Se indica cuándo el historial llega al límite de la consulta y se distinguen las entregas cerradas.
 - Antes de despachar se comprueban artículos, pago y estado. Sin adelantar una etapa por defecto. Entregar requiere confirmación expresa. La guía se exige al despachar a domicilio, con el transporte de la tienda, si aún no existe.
 - El panel y la app vuelven a leer la entrega antes de guardar y descartan cambios de sesión. Se probó la respuesta perdida con datos ficticios. Estas comprobaciones complementan la validación del servidor y no sustituyen una transacción.
+
+### Envíos agrupados y acceso directo
+
+- Lotes, encargos sin lote y entregas en curso se consultan por separado. La búsqueda se aplica antes de limitar el resultado y la selección se conserva entre páginas de encargos.
+- Al asignar hay que identificar el lote y revisar los pedidos. Se vuelve a comprobar que cada entrega siga sin lote. La vista previa separa entregas que avanzan, pendientes de pago y sin cambios. Si falta información, cambia el grupo o falla la lectura, se detiene el avance. No se envía una segunda operación al perder la respuesta.
+- Se usa la misma regla de destino en el índice y el acceso al panel para evitar la navegación intermedia. Los enlaces de retorno validados siguen teniendo prioridad y se conservan los controles de cada rol.

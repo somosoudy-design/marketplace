@@ -141,6 +141,67 @@ const deliverySteps = [
   seller_can_set: n > 0 && code !== 'cancelled',
   notify_buyer: n > 0,
 }));
+const cargoSteps = [
+  ['confirmed', 'Encargo confirmado'],
+  ['purchased', 'Comprado'],
+  ['to_locker', 'En camino al casillero'],
+  ['customs', 'En aduana'],
+  ['out_for_delivery', 'En reparto'],
+  ['delivered', 'Entregado'],
+  ['cancelled', 'Cancelado'],
+].map(([code, label], i) => ({
+  flow: 'import_order',
+  code,
+  label,
+  buyer_label: label,
+  seq: i + 1,
+  requires_payment: i === 0 || i === 6 ? null : i >= 4 ? 'full' : 'down_payment',
+  seller_can_set: false,
+  notify_buyer: i > 0,
+  is_terminal: i >= 5,
+}));
+const cargoBatch = {
+  id,
+  code: 'MIA-26-A',
+  step_code: 'purchased',
+  description: 'Accesorios para el hogar',
+  carrier: 'Transporte de prueba',
+  tracking_number: 'LOCAL-5050',
+  created_at: now,
+  updated_at: now,
+  fulfillments: [{ count: 2 }],
+};
+const cargoRows = Array.from({ length: 4 }, (_, i) => ({
+  id: '20000000-0000-4000-8000-00000000000' + (i + 1),
+  order_id: i % 2 ? second : id,
+  store_id: id,
+  flow: 'import_order',
+  seq: i < 2 ? 1 : 2,
+  status: i < 2 ? 'purchased' : 'confirmed',
+  cargo_batch_id: i < 2 ? id : null,
+  created_at: now,
+  eta_max_date: i % 2 ? null : '2034-01-24',
+  orders:
+    i % 2
+      ? {
+          id: second,
+          number: upcomingOrder.number,
+          status: 'placed',
+          payment_status: 'unpaid',
+          paid_usd: 0,
+          total_usd: 25,
+          payment_obligations: [{ seq: 1, status: 'pending' }],
+        }
+      : {
+          id,
+          number: 'P-10038',
+          status: 'in_progress',
+          payment_status: 'partially_paid',
+          paid_usd: 20,
+          total_usd: 69.9,
+          payment_obligations: [{ seq: 1, status: 'paid' }],
+        },
+}));
 const delivery = {
   id,
   order_id: id,
@@ -524,7 +585,19 @@ export function fixture() {
         },
       ],
       payments: samplePayments,
-      fulfillment_steps: deliverySteps,
+      fulfillment_steps: [...deliverySteps, ...cargoSteps],
+      cargo_batches: [
+        cargoBatch,
+        {
+          ...cargoBatch,
+          id: second,
+          code: 'MAR-25',
+          description: 'Lote en preparación',
+          tracking_number: null,
+          fulfillments: [{ count: 0 }],
+        },
+      ],
+      fulfillments: cargoRows,
       order_items: lines,
       payment_obligations: [obligation, upcoming],
       ledger_entries: [
@@ -618,6 +691,12 @@ export function fixture() {
         out = out.filter(
           (row) => String(field.split('.').reduce((data, name) => data?.[name], row)) === value.slice(3),
         );
+      if (table === 'fulfillments' && field === 'id' && value.startsWith('in.('))
+        out = out.filter((r) => value.slice(4, -1).split(',').includes(r.id));
+      if (table === 'fulfillments' && field === 'cargo_batch_id' && value === 'is.null')
+        out = out.filter((r) => r.cargo_batch_id === null);
+      if ((table === 'fulfillments' || table === 'cargo_batches') && value.startsWith('not.in.('))
+        out = out.filter((r) => !value.slice(8, -1).split(',').includes(r[field]));
       if (field === 'status' && value.startsWith('in.('))
         out = out.filter((row) => value.slice(4, -1).split(',').includes(row.status));
       if (field === 'due_date' && value.startsWith('lt.')) out = out.filter((row) => row.due_date < value.slice(3));
