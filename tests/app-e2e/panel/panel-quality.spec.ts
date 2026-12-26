@@ -42,7 +42,7 @@ async function proofDialog(page: Page, contentType: string, body: string, should
     ? route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ statusCode: '403', message: 'fixture: unavailable' }) })
     : route.fulfill({ status: 200, contentType, body }));
   await page.goto('/admin/pagos');
-  await page.getByRole('button', { name: 'Revisar', exact: true }).first().click();
+  await page.getByRole('button', { name: /^Revisar pago / }).first().click();
   return page.getByRole('dialog', { name: /^Pago PG-/ });
 }
 
@@ -75,7 +75,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     const dialog = await proofDialog(page, 'application/pdf', pdf);
     await expect(dialog.getByRole('link', { name: 'Abrir comprobante PDF', exact: true })).toBeVisible();
-    for (const name of ['Cerrar', 'Rechazar', 'Llegó un monto distinto', 'Confirmar recibido']) {
+    for (const name of ['Cerrar', 'Rechazar', 'Abono parcial', 'Monto completo']) {
       const button = dialog.getByRole('button', { name, exact: true });
       const rect = await button.boundingBox();
       expect(rect).not.toBeNull();
@@ -130,13 +130,13 @@ test.describe('before hydration', () => {
 });
 
 test('admin review pending keeps destructive alternatives and dismissal locked',async({page})=>{
- await page.goto('http://127.0.0.1:3100/login');
+ await page.goto('/login');
  await page.getByLabel('Correo',{exact:true}).fill('admin@example.com');
  await page.getByLabel('Contraseña',{exact:true}).fill('Demo-1234');
  await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await expect(page).not.toHaveURL(/\/login/);
- await page.goto('http://127.0.0.1:3100/admin/pagos');
- await page.getByRole('button',{name:'Revisar',exact:true}).first().click();
+ await page.goto('/admin/pagos');
+ await page.getByRole('button',{name:/^Revisar pago /}).first().click();
  const dialog=page.getByRole('dialog');
  let requested=false;let release:()=>void=()=>{};
  await page.route('**/rpc/review_payment',async r=>{
@@ -145,15 +145,19 @@ test('admin review pending keeps destructive alternatives and dismissal locked',
    await r.abort('failed'); // never send this test's approval to any backend
  });
  try{
-  await dialog.getByRole('button',{name:'Confirmar recibido',exact:true}).click();
+  await dialog.getByRole('button',{name:'Monto completo',exact:true}).click();
+  await dialog.getByRole('button',{name:'Confirmar total',exact:true}).click();
   await expect.poll(()=>requested).toBe(true);
-  await expect(dialog.getByRole('button',{name:'Rechazar',exact:true})).toBeDisabled();
-  await expect(dialog.getByRole('button',{name:'Llegó un monto distinto',exact:true})).toBeDisabled();
+  await expect(dialog.getByRole('button',{name:'Volver',exact:true})).toBeDisabled();
+  await expect(dialog.getByRole('button',{name:'Rechazar',exact:true})).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:'Abono parcial',exact:true})).toHaveCount(0);
   await expect(dialog.getByRole('button',{name:'Cerrar',exact:true})).toBeDisabled();
   await page.keyboard.press('Escape');await expect(dialog).toBeVisible();
  }finally{release();}
  await expect(dialog.getByRole('button',{name:'Cerrar',exact:true})).toBeEnabled();
- await expect(dialog.getByRole('button',{name:'Rechazar',exact:true})).toBeEnabled();
+ await expect(dialog.getByRole('button',{name:'Rechazar',exact:true})).toHaveCount(0);
+ await expect(dialog.getByText('No pudimos comprobar el resultado.',{exact:false})).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Volver a la lista',exact:true})).toBeEnabled();
  await dialog.getByRole('button',{name:'Cerrar',exact:true}).click();
  await expect(dialog).toHaveCount(0);
 });

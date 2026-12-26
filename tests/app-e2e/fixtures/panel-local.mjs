@@ -16,11 +16,11 @@ const samplePayments = ['pending_verification', 'processing', 'pending_verificat
     method_code: i === 1 ? 'pasarela' : 'pago_movil',
     currency: i === 1 ? 'USD' : 'VES',
     amount: i === 1 ? '42.00' : '2490.90',
-    amount_received: i === 3 ? '2490.90' : null,
+    amount_received: i === 3 ? '1000.00' : null,
     rate_applied: i === 1 ? '1' : '50',
     base_usd: i === 1 ? '42.00' : '49.82',
     fee_usd: '0',
-    usd_recognized: i === 3 ? '49.82' : null,
+    usd_recognized: i === 3 ? '20.00' : null,
     reference:
       i === 1 ? null : i === 2 ? 'PRUEBA-REFERENCIA-SIN-ESPACIOS-123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'REF-109' + i,
     proof_path: null,
@@ -39,6 +39,53 @@ const samplePayments = ['pending_verification', 'processing', 'pending_verificat
     payment_quotes: { rate_source: 'manual', rate_observed_at: now, issued_at: now, expires_at: now },
   }),
 );
+const second = '10000000-0000-4000-8000-000000000002';
+const lines = [
+  {
+    id,
+    order_id: id,
+    store_id: id,
+    fulfillment_id: id,
+    variant_id: id,
+    title: 'Lámpara de escritorio regulable para lectura',
+    variant_title: 'Verde oliva',
+    image_path: null,
+    quantity: 3,
+    unit_price_usd: '20.00',
+    line_total_usd: '60.00',
+    commission_usd: '6.00',
+    refunded_qty: 1,
+    refunded_usd: '20.00',
+  },
+  {
+    id: second,
+    order_id: id,
+    store_id: id,
+    fulfillment_id: id,
+    variant_id: second,
+    title: 'Audífonos inalámbricos con estuche',
+    variant_title: 'Blanco',
+    image_path: null,
+    quantity: 1,
+    unit_price_usd: '29.90',
+    line_total_usd: '29.90',
+    commission_usd: '2.99',
+    refunded_qty: 0,
+    refunded_usd: '0',
+  },
+];
+const obligation = {
+  id,
+  order_id: id,
+  orders: { buyer_id: id, number: 'P-10038', status: 'in_progress' },
+  kind: 'full',
+  seq: 1,
+  status: 'partially_paid',
+  due_date: '2026-01-02',
+  amount_usd: '89.90',
+  paid_usd: '20.00',
+  waived_usd: '20.00',
+};
 const store = {
   id,
   name: 'Tienda de prueba',
@@ -255,8 +302,8 @@ export function fixture() {
       } catch {
         return reply({}, 400);
       }
-      const name = /^(admin|vendedor|seller|both|buyer|multi)@example\.com$/.exec(data.email)?.[1];
-      const role = name === 'vendedor' ? 'seller' : name;
+      const name = /^(admin|vendedor|tiendas|seller|both|buyer|multi)@example\.com$/.exec(data.email)?.[1];
+      const role = name === 'vendedor' || name === 'tiendas' ? 'seller' : name;
       if (!role || !['LocalFixture-26', 'Demo-1234'].includes(data.password))
         return reply({ message: 'Invalid login credentials' }, 400);
       return reply({
@@ -347,6 +394,59 @@ export function fixture() {
         },
       ],
       payments: samplePayments,
+      order_items: lines,
+      payment_obligations: [
+        obligation,
+        {
+          ...obligation,
+          orders: { ...obligation.orders, number: 'P-10042' },
+          id: second,
+          due_date: '2034-01-02',
+          amount_usd: '25',
+          paid_usd: '0',
+          waived_usd: '0',
+          status: 'pending',
+          kind: 'installment',
+        },
+      ],
+      ledger_entries: [
+        {
+          id: 4,
+          order_id: id,
+          account: 'cash_clearing',
+          amount_usd: 20,
+          event: 'payment_confirmed',
+          memo: 'Pago móvil',
+          created_at: now,
+        },
+        {
+          id: 3,
+          order_id: id,
+          account: 'buyer_receivable',
+          amount_usd: -20,
+          event: 'payment_confirmed',
+          memo: 'Pago móvil',
+          created_at: now,
+        },
+        {
+          id: 2,
+          order_id: id,
+          account: 'buyer_receivable',
+          amount_usd: -20,
+          event: 'refund',
+          memo: 'Un producto dañado',
+          created_at: now,
+        },
+        {
+          id: 1,
+          order_id: id,
+          account: 'deferred_revenue',
+          amount_usd: 20,
+          event: 'refund',
+          memo: 'Un producto dañado',
+          created_at: now,
+        },
+      ],
       payouts: ['draft', 'paid', 'cancelled'].map((status, i) => ({
         id: '10000000-0000-4000-8000-00000000006' + i,
         store_id: id,
@@ -362,22 +462,25 @@ export function fixture() {
       orders: [
         {
           id,
-          order_items: [],
+          order_items: lines,
+          updated_at: now,
           fulfillments: [],
-          payment_obligations: [],
-          payments: [],
-          refunds: [],
+          payment_obligations: [obligation],
+          payments: [samplePayments[3]],
+          refunds: [
+            { id, amount_usd: '20', quantity: 1, reason: 'Un producto dañado', restock: false, created_at: now },
+          ],
           number: 'P-10038',
           buyer_id: id,
           placed_at: now,
           status: 'in_progress',
           payment_status: 'partially_paid',
-          items_usd: '69.90',
+          items_usd: '89.90',
           shipping_usd: '0',
           financing_usd: '0',
           total_usd: '69.90',
           paid_usd: '20.00',
-          refunded_usd: '0',
+          refunded_usd: '20.00',
           plan_code: 'full',
           ship_to: { city: 'Valencia' },
           is_demo: true,
@@ -398,9 +501,13 @@ export function fixture() {
         );
       if (field === 'status' && value.startsWith('in.('))
         out = out.filter((row) => value.slice(4, -1).split(',').includes(row.status));
+      if (field === 'due_date' && value.startsWith('lt.')) out = out.filter((row) => row.due_date < value.slice(3));
+      if (field === 'due_date' && value.startsWith('gte.')) out = out.filter((row) => row.due_date >= value.slice(4));
       if (value.startsWith('ilike.'))
         out = out.filter((row) =>
-          String(row[field]).toLowerCase().includes(value.slice(6).replaceAll('%', '').toLowerCase()),
+          String(field.split('.').reduce((data, name) => data?.[name], row))
+            .toLowerCase()
+            .includes(value.slice(6).replaceAll('%', '').toLowerCase()),
         );
     }
     if (req.headers.accept?.includes('vnd.pgrst.object'))

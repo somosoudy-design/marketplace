@@ -8,7 +8,7 @@ export function dateTime(v: string | null | undefined) {
 }
 export function date(v: string | null | undefined) {
   if (!v) return '—';
-  return new Intl.DateTimeFormat('es-VE', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(v.length === 10 ? `${v}T12:00:00` : v));
+  return new Intl.DateTimeFormat('es-VE', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(v.length === 10 ? `${v}T12:00:00Z` : v));
 }
 export function ago(v: string | null | undefined) {
   if (!v) return '—';

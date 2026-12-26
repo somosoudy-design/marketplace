@@ -1,5 +1,5 @@
 'use client';
-import { PAYMENT_RECORD_LABEL } from '@kora/core';
+import { PAYMENT_RECORD_LABEL, paymentRecordAmount } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileImage, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -23,7 +23,9 @@ import {
   Textarea,
 } from '@/components/ui';
 import { ago, dateTime, money, paymentTone, RATE_SOURCE_LABEL } from '@/lib/format';
-import { useProfiles } from '@/lib/hooks';
+import { useRouter } from 'next/navigation';
+import { validPanelId } from '@/lib/panel-navigation';
+import { useProfiles, useQueryId } from '@/lib/hooks';
 import { db, koraForActor, run } from '@/lib/kora';
 import { partialAmount, reviewDecision, reviewable, type ReviewMode } from '@/lib/payment-review';
 import { usePanelTab } from '@/lib/panel-filters';
@@ -66,7 +68,7 @@ type Filter = 'pending' | 'confirmed' | 'rejected';
 export default function PaymentsPage() {
   return (
     <Suspense fallback={<Loading />}>
-      <PaymentQueue />
+      <PaymentEntry />
     </Suspense>
   );
 }
@@ -79,6 +81,68 @@ const clean = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toLowerCase();
+const details =
+  fields +
+  ',orders(number,total_usd,paid_usd),payment_methods(name,kind),payment_quotes(rate_source,rate_observed_at,issued_at,expires_at)';
+
+function PaymentEntry() {
+  const id = useQueryId();
+  if (!id) return <PaymentQueue />;
+  if (!validPanelId(id)) return <MissingPayment />;
+  return <SinglePayment key={id} id={id} />;
+}
+
+function MissingPayment() {
+  return (
+    <Empty
+      title="Pago no disponible"
+      body="Revisa el enlace y la cuenta con la que entraste."
+      action={
+        <Link href="/admin/pagos" className="font-semibold text-brand">
+          Ver todos los pagos
+        </Link>
+      }
+    />
+  );
+}
+
+function SinglePayment({ id }: { id: string }) {
+  const { userId } = useAuth();
+  const router = useRouter();
+  const q = useQuery({
+    queryKey: ['admin-payments', userId, 'detail', id],
+    enabled: !!userId,
+    queryFn: () => run<Row | null>(db('payments').select(details).eq('id', id).maybeSingle()),
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+  });
+  const name = useProfiles([q.data?.buyer_id]);
+  if (q.isPending || (!q.isFetchedAfterMount && q.isFetching)) return <Loading />;
+  if (q.isError) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
+  const p = q.data;
+  if (!p || p.id !== id) return <MissingPayment />;
+  return (
+    <SingleReview
+      payment={p}
+      buyerName={name(p.buyer_id)}
+      onClose={() => router.replace('/admin/pedidos/ver?id=' + encodeURIComponent(p.order_id) + '#pagos')}
+    />
+  );
+}
+
+// Freeze the details that the operator actually saw. Confirmation rechecks them.
+function SingleReview({ payment, buyerName, onClose }: { payment: Row; buyerName: string; onClose: () => void }) {
+  const [shown] = useState(payment);
+  return (
+    <>
+      <PageHeader title={'Pago ' + shown.number} description={'Pedido ' + (shown.orders?.number ?? '')} />
+      <Button variant="secondary" onClick={onClose}>
+        Volver al pedido
+      </Button>
+      <ReviewDialog payment={shown} buyerName={buyerName} onClose={onClose} />
+    </>
+  );
+}
 function PaymentQueue() {
   const { userId } = useAuth();
   const [filter, setFilter] = usePanelTab<Filter>(['pending', 'confirmed', 'rejected']);
@@ -96,10 +160,7 @@ function PaymentQueue() {
     queryFn: () =>
       run<Row[]>(
         db('payments')
-          .select(
-            fields +
-              ',orders(number,total_usd,paid_usd),payment_methods(name,kind),payment_quotes(rate_source,rate_observed_at,issued_at,expires_at)',
-          )
+          .select(details)
           .in('status', statuses)
           .order('created_at', { ascending: filter === 'pending' })
           .order('id')
@@ -221,14 +282,21 @@ function PaymentQueue() {
                   )}
                 </Td>
                 <Td className="tabular whitespace-nowrap">
-                  <span className="font-semibold">{money(p.amount, p.currency)}</span>
-                  {(p.currency !== 'USD' || Number(p.fee_usd) > 0) && (
-                    <span className="block text-[12px] text-ink-3">
-                      {money(Number(p.base_usd) + Number(p.fee_usd), 'USD')}
-                      {p.currency !== 'USD'
-                        ? ` · tasa ${Number(p.rate_applied).toLocaleString('es-VE', { maximumFractionDigits: 8 })}`
-                        : ''}
-                    </span>
+                  <span className="font-semibold">
+                    {paymentRecordAmount(p).adjusted ? 'Recibido ' : ''}
+                    {money(paymentRecordAmount(p).amount, p.currency)}
+                  </span>
+                  {paymentRecordAmount(p).adjusted ? (
+                    <span className="block text-[12px] text-ink-2">Reportado {money(p.amount, p.currency)}</span>
+                  ) : (
+                    (p.currency !== 'USD' || Number(p.fee_usd) > 0) && (
+                      <span className="block text-[12px] text-ink-3">
+                        {money(Number(p.base_usd) + Number(p.fee_usd), 'USD')}
+                        {p.currency !== 'USD'
+                          ? ` · tasa ${Number(p.rate_applied).toLocaleString('es-VE', { maximumFractionDigits: 8 })}`
+                          : ''}
+                      </span>
+                    )
                   )}
                 </Td>
                 <Td>
@@ -286,6 +354,8 @@ function ReviewDialog({ payment: p, buyerName, onClose }: { payment: Row; buyerN
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [failure, setFailure] = useState('');
   const quote = money(p.amount, p.currency);
+  const record = paymentRecordAmount(p);
+  const confirmed = p.status === 'confirmed' || p.status === 'refunded';
   const pending = reviewable(p.status);
   const isProvider = p.payment_methods?.kind === 'automated';
   const result = reviewDecision(mode, p.amount, received, note, rejection);
@@ -502,8 +572,11 @@ function ReviewDialog({ payment: p, buyerName, onClose }: { payment: Row; buyerN
                   <Badge tone={paymentTone[p.status]}>{PAYMENT_RECORD_LABEL[p.status] ?? p.status}</Badge>
                 )}
               </div>
-              <p className="mt-1 text-[13px] text-ink-2">{pending ? 'Monto esperado' : 'Monto del pago'}</p>
-              <p className="tabular text-2xl font-bold tracking-tight">{quote}</p>
+              <p className="mt-1 text-[13px] text-ink-2">
+                {pending ? 'Monto esperado' : confirmed ? 'Monto recibido' : 'Monto reportado'}
+              </p>
+              <p className="tabular text-2xl font-bold tracking-tight">{money(record.amount, p.currency)}</p>
+              {record.adjusted && <p className="mt-1 text-sm text-ink-2">Monto reportado · {quote}</p>}
               <p className="mt-1 text-sm">
                 Referencia <strong className="font-mono">{p.reference || 'Sin referencia'}</strong>
               </p>
@@ -611,7 +684,7 @@ function ReviewDialog({ payment: p, buyerName, onClose }: { payment: Row; buyerN
                     )}
                     {p.currency !== 'USD' && (
                       <Item
-                        label="Equivale a"
+                        label={record.adjusted ? 'Cotización original' : 'Equivale a'}
                         value={<span className="tabular">{money(Number(p.base_usd) + Number(p.fee_usd), 'USD')}</span>}
                       />
                     )}
@@ -635,8 +708,8 @@ function ReviewDialog({ payment: p, buyerName, onClose }: { payment: Row; buyerN
                     )}
                     {p.declared_paid_at && <Item label="Fecha indicada" value={dateTime(p.declared_paid_at)} />}
                     <Item label="Enviado por el cliente" value={dateTime(p.created_at)} />
-                    {p.amount_received != null && (
-                      <Item label="Monto recibido" value={money(p.amount_received, p.currency)} />
+                    {!confirmed && p.amount_received != null && (
+                      <Item label="Importe por verificar" value={money(p.amount_received, p.currency)} />
                     )}
                     {p.usd_recognized != null && (
                       <Item label="Reconocido en USD" value={money(p.usd_recognized, 'USD')} />

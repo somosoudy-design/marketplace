@@ -1,8 +1,10 @@
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-export function validStoreId(value: string | null): value is string {
+export function validPanelId(value: string | null): value is string {
   return !!value && uuid.test(value);
 }
+
+export const validStoreId = validPanelId;
 
 // Only local panel pages and their known query fields survive authentication.
 export function safePanelReturn(raw: string | null): string | null {

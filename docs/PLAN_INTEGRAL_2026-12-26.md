@@ -49,16 +49,16 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/categorias`](../apps/admin/src/app/%28panel%29/admin/categorias/page.tsx) | Orden, visibilidad y nombre de categoría | Búsqueda sin tildes, clasificación y vista previa, enlace duplicado, cambio de dirección y confirmación antes de cambiar la visibilidad. |
 | [`/admin/configuracion`](../apps/admin/src/app/%28panel%29/admin/configuracion/page.tsx) | Identificar ajustes modificables y restricciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/contenido`](../apps/admin/src/app/%28panel%29/admin/contenido/page.tsx) | Editar banners con vista y destino claros | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/cuotas`](../apps/admin/src/app/%28panel%29/admin/cuotas/page.tsx) | Distinguir vencimientos, cobros y estados | Vencidas y por vencer con el mismo corte diario del panel. Saldo neto, consulta por número, 161 filas y enlace a la sección Saldo. |
 | [`/admin/envios`](../apps/admin/src/app/%28panel%29/admin/envios/page.tsx) | Localizar despachos pendientes y rastreo | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/importar`](../apps/admin/src/app/%28panel%29/admin/importar/page.tsx) | Revisar enlace, origen y borrador antes de importar | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/inventario`](../apps/admin/src/app/%28panel%29/admin/inventario/page.tsx) | Identificar la variante correcta y la disponibilidad | Vista en ambos motores y prueba de conflicto al guardar |
 | [`/admin/liquidaciones`](../apps/admin/src/app/%28panel%29/admin/liquidaciones/page.tsx) | Distinguir saldo, liquidación y registro de pago | Saldo libre por tienda, confirmaciones, importes exactos, historial y respuesta interrumpida con pagos simulados. |
 | [`/admin/opiniones`](../apps/admin/src/app/%28panel%29/admin/opiniones/page.tsx) | Acceder a preguntas y moderación pendientes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin`](../apps/admin/src/app/%28panel%29/admin/page.tsx) | Priorizar pendientes y enlazar la vista filtrada | Prioridad de pendientes y acceso directo a tiendas y solicitudes |
-| [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Abono y rechazo separados, revisión previa y resultado incierto. Historial con 201 registros ficticios. Prueba de lectura y botones entre 320 y 1920 px. |
-| [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Entrada en cuatro anchos y retorno con filtros sin términos en URL |
-| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Pedido con saldo parcial y regreso a la lista |
+| [`/admin/pagos`](../apps/admin/src/app/%28panel%29/admin/pagos/page.tsx) | Identificar métodos, referencia y estado de revisión | Abono y rechazo separados, revisión previa y resultado incierto. Historial con 201 registros ficticios. Prueba de lectura y botones entre 320 y 1920 px. Desde el pedido abre el ingreso exacto y distingue lo recibido de lo reportado. |
+| [`/admin/pedidos`](../apps/admin/src/app/%28panel%29/admin/pedidos/page.tsx) | Encontrar un pedido y abrir su detalle | Saldo sin descuento repetido. Buscador y filtros al volver, 201 filas y acceso a las páginas previas. |
+| [`/admin/pedidos/ver`](../apps/admin/src/app/%28panel%29/admin/pedidos/ver/page.tsx) | Regresar al listado conservando el contexto | Abono, saldo, plan, pago por enlace, cantidades, cambios simultáneos, reembolsos y referencias con simulación local. |
 | [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Ficha con tienda indicada, guardado bloqueado por errores y salida con confirmación en escritorio |
 | [`/admin/productos`](../apps/admin/src/app/%28panel%29/admin/productos/page.tsx) | Localizar por nombre, tienda, referencia y estado | Vista, moderación, teclado y retorno de foco en cuatro anchos |
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Vista local con datos de prueba en dos motores a 320 y 1280 px |
@@ -194,3 +194,10 @@ Ahora se distinguen fijar la tasa y retirarla desde el panel y desde el cliente 
 ### Saldo de los pedidos
 
 El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene el importe pagado neto. La lista, el detalle y la página de pago deben respetar esas cifras. Las cuotas conservan el importe inicial y sí hay que descontarles los abonos y las reducciones. En la prueba aislada de 100 USD con 20 descontados y 30 abonados, el total actualizado fue 80 USD y quedaron 50 USD por pagar. Para una devolución en curso se mostró el estado y se evitó ofrecer un pago. Se verificó el acceso directo por enlace sin crear transacciones.
+
+### Administración de pedidos, abonos y devoluciones
+
+- El detalle ofrece accesos al plan, los pagos y los movimientos. Al abrir el comprobante desde el pedido se distingue el importe depositado de la cotización original. Al cerrar se recupera la posición en el pedido.
+- Los pedidos y las cuotas se recorren por páginas. La vista de cuotas identifica qué filas incluye cada suma. Se preservó el corte UTC anterior y se corrigió el detalle, que marcaba como vencido un compromiso durante todo su último día.
+- El operador identifica unidades, motivo y reposición de inventario antes de reembolsar. Registrar dinero ya devuelto al cliente es una acción distinta. La lectura debe cubrir todos los asientos de esa cuenta antes de aceptar una referencia. Si faltan registros, cambia el pedido o se pierde la respuesta, el panel detiene la acción y pide revisar. La autorización y la contabilización siguen en el servidor.
+- Pruebas con datos ficticios en ambos motores, incluida la recuperación de comprobantes PDF y el control de la vista móvil clara y oscura. No se hizo una operación real.

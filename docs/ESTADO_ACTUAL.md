@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Conectar pedidos con sus abonos y revisar las devoluciones antes de registrarlas
+
+Pedido y cuotas con saldo neto, paginación, vínculo al pago exacto, importes confirmados, devolución separada de la reposición de inventario y control de cambios concurrentes. Pasaron 179 pruebas del panel, 38 de herramientas y 116 más 18 casos de navegador en la simulación local, tipos, lint y compilación. Sin pagos, cambios de inventario ni devoluciones reales. La publicación previa de Tasas y Liquidaciones está confirmada al 100 %. Siguen entregas, lotes y tarifas.
+
 ## 26 diciembre 2026 · Distinguir el pago real y el saldo de cada cuota tras una devolución
 
 La tienda y la app comparten las reglas de presentación del saldo del pedido y la cuota. Se muestran los importes reportado y recibido si difieren. Pruebas locales con pagos simulados y acceso por enlace antiguo. Pasaron 204 casos del núcleo, 298 de la tienda, 48 recorridos de tienda y 22 de la app exportada a web, tipos y lint. No se modificaron cálculos en servidor ni cuentas o pedidos reales. Sigue el detalle administrativo.

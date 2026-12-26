@@ -19,7 +19,8 @@ test('a payment confirmed by the admin unlocks the delivery for the seller', asy
   await page.goto('/admin/pagos');
   const row = page.getByRole('row').filter({ hasText: orderNumber });
   await row.getByRole('button', { name: 'Revisar' }).click();
-  await page.getByRole('button', { name: 'Confirmar recibido' }).click();
+  await page.getByRole('button', { name: 'Monto completo', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar total', exact: true }).click();
   await expect(page.getByText(/confirmado$/)).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: orderNumber })).toHaveCount(0);
 
