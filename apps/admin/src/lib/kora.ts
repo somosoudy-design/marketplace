@@ -46,8 +46,9 @@ export const catalogImage = (path: string | null | undefined) => publicImageUrl(
 export const storeImage = (path: string | null | undefined) => publicImageUrl(env.supabaseUrl, 'stores', path);
 
 /** Calls one of the panel's own route handlers as the signed-in user. Errors carry the handler's Spanish message. */
-export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
+export async function apiPost<T>(path: string, body?: unknown, actor?: string): Promise<T> {
   const { data } = await kora().client.auth.getSession();
+  if (actor && data.session?.user.id !== actor) throw new Error('La sesión cambió. Vuelve a abrir el formulario.');
   const url = env.panelApi ? env.panelApi + path.replace(/^\/api/, '') : path;
   const res = await fetch(url, {
     method: 'POST',

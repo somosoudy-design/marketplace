@@ -600,8 +600,20 @@ export function createApi(client: KoraClient) {
       ),
     moderate: (productId: string, status: 'published' | 'in_review' | 'rejected' | 'suspended' | 'pending', note?: string) =>
       run<void>(rpc('moderate_product', { p_product_id: productId, p_status: status, p_note: note ?? null })),
-    setManualRate: (pair: string, rate: number, validMinutes: number, note: string) =>
-      run<unknown>(rpc('set_manual_rate', { p_pair: pair, p_rate: rate, p_valid_minutes: validMinutes, p_note: note })),
+    setManualRate: async (pair: string, rate: number, validMinutes: number, note: string) => {
+      // Null is reserved for removal. Invalid numbers must never reach JSON serialization.
+      const units = Math.round(rate * 1e8);
+      if (!Number.isFinite(rate) || rate <= 0 || !Number.isSafeInteger(units) || units / 1e8 !== rate)
+        throw new Error('Indica una tasa mayor que cero con hasta ocho decimales.');
+      if (!Number.isInteger(validMinutes) || validMinutes < 5 || validMinutes > 2147483647)
+        throw new Error('Usa una vigencia válida en minutos.');
+      if (!note.trim()) throw new Error('Escribe el motivo de la tasa manual.');
+      return run<unknown>(
+        rpc('set_manual_rate', { p_pair: pair, p_rate: rate, p_valid_minutes: validMinutes, p_note: note.trim() }),
+      );
+    },
+    clearManualRate: (pair: string) =>
+      run<unknown>(rpc('set_manual_rate', { p_pair: pair, p_rate: null, p_valid_minutes: 5, p_note: 'Tasa manual retirada' })),
     refundItem: (orderItemId: string, quantity: number, reason: string, restock = false) =>
       run<{ refunded_usd: number; refund_due_usd: number }>(
         rpc('refund_item', { p_order_item_id: orderItemId, p_quantity: quantity, p_reason: reason, p_restock: restock }),

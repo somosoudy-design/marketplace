@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const origin = 'http://127.0.0.1:3126';
 export default defineConfig({
   testDir: './isolated',
-  testMatch: 'panel.spec.ts',
+  testMatch: ['panel.spec.ts', 'panel-*.spec.ts'],
   workers: 2,
   timeout: 40_000,
   expect: { timeout: 4_000 },

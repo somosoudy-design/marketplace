@@ -1,0 +1,122 @@
+.rate-screen {
+  overflow-wrap: anywhere;
+  container: rates/inline-size;
+}
+.rate-amount {
+  font-size: clamp(24px, 5.3cqi, 36px);
+  line-height: 1.19;
+  letter-spacing: -0.04em;
+}
+.rate-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rate-stack :is(select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.rate-stack select {
+  text-overflow: ellipsis;
+}
+.rate-footer {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+}
+.rate-footer > button {
+  min-height: 44px;
+  font-size: 14px;
+  padding-inline: 12px;
+}
+.rate-fallbacks li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--surface-sunken);
+  padding: 6px 10px;
+  border-radius: 12px;
+  margin-block: 5px;
+}
+.rate-fallbacks span {
+  flex: 1 1 130px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rate-fallbacks li > div {
+  display: flex;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.rate-fallbacks button {
+  width: 44px;
+  padding: 4px;
+}
+.rate-form-pair,
+.rate-snapshot {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rate-snapshot dt,
+.rate-snapshot dd:last-of-type {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.rate-snapshot dd:first-of-type {
+  font-size: 16px;
+  font-weight: 700;
+}
+.rate-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--surface-sunken);
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rate-check input[type='checkbox'] {
+  height: 20px;
+  width: 20px;
+  flex: none;
+  accent-color: var(--brand);
+}
+@container rates (min-width:680px) {
+  .rate-overview,
+  .rate-detail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .rate-overview {
+    align-items: stretch;
+  }
+}
+@container rates (max-width:450px) {
+  .rate-tabs .panel-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .rate-tabs .panel-tabs button {
+    min-width: 0;
+    font-size: clamp(12px, 3.6cqi, 14px);
+    padding-inline: 1px;
+    justify-content: center;
+  }
+}
+@media (max-width: 450px) {
+  .rate-footer button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}

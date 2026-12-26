@@ -28,7 +28,10 @@ test('cached currency tabs preserve the matching policy and submit the displayed
     // Capture and reject; never alter a financial setting for a browser regression test.
     return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({code:'22023',message:'Test: update blocked'})});
   });
+  await page.getByLabel('Margen (%)').fill('0,115');
   await page.getByRole('button',{name:'Guardar',exact:true}).click();
+  await expect(page.getByRole('dialog')).toContainText('USD/VES');
+  await page.getByRole('button',{name:'Confirmar cambios'}).click();
   await expect.poll(()=>payload).toBeDefined();
   expect(pair).toBe('eq.USD/VES');
   expect(payload).toMatchObject({primary_source:original.primary,max_age_minutes:Number(original.maxAge),rounding_decimals:Number(original.rounding)});

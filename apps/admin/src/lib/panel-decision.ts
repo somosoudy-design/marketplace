@@ -7,18 +7,18 @@ import { ugcOwner } from './ugc-owner';
 
 export type BoundPanel = Awaited<ReturnType<typeof koraForActor>>;
 
-type Options = {
+type Options<T> = {
   enabled: boolean;
   verify: (bound: BoundPanel) => Promise<boolean>;
-  submit: (bound: BoundPanel) => Promise<unknown>;
+  submit: (bound: BoundPanel) => Promise<T>;
   invalidate: readonly string[];
-  complete: () => void;
+  complete: (result: T) => void;
   staleMessage?: string;
 };
 
 // One action per open dialog. Read the target again with the same credentials,
 // never resume an offline write or replay a request after a lost response.
-export function usePanelDecision({ enabled, verify, submit, invalidate, complete, staleMessage }: Options) {
+export function usePanelDecision<T>({ enabled, verify, submit, invalidate, complete, staleMessage }: Options<T>) {
   const { userId } = useAuth();
   const [initial] = useState(() => ({ userId, owner: ugcOwner.snapshot() }));
   const [issue, setIssue] = useState<string | null>(null);
@@ -38,9 +38,9 @@ export function usePanelDecision({ enabled, verify, submit, invalidate, complete
       await bound.assertCurrent();
       if (!sameSession()) return 'stale';
       try {
-        await submit(bound);
+        const value = await submit(bound);
         await bound.assertCurrent();
-        return 'ok';
+        return { value };
       } catch {
         return 'unknown';
       }
@@ -48,8 +48,8 @@ export function usePanelDecision({ enabled, verify, submit, invalidate, complete
     onSuccess: (outcome) => {
       if (!sameSession()) return;
       refresh();
-      if (outcome === 'ok') {
-        complete();
+      if (typeof outcome === 'object') {
+        complete(outcome.value);
         return;
       }
       setIssue(

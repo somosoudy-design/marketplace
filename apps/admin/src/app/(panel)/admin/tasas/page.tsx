@@ -1,212 +1,274 @@
 'use client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { useState } from 'react';
-import { useToast } from '@/components/toast';
-import { Badge, Button, Card, Dialog, ErrorBox, Field, Input, Loading, Notice, PageHeader, Select, Table, Tabs, Td, Textarea, Toggle } from '@/components/ui';
-import { ago, dateTime, money, RATE_SOURCE_LABEL } from '@/lib/format';
-import { apiPost, db, kora, rpc, run } from '@/lib/kora';
-import { inForce, pct, useGap } from '@/lib/pricing';
-import { ratePolicyPayload } from '@/lib/rate-policy';
+import { useState, useEffect } from 'react';
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorBox,
+  Loading,
+  Notice,
+  PageHeader,
+  Table,
+  Tabs,
+  Td,
+  Toggle,
+} from '@/components/ui';
+import { useLeaveForm } from '@/components/DraftBoundary';
+import { dateTime } from '@/lib/format';
+import { db, rpc, run } from '@/lib/kora';
+import {
+  PAIRS,
+  type Pair,
+  type Status,
+  type Policy,
+  type Source,
+  formatRate,
+  sourceName,
+  type ReadResult,
+} from './shared';
+import { ManualDialog, SourceDialog, SyncDialog } from './Actions';
+import { PolicyCard } from './PolicyCard';
+import { GapCard } from './GapCard';
+import './rates.css';
 
-const PAIRS = ['USD/VES', 'USDT/VES', 'USD/USDT'] as const;
-type Pair = (typeof PAIRS)[number];
-type Status = { available: boolean; pair: string; rate?: number; base?: number; source?: string; observed_at?: string; is_manual?: boolean; is_fallback?: boolean; reason?: string; stale_since?: string };
-type Policy = { pair: string; primary_source: string; fallback_sources: string[]; margin_pct: string; max_age_minutes: number; rounding_decimals: number; manual_rate: string | null; manual_valid_until: string | null; manual_note: string | null; enabled: boolean; updated_at: string };
-type Source = { code: string; name: string; pair: string; kind: string; adapter: string; enabled: boolean; docs_url: string | null; notes: string | null };
+function useNow() {
+  const [now, set] = useState(() => Date.now());
+  useEffect(() => {
+    const ticker = setInterval(() => set(Date.now()), 15000);
+    return () => clearInterval(ticker);
+  }, []);
+  return now;
+}
 
 export default function RatesPage() {
   const [pair, setPair] = useState<Pair>('USD/VES');
-  const [manual, setManual] = useState(false);
-  const toast = useToast();
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ['rate-status', pair], queryFn: () => rpc<Status>('rate_status', { p_pair: pair }), refetchInterval: 60_000 });
-  const policy = useQuery({ queryKey: ['rate-policy', pair], queryFn: () => run<Policy>(db('rate_policies').select('*').eq('pair', pair).single()) });
-  const sources = useQuery({ queryKey: ['rate-sources'], queryFn: () => run<Source[]>(db('exchange_rate_sources').select('*').order('code')) });
+  const leave = useLeaveForm();
+  const [manual, setManual] = useState<Policy | null>(null);
+  const [sync, setSync] = useState(false);
+  const [lastSync, setLastSync] = useState<ReadResult[] | null>(null);
+  const [target, setTarget] = useState<Source | null>(null);
+  const status = useQuery({
+    queryKey: ['rate-status', pair],
+    queryFn: () => rpc<Status>('rate_status', { p_pair: pair }),
+    refetchInterval: 60_000,
+  });
+  const policy = useQuery({
+    queryKey: ['rate-policy', pair],
+    queryFn: () => run<Policy>(db('rate_policies').select('*').eq('pair', pair).single()),
+  });
+  const sources = useQuery({
+    queryKey: ['rate-sources'],
+    queryFn: () =>
+      run<Source[]>(db('exchange_rate_sources').select('code,name,pair,kind,adapter,enabled,notes').order('code')),
+  });
   const history = useQuery({
     queryKey: ['rate-history', pair],
-    queryFn: () => run<{ id: number; source_code: string; rate: string; observed_at: string; fetched_at: string }[]>(db('exchange_rates').select('id, source_code, rate, observed_at, fetched_at').eq('pair', pair).order('observed_at', { ascending: false }).limit(40)),
+    queryFn: () =>
+      run<{ id: number; source_code: string; rate: string; observed_at: string }[]>(
+        db('exchange_rates')
+          .select('id,source_code,rate,observed_at')
+          .eq('pair', pair)
+          .order('observed_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(40),
+      ),
   });
-  const sync = useMutation({
-    mutationFn: () => apiPost<{ results: { source: string; ok: boolean; rate?: number; error?: string }[] }>('/api/rates/sync'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['rate-status'] }).then(() => qc.invalidateQueries({ queryKey: ['rate-history'] })),
-    onError: toast.error,
-  });
-  const toggleSource = useMutation({
-    mutationFn: (s: Source) => run(db('exchange_rate_sources').update({ enabled: !s.enabled }).eq('code', s.code)),
-    onSuccess: () => qc.invalidateQueries(),
-    onError: toast.error,
-  });
-
+  const now = useNow();
+  const p = policy.data?.pair === pair ? policy.data : null;
   const st = status.data;
+  const manualUntil = p?.manual_valid_until ? Date.parse(p.manual_valid_until) : 0;
+  const manualValid = manualUntil > now && !!p?.manual_rate;
+  const sourceList = sources.data ?? [];
+  const displaySources = sourceList.filter((s) => s.pair === pair || s.pair === '*');
   return (
-    <>
+    <div className="rate-screen">
       <PageHeader
         eyebrow="Finanzas"
         title="Tasas de cambio"
-        description="Los precios se guardan en USD. La tasa solo se aplica al cotizar un pago y queda registrada en él; las deudas futuras nunca se congelan en bolívares."
-        actions={<><Button variant="secondary" icon={RefreshCw} loading={sync.isPending} onClick={() => sync.mutate()}>Consultar fuentes ahora</Button><Button onClick={() => setManual(true)}>Fijar tasa manual</Button></>}
+        description="Revisa la tasa aplicada a nuevas cotizaciones y sus fuentes."
+        actions={
+          <Button size="sm" variant="secondary" icon={RefreshCw} onClick={() => setSync(true)}>
+            Consultar fuentes ahora
+          </Button>
+        }
       />
-      <GapCard />
-      <Tabs value={pair} onChange={setPair} items={PAIRS.map((p) => ({ value: p, label: p }))} />
-      {sync.data ? (
-        <div className="mb-5 flex flex-col gap-2">
-          {sync.data.results.map((r) => (
-            <Notice key={r.source} tone={r.ok ? 'success' : 'danger'} title={RATE_SOURCE_LABEL[r.source] ?? r.source}>
-              {r.ok ? `Leída: ${r.rate}` : `No disponible: ${r.error}`}
+      {lastSync && (
+        <div className="mb-4 flex flex-col gap-2" role="status">
+          <p className="flex items-center justify-between gap-2 text-sm font-semibold">
+            Última consulta de fuentes
+            <Button variant="ghost" size="sm" onClick={() => setLastSync(null)}>
+              Ocultar
+            </Button>
+          </p>
+          {!lastSync.length && <Notice tone="warning">No se recibieron lecturas.</Notice>}
+          {lastSync.map((r, i) => (
+            <Notice key={r.source + i} tone={r.ok ? 'success' : 'warning'} title={sourceName(r.source)}>
+              {r.ok
+                ? `Lectura guardada · ${formatRate(r.rate, '')}`
+                : 'Sin nueva lectura. Revisa el estado de esta fuente.'}
             </Notice>
           ))}
         </div>
-      ) : null}
-      <div className="mb-5 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+      )}
+      <div className="rate-tabs">
+        <Tabs
+          value={pair}
+          onChange={(next) => {
+            if (next !== pair) leave(() => setPair(next));
+          }}
+          items={PAIRS.map((value) => ({ value, label: value }))}
+        />
+      </div>
+      <div className="rate-overview mb-4 grid gap-4">
         <Card title={`Tasa en uso · ${pair}`}>
-          {status.isPending ? <Loading rows={2} /> : status.isError ? <ErrorBox error={status.error} /> : st?.available ? (
+          {status.isPending ? (
+            <Loading rows={2} />
+          ) : status.isError ? (
+            <ErrorBox error={status.error} onRetry={() => status.refetch()} />
+          ) : st?.available && st.rate && (!st.pair || st.pair === pair) && !(st.is_manual && p && !manualValid) ? (
             <div className="flex flex-col gap-2">
-              <p className="tabular font-display text-5xl font-semibold">{pair.endsWith('VES') ? money(st.rate, 'VES') : st.rate}</p>
-              <p className="text-sm text-ink-2">
-                {RATE_SOURCE_LABEL[st.source ?? ''] ?? st.source} · observada {ago(st.observed_at)} ({dateTime(st.observed_at)})
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {st.is_manual ? <Badge tone="warning">Manual</Badge> : null}
-                {st.is_fallback ? <Badge tone="warning">Fuente de respaldo</Badge> : <Badge tone="success">Fuente principal</Badge>}
-                {st.source === 'demo' ? <Badge tone="danger">Demostración: no usar en producción</Badge> : null}
-                {st.base != null && Number(st.base) !== Number(st.rate) ? <Badge>Base {st.base} + margen</Badge> : null}
+              <p className="rate-amount tabular font-display font-bold">{formatRate(st.rate, pair)}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {st.is_manual ? (
+                  <Badge tone="warning">Tasa manual</Badge>
+                ) : st.is_fallback ? (
+                  <Badge tone="warning">Fuente de respaldo</Badge>
+                ) : (
+                  <Badge tone="success">Fuente principal</Badge>
+                )}
+                {st.source === 'demo' ? <Badge tone="danger">Solo demostración</Badge> : null}
+                {st.base != null && Number(st.base) !== Number(st.rate) ? (
+                  <Badge>Base {formatRate(st.base, pair)} + margen</Badge>
+                ) : null}
               </div>
+              <p className="text-sm text-ink-2">
+                {st.is_manual ? 'Fijada el ' : sourceName(st.source) + ' · '}
+                {dateTime(st.observed_at)}
+              </p>
+              {st.is_manual && manualValid && (
+                <p className="text-sm font-semibold">Vence el {dateTime(p?.manual_valid_until)}</p>
+              )}
             </div>
           ) : (
-            <Notice tone="danger" title="Sin tasa válida">
-              Ninguna fuente tiene un valor vigente para este par. Para BCV se comprueban la Fecha Valor y el calendario bancario; las otras fuentes usan su antigüedad máxima. Los pagos en esta moneda quedan bloqueados hasta que una fuente responda o fijes una tasa manual. Nunca se usa en silencio una tasa vencida.
+            <Notice tone="warning" title="Sin tasa vigente confirmada">
+              Revisa el estado de las fuentes antes de cotizar en este par.{' '}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void status.refetch();
+                  void policy.refetch();
+                }}
+              >
+                Volver a consultar
+              </Button>
             </Notice>
           )}
-        </Card>
-        {policy.data ? <PolicyCard key={policy.data.pair} policy={policy.data} sources={sources.data ?? []} /> : <Card title="Política"><Loading rows={3} /></Card>}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Historial" padded={false}>
-          {history.data?.length ? (
-            <Table head={['Observada', 'Fuente', 'Tasa']}>
-              {history.data.map((h) => (
-                <tr key={h.id}><Td className="whitespace-nowrap text-ink-2">{dateTime(h.observed_at)}</Td><Td>{RATE_SOURCE_LABEL[h.source_code] ?? h.source_code}</Td><Td className="tabular font-semibold">{Number(h.rate).toLocaleString('es-VE', { maximumFractionDigits: 8 })}</Td></tr>
-              ))}
-            </Table>
-          ) : <p className="p-5 text-sm text-ink-3">Sin observaciones.</p>}
-        </Card>
-        <Card title="Fuentes" padded={false}>
-          <Table head={['Fuente', 'Par', 'Tipo', 'Activa']}>
-            {(sources.data ?? []).map((s) => (
-              <tr key={s.code}>
-                <Td><p className="font-semibold">{s.name}</p>{s.notes ? <p className="text-[12px] text-ink-3">{s.notes}</p> : null}</Td>
-                <Td>{s.pair === '*' ? 'Todos' : s.pair}</Td>
-                <Td>{s.kind === 'official' ? <Badge tone="brand">Oficial</Badge> : s.kind === 'market_reference' ? <Badge>Referencial</Badge> : <Badge tone="warning">Manual</Badge>}</Td>
-                <Td><Toggle label={`Activar ${s.name}`} checked={s.enabled} onChange={() => toggleSource.mutate(s)} /></Td>
-              </tr>
-            ))}
-          </Table>
-        </Card>
-      </div>
-      <ManualDialog key={pair} open={manual} onClose={() => setManual(false)} pair={pair} current={policy.data} />
-    </>
-  );
-}
-
-function PolicyCard({ policy: p, sources }: { policy: Policy; sources: Source[] }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [f, setF] = useState({ primary: p.primary_source, fallbacks: p.fallback_sources.join(', '), margin: String(p.margin_pct), maxAge: String(p.max_age_minutes), rounding: String(p.rounding_decimals) });
-  const usable = sources.filter((s) => s.pair === p.pair || s.pair === '*');
-  const save = useMutation({
-    mutationFn: () => {
-      return run(db('rate_policies').update(ratePolicyPayload(p.pair, f, sources)).eq('pair', p.pair));
-    },
-    onSuccess: () => { toast.ok('Política actualizada'); qc.invalidateQueries(); },
-    onError: toast.error,
-  });
-  return (
-    <Card title="Política" actions={<Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Guardar</Button>}>
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Fuente principal">
-          <Select value={f.primary} onChange={(e) => setF({ ...f, primary: e.target.value })}>
-            {usable.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Respaldo (en orden)" hint="Códigos separados por coma"><Input value={f.fallbacks} onChange={(e) => setF({ ...f, fallbacks: e.target.value })} /></Field>
-        <Field label="Margen (%)" hint="Se suma a la tasa base al cotizar"><Input inputMode="decimal" value={f.margin} onChange={(e) => setF({ ...f, margin: e.target.value })} /></Field>
-        <Field label="Antigüedad máxima (min)" hint={p.pair === 'USD/VES' ? 'Las fuentes oficiales usan Fecha Valor y calendario bancario verificado. Este límite aplica a las demás fuentes.' : 'Una observación más antigua que este límite no se usa.'}><Input type="number" min={5} value={f.maxAge} onChange={(e) => setF({ ...f, maxAge: e.target.value })} /></Field>
-        <Field label="Decimales"><Input type="number" min={0} max={8} value={f.rounding} onChange={(e) => setF({ ...f, rounding: e.target.value })} /></Field>
-        {p.manual_rate ? <Field label="Tasa manual vigente"><p className="text-sm">{p.manual_rate} hasta {dateTime(p.manual_valid_until)} · {p.manual_note}</p></Field> : null}
-      </div>
-    </Card>
-  );
-}
-
-function ManualDialog({ open, onClose, pair, current }: { open: boolean; onClose: () => void; pair: Pair; current?: Policy }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [rate, setRate] = useState('');
-  const [minutes, setMinutes] = useState('240');
-  const [note, setNote] = useState('');
-  const set = useMutation({
-    mutationFn: (clear: boolean) => kora().api.admin.setManualRate(pair, clear ? (null as never) : Number(rate.replace(',', '.')), Number(minutes), clear ? 'Tasa manual retirada' : note.trim()),
-    onSuccess: (_, clear) => { toast.ok(clear ? 'Tasa manual retirada' : `Tasa manual ${pair} fijada`); qc.invalidateQueries(); onClose(); },
-    onError: toast.error,
-  });
-  return (
-    <Dialog open={open} onClose={onClose} title={`Tasa manual · ${pair}`} footer={<>
-      {current?.manual_rate ? <Button variant="ghost" loading={set.isPending && set.variables === true} onClick={() => set.mutate(true)}>Retirar tasa manual</Button> : null}
-      <Button disabled={!rate || !note.trim()} loading={set.isPending && set.variables === false} onClick={() => set.mutate(false)}>Fijar tasa</Button>
-    </>}>
-      <div className="flex flex-col gap-4">
-        <Notice tone="warning">La tasa manual tiene prioridad sobre las fuentes automáticas mientras esté vigente y queda en auditoría con tu nombre y la nota.</Notice>
-        <Field label="Tasa"><Input autoFocus inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Ej.: 102,35" /></Field>
-        <Field label="Vigencia (minutos)"><Input type="number" min={5} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>
-        <Field label="Motivo"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="BCV no publicó hoy; tasa tomada de la publicación oficial del día anterior." /></Field>
-      </div>
-    </Dialog>
-  );
-}
-
-/**
- * The day's gap (docs/PRECIOS.md): BCV and Binance P2P as they were taken, what Zelle/USDT pay against the BCV
- * price, and the button to take it now from the rates in force (it also reprices the products that follow their cost).
- */
-function GapCard() {
-  const gap = useGap();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const take = useMutation({
-    mutationFn: () => kora().api.admin.takePricingSnapshot('Tomada desde el panel'),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: ['pricing-snapshots'] });
-      toast.ok(`Brecha del día ${pct(r.gap_pct)}.${r.repriced ? ` ${r.repriced === 1 ? '1 precio actualizado' : `${r.repriced} precios actualizados`} según su costo.` : ''}`);
-    },
-    onError: toast.error,
-  });
-  const c = gap.current;
-  const last = gap.data?.[0];
-  return (
-    <Card
-      className="mb-5"
-      title="Brecha del día"
-      actions={<Button size="sm" variant="secondary" loading={take.isPending} onClick={() => take.mutate()} data-testid="gap-take">Actualizar brecha ahora</Button>}
-    >
-      {gap.isPending ? <Loading rows={2} /> : gap.isError ? <ErrorBox error={gap.error} onRetry={() => gap.refetch()} /> : c ? (
-        <div className="grid gap-4 sm:grid-cols-4" data-testid="gap-current">
-          <div><p className="text-[12px] font-bold uppercase tracking-wide text-ink-3">Brecha</p><p className="tabular text-[26px] font-extrabold">{pct(c.gap_pct)}</p></div>
-          <div><p className="text-[12px] font-bold uppercase tracking-wide text-ink-3">Dólar BCV</p><p className="tabular text-[17px] font-bold">{money(c.bcv_rate, 'VES')}</p><p className="text-[12px] text-ink-3">{RATE_SOURCE_LABEL[c.bcv_source] ?? c.bcv_source}</p></div>
-          <div><p className="text-[12px] font-bold uppercase tracking-wide text-ink-3">USDT (P2P)</p><p className="tabular text-[17px] font-bold">{money(c.usdt_ves_rate, 'VES')}</p><p className="text-[12px] text-ink-3">{RATE_SOURCE_LABEL[c.usdt_source] ?? c.usdt_source}</p></div>
-          <div>
-            <p className="text-[12px] font-bold uppercase tracking-wide text-ink-3">Zelle y USDT pagan</p>
-            <p className="tabular text-[17px] font-bold text-success">{pct((1 - Number(c.bcv_rate) / Number(c.usdt_ves_rate)) * 100)} menos</p>
-            <p className="text-[12px] text-ink-3">Tomada {ago(c.taken_at)} · vale hasta {dateTime(c.valid_until)}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <Button size="sm" disabled={!p || policy.isError} onClick={() => p && setManual(p)}>
+              Fijar tasa manual
+            </Button>
+            {p?.manual_rate != null && !manualValid && (
+              <span className="text-sm text-ink-2">La anterior ya no está vigente.</span>
+            )}
           </div>
+        </Card>
+        <GapCard />
+      </div>
+      <div className="rate-detail grid gap-4">
+        {policy.isError || sources.isError ? (
+          <Card title="Política">
+            <ErrorBox
+              error={policy.error ?? sources.error}
+              onRetry={() => {
+                void policy.refetch();
+                void sources.refetch();
+              }}
+            />
+          </Card>
+        ) : p && sources.data ? (
+          <PolicyCard key={pair} policy={p} sources={sourceList} />
+        ) : (
+          <Card title="Política">
+            <Loading rows={3} />
+          </Card>
+        )}
+        <div className="grid min-w-0 content-start gap-4">
+          <Card title={`Fuentes · ${pair}`} padded={false}>
+            {sources.isPending ? (
+              <Loading rows={2} />
+            ) : sources.isError ? (
+              <ErrorBox error={sources.error} onRetry={() => sources.refetch()} />
+            ) : !displaySources.length ? (
+              <Empty title="Sin fuentes para este par" />
+            ) : (
+              <ul className="divide-y divide-line">
+                {displaySources.map((s) => (
+                  <li key={s.code} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{s.name}</p>
+                      <p className="text-[13px] text-ink-2">
+                        {s.kind === 'official'
+                          ? 'Oficial'
+                          : s.kind === 'market_reference'
+                            ? 'Referencia de mercado'
+                            : s.code === 'demo'
+                              ? 'Demostración'
+                              : 'Manual'}{' '}
+                        · {s.pair === '*' ? 'Todos los pares' : s.pair}
+                      </p>
+                      {s.notes && (
+                        <details className="text-[13px] text-ink-2">
+                          <summary className="cursor-pointer py-2 font-semibold text-brand">Detalles</summary>
+                          {s.notes}
+                        </details>
+                      )}
+                    </div>
+                    <Toggle
+                      label={`${s.enabled ? 'Desactivar' : 'Activar'} ${s.name}`}
+                      checked={s.enabled}
+                      onChange={() => setTarget(s)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title={history.data?.length === 40 ? 'Últimas 40 observaciones' : 'Historial de tasas'} padded={false}>
+            {history.isPending ? (
+              <Loading rows={3} />
+            ) : history.isError ? (
+              <ErrorBox error={history.error} onRetry={() => history.refetch()} />
+            ) : !history.data.length ? (
+              <Empty title="Sin observaciones" />
+            ) : (
+              <Table head={['Fuente', 'Fecha', 'Tasa']}>
+                {history.data.map((h) => (
+                  <tr key={h.id}>
+                    <Td>{sourceName(h.source_code)}</Td>
+                    <Td>{dateTime(h.observed_at)}</Td>
+                    <Td className="tabular font-semibold">{formatRate(h.rate, pair)}</Td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Card>
         </div>
-      ) : (
-        <Notice tone="warning" title="Sin brecha vigente">
-          {last && !inForce(last) ? `La última (${pct(last.gap_pct)}) venció ${ago(last.valid_until)}. ` : ''}
-          Mientras no haya una, Zelle y USDT cobran el precio principal y los precios que siguen al costo no cambian. Se toma sola cada hora
-          si hace falta; si falla, revisa que las tasas BCV y P2P estén al día.
-        </Notice>
+      </div>
+      {manual && <ManualDialog pair={pair} policy={manual} onClose={() => setManual(null)} />}
+      {target && <SourceDialog source={target} onClose={() => setTarget(null)} />}
+      {sync && (
+        <SyncDialog
+          onClose={() => setSync(false)}
+          onDone={(rows) => {
+            setLastSync(rows);
+            setSync(false);
+          }}
+        />
       )}
-    </Card>
+    </div>
   );
 }

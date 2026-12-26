@@ -272,6 +272,25 @@ export function fixture() {
     if (!role) return reply({}, 401);
     if (path.startsWith('/rest/v1/rpc/')) {
       const method = path.slice('/rest/v1/rpc/'.length);
+      if (method === 'rate_status' && req.method === 'POST') {
+        let text = '';
+        for await (const chunk of req) {
+          text += chunk;
+          if (text.length > 1024) return reply({}, 413);
+        }
+        let pair;
+        try {
+          pair = JSON.parse(text).p_pair ?? 'USD/VES';
+        } catch {
+          return reply({}, 400);
+        }
+        const item = {
+          'USD/VES': { ...rate, pair },
+          'USDT/VES': { ...rate, pair, rate: 10.15, source: 'binance_p2p', is_manual: false },
+          'USD/USDT': { ...rate, pair, rate: 1.0001, source: 'kraken_usdt', is_manual: false },
+        }[pair];
+        return reply(item ?? { available: false });
+      }
       return Object.hasOwn(rpc, method) ? reply(rpc[method]) : reply({ message: 'Solo lectura local' }, 403);
     }
     if (!path.startsWith('/rest/v1/') || !['GET', 'HEAD'].includes(req.method)) return reply({}, 405);
@@ -292,19 +311,39 @@ export function fixture() {
         { key: 'commission.default_pct', value: 0, updated_at: now },
         { key: 'ranking', value: {}, updated_at: now },
       ],
-      rate_policies: [
+      rate_policies: ['USD/VES', 'USDT/VES', 'USD/USDT'].map((pair, i) => ({
+        pair,
+        primary_source: ['bcv_official', 'binance_p2p', 'kraken_usdt'][i],
+        fallback_sources: i ? [] : ['dolarapi_oficial'],
+        margin_pct: 0,
+        max_age_minutes: 120,
+        rounding_decimals: i === 2 ? 4 : 2,
+        manual_rate: i ? null : 10,
+        manual_valid_until: i ? null : new Date(Date.now() + 2700_000).toISOString(),
+        manual_note: i ? null : 'Ejemplo local',
+        enabled: true,
+        updated_at: now,
+      })),
+      exchange_rate_sources: [
+        ['bcv_official', 'BCV', 'USD/VES', 'official'],
+        ['dolarapi_oficial', 'Dólar de prueba', 'USD/VES', 'official'],
+        ['local', 'Respaldo local', 'USD/VES', 'official'],
+        ['binance_p2p', 'P2P de prueba', 'USDT/VES', 'market_reference'],
+        ['kraken_usdt', 'Kraken de prueba', 'USD/USDT', 'market_reference'],
+        ['manual', 'Manual', '*', 'manual'],
+      ].map(([code, name, pair, kind]) => ({ code, name, pair, kind, adapter: code, enabled: true, notes: null })),
+      exchange_rates: [{ id: 1, source_code: 'manual', rate: 10, observed_at: now, pair: 'USD/VES' }],
+      pricing_snapshots: [
         {
-          pair: 'USD/VES',
-          primary_source: 'manual',
-          fallback_sources: [],
-          margin_pct: 0,
-          max_age_minutes: 120,
-          rounding_decimals: 2,
-          manual_rate: '10',
-          manual_valid_until: null,
-          manual_note: null,
-          enabled: true,
-          updated_at: now,
+          id: 101,
+          bcv_rate: 10,
+          usdt_ves_rate: 10.15,
+          usd_usdt_rate: 1,
+          bcv_source: 'bcv_official',
+          usdt_source: 'binance_p2p',
+          taken_at: now,
+          valid_until: new Date(Date.now() + 7200_000).toISOString(),
+          gap_pct: 1.5,
         },
       ],
       payments: samplePayments,

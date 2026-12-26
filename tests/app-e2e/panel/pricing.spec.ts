@@ -15,6 +15,7 @@ test('the admin takes the day\'s gap and a store prices a product from its cost'
     await page.goto('/admin/tasas');
     await expect(page.getByTestId('gap-current')).toContainText('1,5 %');
     await page.getByTestId('gap-take').click();
+    await page.getByRole('dialog').getByRole('button',{name:'Actualizar y recalcular'}).click();
     await expect(page.getByText(/Brecha del día 1,5 %/)).toBeVisible();
     // the rule: 30 % margin on the landed cost, 10 USD per kg, 2 USD logistics, endings ,99
     await page.goto('/admin/configuracion?tab=settings');

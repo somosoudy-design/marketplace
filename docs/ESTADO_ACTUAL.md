@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Separar la retirada de tasas y revisar el impacto antes de recalcular
+
+Tasas con fuentes ordenables, política y vigencia validadas, acción separada para retirar, comprobación de sesión, fuentes y par de monedas antes de enviar. Se eliminó una lectura duplicada de la vista previa de brecha. Pasaron en Windows 92 casos de navegador en Chromium y WebKit, 163 pruebas del panel, 147 de API y 38 de herramientas, compilación, tipos y lint. El paquete del panel incorpora también 19d11e2. Sigue la revisión de pedidos, cuotas y devoluciones. Sin cambiar precios, tasas ni datos reales.
+
 ## 26 diciembre 2026 · Distinguir saldos y asegurar la revisión de liquidaciones y ventas
 
 Publicado el panel de 2041daf al 100 %, protección y acceso comprobados. En local pasaron 78 recorridos Chromium y WebKit, 143 pruebas de panel, 38 de herramientas, tipos, lint y compilación. Se distinguen saldo, reserva e importe programable por tienda. La anulación exige confirmación y se descartan referencias al cerrar. Historial y búsqueda de vendedor con alcance explícito. Se continúa con tasas y comprobación de operaciones sensibles sin modificar cuentas ni datos reales.

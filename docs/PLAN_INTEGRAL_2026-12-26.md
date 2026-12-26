@@ -64,7 +64,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/recomendaciones`](../apps/admin/src/app/%28panel%29/admin/recomendaciones/page.tsx) | Distinguir sugeridos, productos ausentes y orden | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/admin/tarifas`](../apps/admin/src/app/%28panel%29/admin/tarifas/page.tsx) | Leer reglas de envío y unidades sin ambigüedad | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/admin/tasas`](../apps/admin/src/app/%28panel%29/admin/tasas/page.tsx) | Distinguir tasa disponible, fuente y error | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/tasas`](../apps/admin/src/app/%28panel%29/admin/tasas/page.tsx) | Distinguir tasa disponible, fuente y error | Tres pares, respaldo en orden, confirmación manual separada, cambios simultáneos y recálculo protegido con fuentes ficticias. |
 | [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Filtro desde resumen, cancelación sin escritura, cambio rechazado y sin reenvío |
 | [`/admin/tiendas/perfil`](../apps/admin/src/app/%28panel%29/admin/tiendas/perfil/page.tsx) | Revisar identidad de la tienda y volver | Mismo perfil que el vendedor, lectura de la tienda seleccionada con usuario ficticio. |
 | [`/admin/usuarios`](../apps/admin/src/app/%28panel%29/admin/usuarios/page.tsx) | Buscar y distinguir acceso sin exponer datos extra | Entrada desde resumen a solicitudes con el cierre deshabilitado |
@@ -186,3 +186,7 @@ La versión de 04584d2 recibió todo el tráfico. Verificados la ficha real y su
 Publicada la revisión de pagos de 2041daf. Verificados el archivo de la ruta publicado, su protección y el retorno tras identificarse. Se comprobó cada decisión con operaciones locales interceptadas.
 
 En liquidaciones se distingue el saldo contable de lo que aún se puede programar, tienda por tienda. Una lectura incompleta se reintenta y no produce totales ficticios. Se comprobaron el cambio de tienda, la separación de los ajustes y la confirmación de referencias sin transferir ni registrar fondos. La consulta de ventas del servidor limita el resultado a las 500 líneas más recientes. El panel lo indica cuando llega al límite. En líneas devueltas se etiqueta la comisión original del pedido y se remite al balance para el importe liquidable. No se ha modificado la contabilidad.
+
+### Tasas de cambio
+
+Ahora se distinguen fijar la tasa y retirarla desde el panel y desde el cliente de la API. Vigencia, decimales, fuente, par y política se comprueban al editar. Una actualización de brecha presenta el impacto sobre los productos que siguen el costo y vuelve a leer las tres tasas del lado del servidor antes de solicitarla. La verificación previa reduce conflictos, sin sustituir el control transaccional del servidor. Se probó únicamente con fuentes y respuestas simuladas. La comprobación de correo, permisos, facturación y precios reales sigue limitada a lectura.
