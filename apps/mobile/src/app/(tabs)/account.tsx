@@ -65,7 +65,7 @@ export default function AccountScreen() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <ProfilePhoto userId={user.id} name={profile.data?.full_name ?? user.email ?? ''} path={profile.data?.avatar_path ?? null} />
+            <ProfilePhoto key={user.id} userId={user.id} name={profile.data?.full_name ?? user.email ?? ''} path={profile.data?.avatar_path ?? null} />
             <View style={{ flex: 1 }}>
               <Text variant="title" testID="account-name">{profile.data?.full_name ?? 'Tu cuenta'}</Text>
               <Text variant="bodySmall" color="textMuted">{user.email}</Text>
@@ -98,7 +98,7 @@ export default function AccountScreen() {
       )}
       {user ? <Text variant="overline" color="textSecondary">Cuenta y ayuda</Text> : null}
       <Card padded={false}>
-        {user ? <><ListRow icon="settings" title="Preferencias y privacidad" subtitle="Tema, recomendaciones, eliminar cuenta" onPress={() => router.push('/settings')} /><Divider inset={68} /></> : null}
+        <ListRow icon="settings" title="Preferencias y privacidad" subtitle={user ? "Tema, avisos y datos de tu cuenta" : "Apariencia y privacidad"} onPress={() => router.push('/settings')} /><Divider inset={68} />
         <ListRow
           icon="circle-question-mark"
           title="Ayuda"

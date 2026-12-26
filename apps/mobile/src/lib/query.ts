@@ -1,3 +1,4 @@
+import { canKeepOffline, offlineQueries } from './private-cache';
 import { ApiError } from '@kora/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -57,9 +58,15 @@ export function useOnline() {
  * payment methods, quotes, cart or checkout: those are only valid as the server returns them now. The saved
  * copy expires after a day and is erased on sign-out.
  */
-const PERSISTED = new Set(['home', 'categories', 'orders', 'order', 'fulfillment-steps', 'addresses', 'favorites', 'notifications', 'profile', 'claims', 'support']);
-
-export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'kora-offline-v1', throttleTime: 2000 });
+export const persister = createAsyncStoragePersister({
+  storage: AsyncStorage, key: 'kora-offline-v1', throttleTime: 2000,
+  serialize: client => JSON.stringify({ ...client, clientState: { queries: offlineQueries(client.clientState.queries), mutations: [] } }),
+  deserialize: raw => {
+    const client = JSON.parse(raw);
+    if (!Array.isArray(client.clientState?.queries)) throw new Error('Copia local no disponible.');
+    return { ...client, clientState: { queries: offlineQueries(client.clientState.queries), mutations: [] } };
+  },
+});
 
 export const persistOptions = {
   persister,
@@ -67,7 +74,7 @@ export const persistOptions = {
   // bump when a persisted response changes shape, so an old copy is discarded instead of rendered
   buster: '1',
   dehydrateOptions: {
-    shouldDehydrateQuery: (q: Query) => q.state.status === 'success' && PERSISTED.has(String(q.queryKey[0])),
+    shouldDehydrateQuery: (q: Query) => q.state.status === 'success' && canKeepOffline(q.queryKey),
   },
 };
 

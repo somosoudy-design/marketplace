@@ -10,6 +10,7 @@ export default defineConfig({
   test: { environment: 'node', include: [
     'packages/api/test/*.test.ts',
     'tests/mobile/legal-links.test.ts',
+    'tests/mobile/private-cache.test.ts',
     'tests/mobile/installment-auth-navigation.test.ts',
   ], exclude: ['**/node_modules/**', '**/.local/**'], fileParallelism: false, testTimeout: 15_000 },
 });

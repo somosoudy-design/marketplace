@@ -259,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return data.session.user.id;
       }),
       signOut: async () => googleRuntime.primary(async () => {
-        await unregisterPush();
+        await unregisterPush(session?.user.id);
         await supabase.auth.signOut();
       }),
       updatePassword: async (password, stillCurrent = () => true) => {

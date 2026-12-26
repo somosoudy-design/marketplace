@@ -1,3 +1,5 @@
+import { avatarFixture, choosePhoto } from './avatar-fixture';
+import { buyerPreferences } from './buyer-preferences';
 import { accessFixture } from './mobile-access';
 import { cancellationCases, observeCancel } from './buyer-cancel';
 import { expect, test, type Page } from '@playwright/test';
@@ -1016,3 +1018,191 @@ test('acceso seguro · pedir otro código espera su turno y volver limpia el ant
   await expect(page.getByTestId('forgot-email')).toHaveValue(local.email);
   expect(local.calls).toEqual(['recover', 'recover']);
 });
+
+test('preferencias de la app · visitante conserva el tema sin ver los datos de otra cuenta', async ({ page }) => {
+  const local = await buyerPreferences(page);
+  await page.goto('/settings');
+  await expect(page.getByText('Apariencia', { exact: true })).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByTestId('request-deletion')).toHaveCount(0);
+  await expect(page.getByTestId('clear-history')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL(/sign-in\?returnTo=%2Fsettings/i);
+  expect(local.permissionChecks).toBe(0);
+  await page.getByTestId('sign-in-email').fill('buyer@example.com');
+  await page.getByTestId('sign-in-password').fill('LocalFixture-26');
+  await page.getByTestId('sign-in-submit').click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByTestId('settings-news')).toBeVisible();
+  await checkPage(page);
+});
+for (const width of [320, 1280]) {
+  test('preferencias de la app · elección guardada, historial y regreso a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    const prefs = await buyerPreferences(page);
+    await signIn(page);
+    await page.goto('/settings');
+    const push = page.getByRole('switch', { name: 'Avisos de la app' });
+    const news = page.getByRole('switch', { name: 'Novedades por correo' });
+    const personal = page.getByRole('switch', { name: 'Recomendaciones personalizadas' });
+    await expect(news).not.toBeChecked();
+    await news.click();
+    await expect(news).toBeChecked();
+    await expect(page.getByText('Preferencia guardada.')).toBeVisible();
+    await push.click();
+    await expect(push).not.toBeChecked();
+    await personal.click();
+    await expect(personal).not.toBeChecked();
+    await checkPage(page);
+    expect(prefs.changes).toEqual([
+      { marketing_opt_in: true },
+      { preferences: { notifications: { push: false, order: true }, other: 'kept' } },
+      { personalization_enabled: false },
+    ]);
+    await page.getByTestId('clear-history').click();
+    await page.getByRole('button', { name: 'Conservar historial' }).click();
+    await expect(page.getByTestId('clear-history-sheet')).toHaveCount(0);
+    expect(prefs.cleared).toBe(0);
+    await page.getByTestId('clear-history').click();
+    await page.getByTestId('clear-history-sheet-confirm').click();
+    await expect(page.getByText('Historial borrado.')).toBeVisible();
+    expect(prefs.cleared).toBe(1);
+    expect(prefs.deletion).toBe(0);
+    const reads = prefs.reads;
+    await page.reload();
+    await expect.poll(() => prefs.reads).toBeGreaterThan(reads);
+    await expect(news).toBeChecked();
+    await expect(personal).not.toBeChecked();
+  });
+}
+for (const scenario of [
+  'solicitud pendiente',
+  'cancelar',
+  'solicitud simulada',
+  'conflicto',
+  'respuesta perdida',
+  'desconexión',
+]) {
+  test('preferencias de la app · ' + scenario, async ({ page, context }) => {
+    const local = await buyerPreferences(page);
+    local.pending = scenario === 'solicitud pendiente';
+    await signIn(page);
+    await page.goto('/settings');
+    const deletion = page.getByTestId('request-deletion');
+    const news = page.getByRole('switch', { name: 'Novedades por correo' });
+    await expect(news).toBeVisible();
+    if (local.pending) {
+      await expect(page.getByText('Solicitud recibida')).toBeVisible();
+      await expect(deletion).toHaveCount(0);
+    } else if (scenario === 'cancelar' || scenario === 'solicitud simulada') {
+      await page.getByRole('textbox', { name: 'Motivo (opcional)' }).fill('Prueba local de cancelación');
+      await deletion.click();
+      await expect(page.getByTestId('request-deletion-sheet')).toBeVisible();
+      if (scenario === 'cancelar') {
+        await page.getByRole('button', { name: 'Conservar mi cuenta' }).click();
+        await expect(deletion).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Motivo (opcional)' })).toHaveValue(
+          'Prueba local de cancelación',
+        );
+      } else {
+        await page.getByTestId('request-deletion-sheet-confirm').click();
+        await expect(page.getByText('Solicitud recibida')).toBeVisible();
+        await page.reload();
+        await expect(page.getByText('Solicitud recibida')).toBeVisible();
+        await expect(deletion).toHaveCount(0);
+      }
+    } else if (scenario === 'desconexión') {
+      await context.setOffline(true);
+      try {
+        await expect(page.getByText(/Conéctate para cambiar las preferencias/)).toBeVisible();
+        await expect(news).toBeDisabled();
+        await expect(page.getByTestId('clear-history')).toHaveAttribute('aria-disabled', 'true');
+      } finally {
+        await context.setOffline(false);
+      }
+      await expect(news).toBeEnabled();
+    } else {
+      local.conflict = scenario === 'conflicto';
+      local.lost = scenario === 'respuesta perdida';
+      await news.click();
+      if (local.conflict) {
+        await expect(page.getByText(/Tus preferencias cambiaron/)).toBeVisible();
+        await page.getByRole('button', { name: 'Actualizar preferencias' }).click();
+        await expect(news).toBeEnabled();
+        await expect(news).not.toBeChecked();
+      } else {
+        await expect(page.getByText('Preferencia guardada.')).toBeVisible();
+        await expect(news).toBeChecked();
+      }
+    }
+    await checkPage(page);
+    expect(local.changes).toHaveLength(local.lost || local.conflict ? 1 : 0);
+    expect(local.cleared).toBe(0);
+    expect(local.deletion).toBe(scenario === 'solicitud simulada' ? 1 : 0);
+  });
+}
+
+for (const scenario of [
+  'foto y confirmación',
+  'respuesta perdida',
+  'operación sin confirmar',
+  'otra foto',
+  'imagen ausente',
+]) {
+  test('foto de perfil · ' + scenario, async ({ page }) => {
+    const local = await avatarFixture(page);
+    if (scenario === 'imagen ausente') {
+      local.broken = true;
+      local.active = uuid(990) + '/anterior.png';
+    }
+    await signIn(page);
+    await page.goto('/account');
+    const photo = page.getByTestId('account-photo');
+    const sheet = page.getByTestId('photo-sheet');
+    await expect(page.getByTestId('account-name')).toHaveText('Cliente de prueba');
+    if (local.broken) {
+      await expect(photo.getByText('CD')).toBeVisible();
+      return;
+    }
+    await choosePhoto(page);
+    await expect(sheet.getByText('Así se verá tu foto.')).toBeVisible();
+    await page.getByTestId('photo-cancel').click();
+    await expect(sheet).toHaveCount(0);
+    expect(local.uploads).toBe(0);
+    await choosePhoto(page);
+    local.lose = scenario === 'respuesta perdida';
+    local.loseBefore = scenario === 'operación sin confirmar';
+    if (scenario === 'otra foto') local.active = uuid(990) + '/actual.png';
+    await page.getByTestId('photo-save').click();
+    if (scenario === 'otra foto' || local.loseBefore) {
+      await expect(page.getByTestId('photo-error')).toContainText(
+        local.loseBefore ? 'No pudimos confirmar' : 'cambió en otro lugar',
+      );
+      expect(local.changes).toBe(local.loseBefore ? 1 : 0);
+      expect(local.folders).toEqual([]);
+      await page.getByRole('button', { name: 'Revisar perfil' }).click();
+      await expect(sheet).toHaveCount(0);
+      return;
+    }
+    await expect(sheet).toHaveCount(0);
+    await expect(photo.getByTestId('avatar-photo')).toBeVisible();
+    expect(local.changes).toBe(1);
+    expect(local.uploads).toBe(1);
+    expect(local.folders).toEqual([]);
+    const first = local.active;
+    expect(first).toBeTruthy();
+    await photo.click();
+    await page.getByTestId('photo-remove').click();
+    await page.getByTestId('photo-remove-cancel').click();
+    expect(local.changes).toBe(1);
+    await page.getByTestId('photo-remove').click();
+    local.lose = false;
+    await page.getByTestId('photo-remove-confirm').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(photo.getByText('CD')).toBeVisible();
+    expect(local.changes).toBe(2);
+    expect(local.active).toBeNull();
+    expect(local.folders).toEqual([first]);
+    await checkPage(page);
+  });
+}

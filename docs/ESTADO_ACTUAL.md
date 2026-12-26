@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Proteger los ajustes y la foto de cada cuenta en la app
+
+Estado por sesión, comprobación de versiones y recuperación si se pierde la respuesta. 160 recorridos locales de Expo web, 208 de integración y 230 iconos verificados. Se mantiene el archivo privado si la app no logra confirmar cuál quedó activo. Sin publicación nativa. Siguiente bloque, catálogo y perfil del vendedor móvil.
+
 ## 26 diciembre 2026 · Incorporar preferencias e historial a la cuenta web
 
 Página privada en /cuenta/preferencias con ajustes de avisos, ofertas y recomendaciones, historial confirmado y sin sobreescritura de otras opciones. Producción bce38023 desde 06071ae. En Windows pasaron 166 recorridos de tienda, 300 pruebas de tienda y 194 de API. Sigue probar la copia con ofertas y terminar los ajustes de Expo y su caché privada.

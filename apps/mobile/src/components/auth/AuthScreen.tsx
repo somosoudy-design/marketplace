@@ -41,7 +41,7 @@ export function AuthScreen({ title, description, children, footer, onBack, testI
               <ScalePressable testID="auth-back" accessibilityRole="button" accessibilityLabel="Volver" onPress={goBack} style={styles.back}>
                 <Icon name="arrow-left" color={palette.ink[0]} size={22} />
               </ScalePressable>
-              <BrandMark inverse compact={small} access={!small && width >= 298} />
+              <BrandMark inverse asImage compact={small} access={!small && width >= 298} />
             </View>
           </View>
           <View style={[styles.sheet, { paddingHorizontal: padding, backgroundColor: colors.surface }]}>

@@ -7,7 +7,7 @@ export function safeAuthReturn(value: unknown): string | undefined {
   try {
     const url = new URL(value, 'https://mayami.local');
     if (url.origin !== 'https://mayami.local' || url.hash) return undefined;
-    const fixed = new Set(['/', '/cart', '/favorites', '/account', '/explore', '/checkout']);
+    const fixed = new Set(['/', '/cart', '/favorites', '/account', '/explore', '/checkout', '/settings']);
     const compact = /^\/p\/i\/[a-zA-Z0-9_-]{21}[AQgw]$/.test(url.pathname);
     if (!fixed.has(url.pathname) && !compact && !/^\/(?:product|p|tienda|store)\/[a-zA-Z0-9_-]+$/.test(url.pathname)) return undefined;
     // Keep only the product option and the bounded payment-plan preference.

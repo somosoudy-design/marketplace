@@ -9,9 +9,28 @@ import { qk } from './query';
 import { api, supabase } from './supabase';
 import { captureActorApi, assertCurrentActor, ActorChangedError } from './actor-api';
 import { addAccountCart } from './operation-intents';
+import { sanitizeUgcNoticeData } from '@kora/api';
 import { resolveProductSelection } from '@kora/core';
 
-export const useHome = () => useQuery({ queryKey: qk.home, queryFn: api.catalog.home });
+export const useHome = () => {
+  const { user, ready } = useAuth();
+  const actor = user?.id;
+  return useQuery({
+    queryKey: [...qk.home, actor ?? 'guest'], enabled: ready,
+    queryFn: async () => {
+      if (!actor) {
+        const home = await api.catalog.home();
+        const { data, error } = await supabase.auth.getSession();
+        if (error || data.session?.user || home?.personalized || home?.recently_viewed?.length) throw new ActorChangedError();
+        return home;
+      }
+      const bound = await captureActorApi(actor);
+      const home = await bound.api.catalog.home();
+      await bound.assertCurrent();
+      return home;
+    },
+  });
+};
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: api.catalog.categories, staleTime: 10 * 60_000 });
 export const useProduct = (id: string | undefined) =>
   useQuery({ queryKey: qk.product(id ?? ''), queryFn: () => api.catalog.product(id!), enabled: !!id });
@@ -248,7 +267,7 @@ export const useNotifications = () => {
   const { user } = useAuth();
   const q = useInfiniteQuery({
     queryKey: [...qk.notifications, user?.id, 'pages'],
-    queryFn: ({ pageParam }) => api.account.notificationPage(user!.id, pageParam, 50),
+    queryFn: async ({ pageParam }) => sanitizeUgcNoticeData(await api.account.notificationPage(user!.id, pageParam, 50)),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, offset) => last.hasMore ? offset + 50 : undefined,
     enabled: !!user,
@@ -268,14 +287,34 @@ export const useUnreadCount = () => {
   return user && !q.isError ? q.data ?? 0 : 0;
 };
 export const usePaymentMethods = () => useQuery({ queryKey: qk.methods, queryFn: api.payments.methods, staleTime: 10 * 60_000 });
-export const useProfile = () => {
+export const useProfile = (refreshOnOpen = false) => {
   const { user } = useAuth();
-  return useQuery({ queryKey: qk.profile, queryFn: () => api.account.profile(user!.id), enabled: !!user });
+  const actor = user?.id;
+  return useQuery({ queryKey: [...qk.profile, actor], enabled: !!actor, refetchOnMount: refreshOnOpen ? 'always' : true, queryFn: async () => {
+    const bound = await captureActorApi(actor!);
+    const profile = await bound.api.account.profile(actor!);
+    await bound.assertCurrent();
+    if (profile && profile.id !== actor) throw new ActorChangedError();
+    return profile;
+  }});
 };
 
 /** Link to show the user's photo (private bucket, signed for an hour; refreshed before it expires). */
-export const useAvatarUrl = (path: string | null | undefined) =>
-  useQuery({ queryKey: qk.avatar(path ?? ''), queryFn: () => api.account.avatarUrl(path!), enabled: !!path, staleTime: 50 * 60_000, gcTime: 55 * 60_000 });
+export const useAvatarUrl = (path: string | null | undefined) => {
+  const { user } = useAuth();
+  const owner = user?.id;
+  return useQuery({
+    queryKey: [...qk.avatar(path ?? ''), owner],
+    enabled: !!owner && !!path?.startsWith(owner + '/'),
+    queryFn: async () => {
+      const actor = await captureActorApi(owner!);
+      const url = await actor.api.account.avatarUrl(path!);
+      await actor.assertCurrent();
+      return url;
+    },
+    staleTime: 50 * 60_000, gcTime: 55 * 60_000,
+  });
+};
 
 /** Support contact set by the operator; the brand file's email is the fallback while it loads or offline. */
 export const useSupport = () => useQuery({ queryKey: qk.support, queryFn: api.catalog.support, staleTime: 60 * 60_000 });

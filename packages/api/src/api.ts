@@ -399,8 +399,12 @@ export function createApi(client: KoraClient) {
     },
     /** Points the profile at a photo (null: back to the initials) and then removes the previous file, best effort. */
     setAvatar: async (userId: string, path: string | null, previous?: string | null) => {
-      const profile = await run<Profile>(from('profiles').update({ avatar_path: path }).eq('id', userId).select().single());
-      if (previous && previous !== path) await client.storage.from('avatars').remove([previous]);
+      let update = from('profiles').update({ avatar_path: path }).eq('id', userId);
+      if (previous !== undefined) update = previous === null ? update.is('avatar_path', null) : update.eq('avatar_path', previous);
+      const profile = await run<Profile>(update.select().single());
+      if (previous && previous !== path && profile?.id === userId && profile.avatar_path === path && previous.startsWith(userId + '/')) {
+        await client.storage.from('avatars').remove([previous]).catch(() => undefined);
+      }
       return profile;
     },
     /** Removes an uploaded photo that never made it to the profile (the save failed halfway). */

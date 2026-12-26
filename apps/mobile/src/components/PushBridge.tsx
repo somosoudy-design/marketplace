@@ -1,3 +1,4 @@
+import { pushPreference } from '@kora/api';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
@@ -16,12 +17,12 @@ export function PushBridge() {
   const qc = useQueryClient();
   const profile = useProfile();
   const userId = user?.id;
-  const loaded = !!profile.data;
-  const wanted = ((profile.data?.preferences as Record<string, any> | undefined)?.notifications?.push ?? true) !== false;
+  const loaded = profile.isSuccess && profile.data?.id === userId;
+  const wanted = !!profile.data && pushPreference(profile.data) === true;
 
   useEffect(() => {
     if (Platform.OS === 'web' || !ready || !userId || !loaded || !wanted) return;
-    registerForPush({ ask: false }).catch(() => undefined);
+    registerForPush(userId, { ask: false }).catch(() => undefined);
   }, [ready, userId, loaded, wanted]);
 
   useEffect(() => {

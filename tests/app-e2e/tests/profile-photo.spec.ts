@@ -43,6 +43,10 @@ test('a buyer adds a photo, sees a preview, keeps it after reopening and removes
 
   await page.getByTestId('account-photo').click();
   await page.getByTestId('photo-remove').click();
+  await page.getByTestId('photo-remove-cancel').click();
+  await expect(page.getByTestId('photo-remove')).toBeVisible();
+  await page.getByTestId('photo-remove').click();
+  await page.getByTestId('photo-remove-confirm').click();
   await expect(page.getByTestId('photo-sheet')).toBeHidden();
   await expect(page.getByTestId('account-photo').getByTestId('avatar-photo')).toHaveCount(0);
   await expect(page.getByTestId('account-photo')).toHaveAttribute('aria-label', 'Agregar foto de perfil');

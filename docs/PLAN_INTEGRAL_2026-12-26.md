@@ -89,10 +89,10 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
 | [`/_layout.web`](../apps/mobile/src/app/%28tabs%29/_layout.web.tsx) | Comprobar contenedor web de Expo | El recorrido de las cuatro pestañas usa este contenedor en dos motores |
-| [`/account`](../apps/mobile/src/app/%28tabs%29/account.tsx) | Acceder a perfil y compras | Ayuda sin contacto configurado, accesos según perfil |
+| [`/account`](../apps/mobile/src/app/%28tabs%29/account.tsx) | Acceder a perfil y compras | Ayuda sin contacto configurado, accesos según perfil. Confirmar o cancelar el cambio de foto, detectar una foto más reciente, recuperar una respuesta perdida y mostrar iniciales si falta la imagen. |
 | [`/cart`](../apps/mobile/src/app/%28tabs%29/cart.tsx) | Actualizar cantidad y comprobar totales | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | USB‑C, precios y tres colores en una fila. 44 px por control y foto ausente |
-| [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Vista a 320, 390 y 1280. Productos destacados y colecciones con disponibilidad. Se conserva la exhibición privada. Se evita la carga de la portada oculta y se mantiene el punto de lectura al volver. |
+| [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Vista a 320, 390 y 1280. Productos destacados y colecciones con disponibilidad. Se conserva la exhibición privada. Se evita la carga de la portada oculta y se mantiene el punto de lectura al volver. Portada y preferencias separadas por cuenta, también en la copia sin conexión. |
 | [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Prueba de retorno en arranque y con la app abierta. Sin OAuth real. |
 | [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Teléfonos, sugerencias y entrada manual de ciudad. Nuevo destino, edición, enlace inválido y guardado incierto en la app local. |
 | [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Lista, límite de datos privados por sesión, selección principal y retorno a la compra en simulación local. |
@@ -109,7 +109,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Edición y alta locales sin guardar |
 | [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Aviso de reclamo con y sin entrega, filtrado por cuenta, lectura progresiva de 55 avisos, filtro de pendientes sin autolectura y recuperación del historial. |
+| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Aviso de reclamo con y sin entrega, filtrado por cuenta, lectura progresiva de 55 avisos, filtro de pendientes sin autolectura y recuperación del historial. Los avisos antiguos de respuestas a opiniones ocultan el contenido privado y conservan los datos de las otras notificaciones. |
 | [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Etiquetas de envío alternativas. Abono confirmado distinto del importe reportado. Un descuento por devolución. Reclamo vinculado al envío y al comprador. Calificación por artículo, borrador y consentimiento. Revisión de cancelación y bloqueo del pago cuando se desconoce el resultado. |
 | [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Lista del comprador con búsqueda, cantidades y pago en revisión, 320 y 390 px. |
 | [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Elección de vendedor y coincidencia de variante. Recuperación de respuesta parcial. |
@@ -117,7 +117,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Saldo por cobrar y pago sin métodos. Los pedidos cancelados no se pueden volver a pagar desde un enlace antiguo. |
 | [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Enlace de variante, color agotado y controles sin duplicar. Compra entregada y control de edición de la reseña. Se comparte el ID compacto de producto y la variante elegida. Copia y apertura con portapapeles simulado. |
 | [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Un enlace antiguo abre ayuda desplazable con acceso a la recuperación por código. |
-| [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Ajustes por sesión, recarga y desconexión, confirmación antes de borrar el historial y estado de la solicitud de eliminación. Los invitados ven los ajustes del dispositivo. |
 | [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Marca centrada y foto de la tienda. Google primero si el proveedor nativo está disponible. Alternativa por correo y foco correcto en horizontal. |
 | [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Registro por correo, vuelta a compra, campos inválidos y paso privado de verificación. |
 | [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Portada compacta e iniciales cuando faltan imágenes |
@@ -338,3 +338,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - /cuenta/preferencias es privada y está fuera del índice. Los cambios se limitan al campo elegido, la cuenta y la versión que se revisó. La confirmación de borrar historial conserva el foco y los pedidos. No se envían operaciones reales en las pruebas.
 - 166 recorridos en Windows, 20 específicos de preferencias en dos navegadores, 300 pruebas de tienda y 194 de API. La prueba de cambios de cuenta y de conexión usa datos locales. El enlace de eliminación lleva a la página de información existente.
 - 06071ae se publicó en mayami.app en la versión bce38023 a las 22:55 UTC del 26 de diciembre. Mac con ofertas, 146 recorridos en Chromium y WebKit y 14 pares de respuestas equivalentes. 25 lecturas anónimas y 18 comprobaciones de navegador en producción. El mapa conserva 173 URL. El nombre antiguo de la Monstera da un solo 308 a la ficha canónica. La variante se conserva.
+
+
+### Privacidad y cuenta en la app
+
+- La app diferencia la elección de cada cuenta del permiso del teléfono. Recarga los ajustes al entrar y comprueba la versión antes de guardar. No reenvía una solicitud de eliminación de forma automática.
+- La foto se sustituye solo si sigue siendo la que se mostró. Si no se puede confirmar qué foto quedó activa se conserva el archivo privado. La limpieza de fotos antiguas es de mejor esfuerzo.
+- 160 recorridos en la versión web de la app en Chromium y WebKit con datos ficticios, incluidas las 10 pruebas de foto. 208 pruebas de integración, 230 iconos comprobados. Sin publicación nativa ni cambios en cuentas reales.
