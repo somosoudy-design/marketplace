@@ -1,5 +1,5 @@
 import { ApiError, type Payment, type PaymentMethod, type PaymentQuote } from '@kora/api';
-import { D, formatOfferPrice, formatRate, normalizeReference, OBLIGATION_KIND_LABEL, type Currency } from '@kora/core';
+import { D, orderBalanceUsd, nextBuyerPayment, obligationBalanceUsd, paymentLink, formatOfferPrice, formatRate, normalizeReference, OBLIGATION_KIND_LABEL, type Currency } from '@kora/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
@@ -65,9 +65,9 @@ export default function PayScreen() {
 
   const o = order.data;
   const pending = (o?.payments ?? []).filter((p) => p.status === 'pending_verification' || p.status === 'processing');
-  const outstanding = o ? D(o.total_usd).minus(o.refunded_usd ?? 0).minus(o.paid_usd) : D(0);
-  const nextObligation = (o?.payment_obligations ?? []).find((x) => x.status === 'pending' || x.status === 'partially_paid');
-  const nextAmount = nextObligation ? D(nextObligation.amount_usd).minus(nextObligation.paid_usd).minus(nextObligation.waived_usd) : null;
+  const outstanding = o ? orderBalanceUsd(o) : 0;
+  const nextObligation = o ? nextBuyerPayment(o) : undefined;
+  const nextAmount = nextObligation ? D(obligationBalanceUsd(nextObligation)) : null;
 
   const picking = !!nextObligation && !pending.length && !quote;
 
@@ -114,7 +114,7 @@ export default function PayScreen() {
       <Stack.Screen options={{ title: `Pagar ${o.number}`, headerBackVisible: !fresh }} />
       <ScrollView testID="pay-scroll" contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: picking ? barHeight + 24 : 60, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <StaleNotice q={order} />
-        {fresh ? <Banner tone="success" icon="circle-check" title={`Pedido ${o.number} creado`} body="Apartamos tus productos. Completa el pago para que lo preparemos." /> : null}
+        {fresh && picking ? <Banner tone="success" icon="circle-check" title={`Pedido ${o.number} creado`} body="Apartamos tus productos. Completa el pago para que lo preparemos." /> : null}
         {picking && nextAmount ? <View testID="pay-base-amount" style={{ borderBottomWidth: 1, borderColor: t.colors.border, paddingBottom: 12 }}><SummaryRow label="Base de este pago" value={formatOfferPrice(nextAmount)} strong /></View> : null}
 
         {!picking ? orderSummary : null}
@@ -123,23 +123,27 @@ export default function PayScreen() {
         {pending.filter((p) => p.status === 'pending_verification').map((p) => (
           <PendingCard key={p.id} payment={p} methodName={methods.data?.find((m) => m.code === p.method_code)?.name ?? p.method_code} onOrder={() => router.replace({ pathname: '/orders/[id]', params: { id: orderId } })} />
         ))}
-        {pending.filter((p) => p.status === 'processing' && p.provider).map((p) => (
+        {pending.filter((p) => p.status === 'processing' && p.provider && o.status !== 'cancelled').map((p) => { const resume = paymentLink(p.provider_checkout_url); return (
           <Card key={p.id} style={{ gap: 10 }}>
             <Text variant="subtitle">Pago en línea {p.number} sin completar</Text>
             <Text variant="bodySmall" color="textSecondary">Si no terminaste de pagar, retómalo o cancélalo para elegir otro método. Si ya pagaste, espera la confirmación: no lo canceles.</Text>
             {cancelOnline.error ? <Banner tone="danger" icon="circle-alert" body={(cancelOnline.error as Error).message} /> : null}
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              {p.provider_checkout_url ? (
-                <Button title="Retomar pago" icon="wallet" onPress={() => (Platform.OS === 'web' ? window.open(p.provider_checkout_url!, '_blank', 'noopener') : WebBrowser.openAuthSessionAsync(p.provider_checkout_url!, `${brand.scheme}://pay/result`))} />
+              {resume ? (
+                <Button title="Retomar pago" icon="wallet" onPress={() => (Platform.OS === 'web' ? window.open(resume, '_blank', 'noopener') : WebBrowser.openAuthSessionAsync(resume, `${brand.scheme}://pay/result`))} />
               ) : null}
               <Button testID={`cancel-online-${p.number}`} title="Cancelar intento" variant="secondary" loading={cancelOnline.isPending} onPress={() => cancelOnline.mutate(p.id)} />
             </View>
           </Card>
-        ))}
+        )})}
+        {pending.some(p=>p.status==='processing' && !p.provider) ? <Banner tone="info" icon="hourglass" title="Tu pago está en proceso" body="Espera la confirmación antes de intentarlo otra vez."/> : null}
 
-        {!nextObligation ? (
+        {o.status === 'cancelled' ? <Banner tone="info" icon="x" title="Este pedido fue cancelado" body="No admite nuevos pagos." /> :
+          o.payment_status === 'refund_due' ? <Banner tone="info" icon="wallet" title="Devolución pendiente a tu favor"/> :
+          pending.length ? null : !nextObligation && outstanding>0 ? <Banner tone="warning" icon="circle-alert" title="Revisa tu pedido antes de pagar" body="Necesitamos confirmar el saldo de la próxima cuota."/> :
+          !nextObligation ? (
           <Banner tone="success" icon="circle-check" title="Este pedido no tiene saldo pendiente" />
-        ) : pending.length ? null : !quote && waitingForNetwork(methods) ? <OfflineState /> : !quote && methods.isPending ? (
+        ) : !quote && waitingForNetwork(methods) ? <OfflineState /> : !quote && methods.isPending ? (
           <View testID="pay-methods-loading" accessibilityLabel="Cargando métodos de pago" style={{ gap: 12 }}><Skeleton height={68} /><Skeleton height={68} /></View>
         ) : !quote && methods.isError ? (
           <ErrorState error={methods.error} message="No pudimos cargar los métodos de pago. Tu pedido sigue guardado; intenta de nuevo." onRetry={() => methods.refetch()} />
@@ -498,9 +502,10 @@ function OnlinePay({ quote: q, expired, onStarted }: { quote: PaymentQuote; expi
   const start = useMutation({
     mutationFn: async () => {
       const r = await api.payments.startOnline(q.id, key.current);
-      if (r.status === 'processing' && r.checkout_url) {
-        if (Platform.OS === 'web') window.open(r.checkout_url, '_blank', 'noopener');
-        else await WebBrowser.openAuthSessionAsync(r.checkout_url, `${brand.scheme}://pay/result`);
+      const redirect = paymentLink(r.checkout_url);
+      if (r.status === 'processing' && redirect) {
+        if (Platform.OS === 'web') window.open(redirect, '_blank', 'noopener');
+        else await WebBrowser.openAuthSessionAsync(redirect, `${brand.scheme}://pay/result`);
       }
       return r;
     },

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, newIdempotencyKey, type Payment, type PaymentQuote } from '@kora/api';
-import { D, validateUpload, normalizeReference, PAYMENT_RECORD_LABEL } from '@kora/core';
+import { orderBalanceUsd, nextBuyerPayment, obligationBalanceUsd, validateUpload, normalizeReference, PAYMENT_RECORD_LABEL } from '@kora/core';
 import { ChevronLeft, CreditCard, Check, Clock3 } from 'lucide-react';
 import { browser } from '@/lib/browser';
 import { money } from '@/lib/format';
@@ -66,7 +66,9 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
       />
     );
   const pending = o.payments.filter((p) => p.status === 'pending_verification' || p.status === 'processing');
-  const next = o.payment_obligations.find((p) => p.status === 'pending' || p.status === 'partially_paid');
+  const next = nextBuyerPayment(o);
+  const outstanding = orderBalanceUsd(o);
+  const needsRefresh = !next && outstanding>0 && o.status!=='cancelled' && o.payment_status!=='refund_due';
   return (
     <div className="wrap commerce-page payment-page">
       <Link prefetch={false} href={`/pedidos/${id}`} className="text-link">
@@ -75,9 +77,9 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
       <div className="commerce-heading">
         <span className="eyebrow">PEDIDO {o.number}</span>
         <h1 id="payment-heading" tabIndex={-1}>
-          {pending.length ? 'Estado del pago' : quote ? 'Completa tu pago' : 'Elige cómo pagar'}
+          {pending.length || !next ? 'Estado del pago' : quote ? 'Completa tu pago' : 'Elige cómo pagar'}
         </h1>
-        <p>Tu pedido está guardado. El pago se confirma después de su revisión.</p>
+        {(next || pending.length>0) && <p>Tu pedido está guardado. El pago se confirma después de su revisión.</p>}
         {next && !pending.length && !quote && (
           <div className="payment-due">
             <span>
@@ -87,7 +89,7 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
                   ? 'Próxima cuota'
                   : 'Pago pendiente'}
             </span>
-            <strong>{money(D(next.amount_usd).minus(next.paid_usd).minus(next.waived_usd).toNumber())}</strong>
+            <strong>{money(obligationBalanceUsd(next))}</strong>
           </div>
         )}
       </div>
@@ -136,8 +138,8 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
             ))
           ) : !next ? (
             <div className="payment-pending">
-              <Check />
-              <h2>Este pedido no tiene pagos pendientes</h2>
+              {needsRefresh || o.payment_status==='refund_due' ? <Clock3/> : <Check />}
+              <h2>{needsRefresh ? 'Revisa el estado de tu pedido antes de pagar' : o.payment_status==='refund_due' ? 'Hay una devolución pendiente a tu favor' : 'Este pedido no tiene pagos pendientes'}</h2>
               <Link prefetch={false} className="button" href={`/pedidos/${id}`}>
                 Ver mi pedido
               </Link>
@@ -239,6 +241,9 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
             <span>Pagado y confirmado</span>
             <strong>{money(o.paid_usd)}</strong>
           </div>
+          {o.status!=='cancelled' && outstanding>0 && (!next || obligationBalanceUsd(next)!==outstanding) && (
+            <div><span>Saldo pendiente</span><strong>{money(outstanding)}</strong></div>
+          )}
           {next && (
             <div className="summary-total">
               <span>
@@ -250,7 +255,7 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
                       ? 'Anticipo'
                       : 'Pago pendiente'}
               </span>
-              <strong>{money(D(next.amount_usd).minus(next.paid_usd).minus(next.waived_usd).toNumber())}</strong>
+              <strong>{money(obligationBalanceUsd(next))}</strong>
             </div>
           )}
           <button className="text-button" disabled={order.isFetching} onClick={() => order.refetch()}>

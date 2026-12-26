@@ -15,7 +15,7 @@ export function safeExternal(url: string | null | undefined) {
 export function date(value: string | null | undefined) {
   return value
     ? new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium', timeZone: 'America/Caracas' }).format(
-        new Date(value.length === 10 ? value + 'T12:00:00' : value),
+        new Date(value.length === 10 ? value + 'T12:00:00Z' : value),
       )
     : 'Por confirmar';
 }

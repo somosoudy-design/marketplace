@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Distinguir el pago real y el saldo de cada cuota tras una devolución
+
+La tienda y la app comparten las reglas de presentación del saldo del pedido y la cuota. Se muestran los importes reportado y recibido si difieren. Pruebas locales con pagos simulados y acceso por enlace antiguo. Pasaron 204 casos del núcleo, 298 de la tienda, 48 recorridos de tienda y 22 de la app exportada a web, tipos y lint. No se modificaron cálculos en servidor ni cuentas o pedidos reales. Sigue el detalle administrativo.
+
 ## 26 diciembre 2026 · Separar la retirada de tasas y revisar el impacto antes de recalcular
 
 Tasas con fuentes ordenables, política y vigencia validadas, acción separada para retirar, comprobación de sesión, fuentes y par de monedas antes de enviar. Se eliminó una lectura duplicada de la vista previa de brecha. Pasaron en Windows 92 casos de navegador en Chromium y WebKit, 163 pruebas del panel, 147 de API y 38 de herramientas, compilación, tipos y lint. El paquete del panel incorpora también 19d11e2. Sigue la revisión de pedidos, cuotas y devoluciones. Sin cambiar precios, tasas ni datos reales.

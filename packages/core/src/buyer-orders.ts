@@ -1,4 +1,63 @@
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from './labels';
+import { D, roundMoney, type MoneyValue } from './money';
+
+/** Display balance only. refund_item and _cancel_fulfillment already reduce
+ * total_usd. paid_usd is net of payouts made back to the buyer. */
+export function orderBalanceUsd(order: { total_usd: MoneyValue; paid_usd: MoneyValue }) {
+  const balance = roundMoney(D(order.total_usd).minus(order.paid_usd));
+  return balance.isPositive() ? balance.toNumber() : 0;
+}
+
+type Obligation = {
+  amount_usd: MoneyValue;
+  paid_usd: MoneyValue;
+  waived_usd: MoneyValue;
+  status: string;
+  seq: number;
+};
+
+/** Schedule amounts are the original ones, unlike the total on an order. */
+export function obligationBalanceUsd(row: Obligation) {
+  if (row.status === 'cancelled' || row.status === 'paid') return 0;
+  const balance = roundMoney(D(row.amount_usd).minus(row.paid_usd).minus(row.waived_usd));
+  return balance.isPositive() ? balance.toNumber() : 0;
+}
+
+export function nextBuyerPayment<T extends Obligation>(order: {
+  status: string;
+  payment_status: string;
+  total_usd: MoneyValue;
+  paid_usd: MoneyValue;
+  payment_obligations: readonly T[];
+}) {
+  const balance = orderBalanceUsd(order);
+  if (!balance || order.status === 'cancelled' || !['unpaid', 'partially_paid'].includes(order.payment_status)) return;
+  const row = [...order.payment_obligations]
+    .sort((a, b) => a.seq - b.seq)
+    .find((p) => ['pending', 'partially_paid'].includes(p.status) && obligationBalanceUsd(p) > 0);
+  return row && obligationBalanceUsd(row) <= balance ? row : undefined;
+}
+
+/** The amount submitted to the provider can differ from the confirmed deposit. */
+export function paymentRecordAmount(payment: {
+  status: string;
+  amount: string | number;
+  amount_received?: string | number | null;
+}) {
+  const received = payment.amount_received;
+  const confirmed = ['confirmed', 'refunded'].includes(payment.status) && received != null;
+  return { amount: confirmed ? received : payment.amount, adjusted: confirmed && !D(received).equals(payment.amount) };
+}
+
+export function paymentLink(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 type BuyerOrder = {
   number: string;

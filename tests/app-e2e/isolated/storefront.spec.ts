@@ -550,3 +550,69 @@ for (const [width, height] of [
     await fits(page);
   });
 }
+
+for (const width of [320, 1280]) {
+  test('pedido con abono parcial y devolución a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await signIn(page);
+    let closed = false;
+    await page.route(api + '/rest/v1/orders?*', async (route) => {
+      if (!new URL(route.request().url()).searchParams.has('id')) return route.fallback();
+      const res = await route.fetch({ maxRedirects: 0 });
+      const data = await res.json();
+      const order = {
+        ...(Array.isArray(data) ? data[0] : data),
+        total_usd: closed ? 0 : 80,
+        items_usd: 96,
+        paid_usd: 30,
+        refunded_usd: closed ? 100 : 20,
+        payment_status: closed ? 'refund_due' : 'partially_paid',
+        payments: [
+          {
+            id: 'PAY-926',
+            number: 'PG-926',
+            amount: 100,
+            amount_received: 30,
+            currency: 'USD',
+            usd_recognized: 30,
+            status: 'confirmed',
+            created_at: '2026-12-26T09:45:00Z',
+            reference: 'AUT-1234567890123456789012345678901234567890',
+          },
+        ],
+        payment_obligations: [
+          {
+            id: 'ob-1',
+            kind: 'full',
+            amount_usd: 100,
+            paid_usd: 30,
+            waived_usd: closed ? 70 : 20,
+            seq: 1,
+            status: closed ? 'paid' : 'partially_paid',
+            due_date: '2026-12-26',
+          },
+        ],
+      };
+      return route.fulfill({ response: res, json: Array.isArray(data) ? [order] : order });
+    });
+    const route = '/pedidos/' + example;
+    await open(page, route);
+    await expect(page.locator('.order-balance')).toContainText('50,00');
+    await expect(page.locator('.purchase-summary')).toContainText(/Total actualizado.*80,00/);
+    const plan = page.locator('.payment-schedule').filter({ hasText: 'Plan de pago' });
+    await expect(plan).toContainText(/Descontado.*20,00.*Pagado.*30,00.*Por pagar.*50,00/);
+    const record = page.locator('.payment-schedule').filter({ hasText: 'PG-926' });
+    await expect(record).toContainText(/Reportaste.*100,00.*Recibido.*30,00/);
+    await page.getByRole('link', { name: 'Continuar al pago' }).click();
+    await expect(page.locator('.payment-due')).toContainText('50,00');
+    await fits(page);
+    closed = true;
+    await open(page, route);
+    await expect(page.getByRole('heading', { name: 'Devolución pendiente' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continuar al pago' })).toHaveCount(0);
+    await open(page, '/pagar/' + example);
+    await expect(page.getByRole('heading', { name: 'Hay una devolución pendiente a tu favor' })).toBeVisible();
+    await expect(page.locator('.payment-due')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Consultar importe a pagar' })).toHaveCount(0);
+  });
+}

@@ -86,7 +86,13 @@
 .order-detail .review-line > .product-photo { width: 64px; flex: 0 0 64px; }
 .order-detail .review-line > .review-copy { min-width: 0; }
 .order-detail .payment-schedule h2 { margin-bottom: 6px; }
-.order-detail .payment-schedule > div { flex-wrap: wrap; }
+.order-detail .payment-schedule > div { flex-wrap: wrap; gap: 8px 12px; font-size: 14px; }
+.order-detail .payment-schedule > div > span { min-width: 0; flex: 1 1 124px; }
+.order-detail .payment-schedule strong { text-align: right; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.order-detail .payment-schedule strong small { margin: 0 0 3px; font-weight: 500; }
+.order-detail .purchase-summary .order-balance { font-weight: 700; color: var(--text); font-size: 15px; }
+.order-detail .purchase-summary > div { gap: 12px; }
+.order-detail .purchase-summary strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .order-detail .payment-schedule > div:last-child { padding-bottom: 0; margin-bottom: 0; border: none; }
 .order-detail .notice { margin: 0; }
 .order-detail .delivery-block h2 { flex-wrap: wrap; }

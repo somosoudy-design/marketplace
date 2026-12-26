@@ -31,9 +31,9 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Ruta histórica del producto probado y variante con HTTP 308 en producción. Recorrido local y apertura por identificador. |
 | [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Ficha, envío, zoom y compra visibles a 1024, 1280 y 1440. Sesión en 320 y 390, color agotado, navegación por teclado y opción sin foto en los dos motores. Ficha real verificada en móvil y portátil tras publicar. |
-| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
+| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Sin métodos, recuperación, abono parcial, devolución en curso y saldo de la próxima cuota. Sin crear cotizaciones. |
 | [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Símbolo configurable sin originales descargados en pantallas estrechas y fotos en escritorio en pruebas. |
-| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Detalle con envío pendiente y pago en revisión. Acciones de pago y cancelación ocultas en revisión. |
+| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Entregas y pago en revisión. Resumen neto, abono real, importe declarado y cuota pendiente a 320 y 1280 px. |
 | [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Resumen, foto, unidades y búsqueda local. Pago en revisión en lista y detalle, y cancelados sin recordatorio. |
 | [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
 | [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Logo, ayuda y carga. Sin solicitar códigos |
@@ -109,10 +109,10 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Pedido sin etiquetas de envío con alternativa visible |
+| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Etiquetas de envío alternativas. Abono confirmado distinto del importe reportado. Un descuento por devolución. |
 | [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Lista del comprador con búsqueda, cantidades y pago en revisión, 320 y 390 px. |
 | [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Pedido ficticio sin métodos y opción para volver a consultar |
+| [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Saldo por cobrar y pago sin métodos. Los pedidos cancelados no se pueden volver a pagar desde un enlace antiguo. |
 | [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Enlace de variante, color agotado y controles sin duplicar |
 | [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
@@ -190,3 +190,7 @@ En liquidaciones se distingue el saldo contable de lo que aún se puede programa
 ### Tasas de cambio
 
 Ahora se distinguen fijar la tasa y retirarla desde el panel y desde el cliente de la API. Vigencia, decimales, fuente, par y política se comprueban al editar. Una actualización de brecha presenta el impacto sobre los productos que siguen el costo y vuelve a leer las tres tasas del lado del servidor antes de solicitarla. La verificación previa reduce conflictos, sin sustituir el control transaccional del servidor. Se probó únicamente con fuentes y respuestas simuladas. La comprobación de correo, permisos, facturación y precios reales sigue limitada a lectura.
+
+### Saldo de los pedidos
+
+El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene el importe pagado neto. La lista, el detalle y la página de pago deben respetar esas cifras. Las cuotas conservan el importe inicial y sí hay que descontarles los abonos y las reducciones. En la prueba aislada de 100 USD con 20 descontados y 30 abonados, el total actualizado fue 80 USD y quedaron 50 USD por pagar. Para una devolución en curso se mostró el estado y se evitó ofrecer un pago. Se verificó el acceso directo por enlace sin crear transacciones.

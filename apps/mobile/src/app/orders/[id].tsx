@@ -1,5 +1,5 @@
 import type { Claim, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
-import { D, buyerDeliveryLabel, buyerOrderSummary, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
+import { D, orderBalanceUsd, nextBuyerPayment, obligationBalanceUsd, paymentRecordAmount, OBLIGATION_STATUS_LABEL, buyerDeliveryLabel, buyerOrderSummary, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -54,10 +54,10 @@ export default function OrderScreen() {
   if (order.isLoading) return <View style={{ padding: 16, gap: 12, flex: 1, backgroundColor: t.colors.background }}>{[100, 180, 240].map((h, i) => <Skeleton key={i} height={h} radius={t.radii.lg} />)}</View>;
   if (!o) return <EmptyState icon="receipt" title="No encontramos este pedido" />;
 
-  const outstanding = D(o.total_usd).minus(o.refunded_usd ?? 0).minus(o.paid_usd);
+  const outstanding = orderBalanceUsd(o);
   const {review:pendingPayment,payment:paymentLabel} = buyerOrderSummary(o);
-  const canPay = o.status !== 'cancelled' && o.payment_obligations.some((x) => x.status === 'pending' || x.status === 'partially_paid');
-  const canCancel = o.status === 'placed' && D(o.paid_usd).isZero() && !pendingPayment;
+  const canPay = !!nextBuyerPayment(o);
+  const canCancel = o.status === 'placed' && o.payment_status === 'unpaid' && D(o.paid_usd).isZero() && !pendingPayment;
   // cancelling closes the lines as "refunded" so nothing stays owed; with nothing paid, no money went back
   const voided = o.status === 'cancelled' && D(o.paid_usd).isZero();
   const ship = o.ship_to as Record<string, string> | null;
@@ -96,37 +96,37 @@ export default function OrderScreen() {
       {/* payments */}
       <Card style={{ gap: 10 }}>
         <Text variant="title">Pagos</Text>
-        <SummaryRow label="Total" value={formatOfferPrice(o.total_usd)} />
-        {Number(o.refunded_usd) > 0 ? <SummaryRow label={voided ? 'Anulado al cancelar' : 'Reembolsado'} value={`− ${formatOfferPrice(o.refunded_usd)}`} /> : null}
+        {Number(o.refunded_usd) > 0 ? <Text variant="caption" color="textSecondary">{voided ? 'Anulado al cancelar' : 'Ya descontado del total'} · {formatOfferPrice(o.refunded_usd)}</Text> : null}
+        <SummaryRow label={Number(o.refunded_usd) > 0 ? "Total actualizado" : "Total"} value={formatOfferPrice(o.total_usd)} />
         <SummaryRow label="Pagado y confirmado" value={formatOfferPrice(o.paid_usd)} />
         <Divider />
-        <SummaryRow label="Saldo pendiente" value={formatOfferPrice(outstanding.isNegative() ? 0 : outstanding)} strong testID="order-outstanding" />
+        <SummaryRow label="Saldo pendiente" value={formatOfferPrice(outstanding)} strong testID="order-outstanding" />
         {o.payment_obligations.length > 1 ? (
           <View style={{ gap: 8, marginTop: 4 }}>
-            {o.payment_obligations.map((x) => (
+            {o.payment_obligations.map((x) => { const remaining = obligationBalanceUsd(x); return (
               <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name={x.status === 'paid' ? 'circle-check' : 'clock'} size={16} color={x.status === 'paid' ? t.colors.success : t.colors.textMuted} />
                 <Text variant="bodySmall" style={{ flex: 1 }}>
-                  {OBLIGATION_KIND_LABEL[x.kind]}{x.kind === 'installment' ? ` ${x.seq}` : ''}{x.due_date ? ` · ${shortDate(x.due_date)}` : ''}
+                  {OBLIGATION_KIND_LABEL[x.kind]}{x.kind === 'installment' ? ` ${x.seq}` : ''}{x.due_date && remaining > 0 ? ` · ${shortDate(x.due_date)}` : ''}{'\n'}<Text variant="caption" color="textMuted">{OBLIGATION_STATUS_LABEL[x.status]}{remaining>0 ? ' · por pagar' : ''}</Text>
                 </Text>
-                <Text variant="label" tabular>{formatOfferPrice(x.amount_usd)}</Text>
+                <Text variant="label" tabular>{remaining>0 ? formatOfferPrice(remaining) : x.status === 'paid' ? formatOfferPrice(x.paid_usd) : '—'}</Text>
               </View>
-            ))}
+            )})}
           </View>
         ) : null}
         {o.payments.length ? <Divider /> : null}
-        {o.payments.map((p) => (
+        {o.payments.map((p) => { const record = paymentRecordAmount(p); return (
           <View key={p.id} style={{ gap: 2 }} testID={`payment-${p.number}`}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text variant="bodySmall" style={{ fontFamily: 'PlusJakartaSans_600SemiBold' }}>{p.number} · {formatOfferPrice(p.amount, p.currency as Currency)}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <Text variant="bodySmall" style={{ fontFamily: 'PlusJakartaSans_600SemiBold', flexShrink: 1 }}>{p.number} · {record.adjusted ? 'Recibido ' : ''}{formatOfferPrice(record.amount, p.currency as Currency)}</Text>
               <Badge label={PAYMENT_RECORD_LABEL[p.status] ?? p.status} tone={paymentRecordTone(p.status)} />
             </View>
             <Text variant="caption" color="textMuted">
-              {shortDateTime(p.created_at)}{p.currency === 'VES' && p.rate_applied ? ` · ${formatRate(p.rate_applied)}` : ''}{p.usd_recognized ? ` · acreditado ${formatOfferPrice(p.usd_recognized)}` : ''}
+              {record.adjusted ? 'Reportaste ' + formatOfferPrice(p.amount,p.currency as Currency)+' · ' : ''}{shortDateTime(p.created_at)}{p.currency === 'VES' && p.rate_applied ? ` · ${formatRate(p.rate_applied)}` : ''}{p.usd_recognized ? ` · acreditado ${formatOfferPrice(p.usd_recognized)}` : ''}
             </Text>
             {p.rejection_reason ? <Text variant="caption" color="danger">{p.rejection_reason}</Text> : null}
           </View>
-        ))}
+        )})}
         {canPay ? (
           <Button testID="order-pay" title={pendingPayment ? 'Pago en verificación' : 'Pagar ahora'} disabled={pendingPayment} onPress={() => router.push({ pathname: '/pay/[orderId]', params: { orderId: o.id } })} style={{ marginTop: 6 }} />
         ) : null}

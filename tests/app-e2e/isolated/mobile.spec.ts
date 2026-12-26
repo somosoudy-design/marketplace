@@ -244,3 +244,72 @@ test('búsqueda del comprador con pago en revisión y pedido cancelado', async (
   await expect(page.getByTestId('order-cancel')).toHaveCount(0);
   await checkPage(page);
 });
+
+test('no descuenta el mismo reembolso dos veces en el pedido ni al entrar a pagar', async ({ page }) => {
+  await signIn(page);
+  await page.route(api + '/rest/v1/orders?*', async (route) => {
+    if (!new URL(route.request().url()).searchParams.has('id')) return route.continue();
+    const sample = await (await route.fetch()).json();
+    const order = {
+      ...(Array.isArray(sample) ? sample[0] : sample),
+      number: 'PR-1024',
+      total_usd: '80.00',
+      paid_usd: '30.00',
+      refunded_usd: '20',
+      payment_status: 'partially_paid',
+      items_usd: '96',
+      payments: [
+        {
+          id: 'PAY-926',
+          number: 'PG-926',
+          amount: 100,
+          amount_received: 30,
+          currency: 'USD',
+          usd_recognized: 30,
+          status: 'confirmed',
+          created_at: '2026-12-26T09:45:00Z',
+          reference: 'AUT-1234567890123456789012345678901234567890',
+        },
+      ],
+      shipping_usd: '4',
+      payment_obligations: [
+        {
+          seq: 1,
+          id: uuid(803),
+          status: 'partially_paid',
+          kind: 'full',
+          paid_usd: 30,
+          waived_usd: 20,
+          amount_usd: 100,
+        },
+      ],
+    };
+    return route.fulfill({ json: Array.isArray(sample) ? [order] : order });
+  });
+  await visit(page, [['/orders/' + uuid(801), 'order-outstanding']]);
+  await expect(page.getByTestId('order-outstanding')).toContainText('50,00');
+  await expect(page.getByTestId('payment-PG-926')).toContainText(/Recibido.*30,00/);
+  await expect(page.getByTestId('payment-PG-926')).toContainText(/Reportaste.*100,00/);
+  await visit(page, [['/pay/' + uuid(801), 'pay-outstanding']]);
+  await expect(page.getByTestId('pay-outstanding')).toContainText('50,00');
+});
+
+test('los enlaces de pago de un pedido cancelado no abren otro intento', async ({ page }) => {
+  await signIn(page);
+  await page.route(api + '/rest/v1/orders?*', async (route) => {
+    if (!new URL(route.request().url()).searchParams.has('id')) return route.continue();
+    const sample = await (await route.fetch()).json();
+    const closed = {
+      ...(Array.isArray(sample) ? sample[0] : sample),
+      status: 'cancelled',
+      payment_status: 'refunded',
+      total_usd: 0,
+      refunded_usd: 33.9,
+    };
+    return route.fulfill({ json: Array.isArray(sample) ? [closed] : closed });
+  });
+  await visit(page, [['/pay/' + uuid(801), 'pay-outstanding']]);
+  await expect(page.getByText('Este pedido fue cancelado')).toBeVisible();
+  await expect(page.getByTestId('pay-quote')).toHaveCount(0);
+  await expect(page.getByTestId('pay-base-amount')).toHaveCount(0);
+});

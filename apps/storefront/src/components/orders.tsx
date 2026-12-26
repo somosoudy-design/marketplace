@@ -8,6 +8,10 @@ import {
   buyerDeliveryLabel,
   buyerOrderSummary,
   matchesBuyerOrder,
+  orderBalanceUsd,
+  obligationBalanceUsd,
+  nextBuyerPayment,
+  paymentRecordAmount,
   PAYMENT_RECORD_LABEL,
   OBLIGATION_KIND_LABEL,
   OBLIGATION_STATUS_LABEL,
@@ -189,11 +193,10 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
     );
   const { review: pending, status, payment } = buyerOrderSummary(o);
   const outdated = order.fetchStatus === 'paused';
-  const canPay =
-    !outdated &&
-    o.status !== 'cancelled' &&
-    o.payment_obligations.some((x) => x.status === 'pending' || x.status === 'partially_paid');
-  const canCancel = !outdated && o.status === 'placed' && Number(o.paid_usd) === 0 && !pending;
+  const outstanding = orderBalanceUsd(o);
+  const canPay = !outdated && !!nextBuyerPayment(o);
+  const canCancel =
+    !outdated && o.status === 'placed' && o.payment_status === 'unpaid' && Number(o.paid_usd) === 0 && !pending;
   return (
     <div className="wrap commerce-page order-detail">
       {outdated && (
@@ -216,6 +219,12 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
             <div className="notice" role="status">
               <h2>Tu pago está en revisión</h2>
               <p>Te avisaremos cuando se confirme. No necesitas enviarlo de nuevo.</p>
+            </div>
+          )}
+          {o.payment_status === 'refund_due' && (
+            <div className="notice" role="status">
+              <h2>Devolución pendiente</h2>
+              <p>Ya ajustamos el total de tu pedido. Falta completar la devolución del dinero a tu favor.</p>
             </div>
           )}
           {canPay && !pending && (
@@ -267,36 +276,64 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
           ))}
           <section className="payment-schedule">
             <h2>Plan de pago</h2>
-            {o.payment_obligations.map((p) => (
-              <div key={p.id}>
-                <span>
-                  {OBLIGATION_KIND_LABEL[p.kind]}
-                  {p.kind === 'installment' ? ` ${p.seq}` : ''}
-                  <small>
-                    {OBLIGATION_STATUS_LABEL[p.status]}
-                    {p.due_date ? ` · ${date(p.due_date)}` : ''}
-                  </small>
-                </span>
-                <strong>{money(p.amount_usd)}</strong>
-              </div>
-            ))}
+            {o.payment_obligations.map((p) => {
+              const remaining = obligationBalanceUsd(p);
+              return (
+                <div key={p.id}>
+                  <span>
+                    {OBLIGATION_KIND_LABEL[p.kind]}
+                    {p.kind === 'installment' ? ` ${p.seq}` : ''}
+                    <small>
+                      {OBLIGATION_STATUS_LABEL[p.status]}
+                      {p.due_date && remaining > 0 ? ` · Vence el ${date(p.due_date)}` : ''}
+                    </small>
+                    {((Number(p.paid_usd) > 0 && remaining > 0) || Number(p.waived_usd) > 0) && (
+                      <small>
+                        Importe inicial {money(p.amount_usd)}
+                        {Number(p.waived_usd) > 0 && <> · Descontado {money(p.waived_usd)}</>}
+                        {Number(p.paid_usd) > 0 && remaining > 0 && <> · Pagado {money(p.paid_usd)}</>}
+                      </small>
+                    )}
+                  </span>
+                  <strong>
+                    {remaining > 0 ? (
+                      <>
+                        <small>Por pagar</small>
+                        {money(remaining)}
+                      </>
+                    ) : p.status === 'paid' ? (
+                      money(p.paid_usd)
+                    ) : (
+                      '—'
+                    )}
+                  </strong>
+                </div>
+              );
+            })}
           </section>
           {o.payments.length > 0 && (
             <section className="payment-schedule">
               <h2>Pagos reportados</h2>
-              {o.payments.map((p) => (
-                <div key={p.id}>
-                  <span>
-                    {p.number}
-                    <small>
-                      {PAYMENT_RECORD_LABEL[p.status]}
-                      {p.reference ? ` · Referencia ${p.reference}` : ''}
-                    </small>
-                    {p.rejection_reason && <small className="error">{p.rejection_reason}</small>}
-                  </span>
-                  <strong>{currency(p.amount, p.currency)}</strong>
-                </div>
-              ))}
+              {o.payments.map((p) => {
+                const record = paymentRecordAmount(p);
+                return (
+                  <div key={p.id}>
+                    <span>
+                      {p.number}
+                      <small>
+                        {PAYMENT_RECORD_LABEL[p.status]}
+                        {p.reference ? ` · Referencia ${p.reference}` : ''}
+                      </small>
+                      {record.adjusted && <small>Reportaste {currency(p.amount, p.currency)}</small>}
+                      {p.rejection_reason && <small className="error">{p.rejection_reason}</small>}
+                    </span>
+                    <strong>
+                      {record.adjusted && <small>Recibido</small>}
+                      {currency(record.amount, p.currency)}
+                    </strong>
+                  </div>
+                );
+              })}
             </section>
           )}
         </section>
@@ -322,18 +359,24 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
               <strong>{money(o.financing_usd)}</strong>
             </div>
           )}
+          {Number(o.refunded_usd) > 0 && (
+            <div>
+              <span>{o.status === 'cancelled' ? 'Anulado al cancelar' : 'Descontado por devoluciones'}</span>
+              <strong>−{money(o.refunded_usd)}</strong>
+            </div>
+          )}
           <div className="summary-total">
-            <span>Total</span>
+            <span>{Number(o.refunded_usd) > 0 ? 'Total actualizado' : 'Total'}</span>
             <strong>{money(o.total_usd)}</strong>
           </div>
           <div>
             <span>Pagado y confirmado</span>
             <strong>{money(o.paid_usd)}</strong>
           </div>
-          {Number(o.refunded_usd) > 0 && (
-            <div>
-              <span>Reembolsado</span>
-              <strong>{money(o.refunded_usd)}</strong>
+          {o.status !== 'cancelled' && (outstanding > 0 || o.payment_status === 'paid') && (
+            <div className="order-balance">
+              <span>Saldo pendiente</span>
+              <strong>{money(outstanding)}</strong>
             </div>
           )}
           <button
