@@ -267,3 +267,108 @@ test('el logo de inicio y registro queda centrado y separado de la ayuda', async
     }
   }
 });
+
+test('el historial encuentra un artículo oculto, permite limpiar y no invita a pagar durante revisión', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signIn(page);
+  const rows: string[] = [];
+  await page.route(api + '/rest/v1/orders?*', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const url = new URL(route.request().url());
+    const res = await route.fetch({ maxRedirects: 0 });
+    const data = await res.json();
+    rows.push([url.searchParams.get('buyer_id'), url.searchParams.get('select')].join(' '));
+    if (!url.searchParams.has('id') && Array.isArray(data)) {
+      const base = data[0];
+      return route.fulfill({
+        response: res,
+        json: [
+          { ...base, payments: [{ status: 'pending_verification' }] },
+          {
+            ...base,
+            id: 'pr-4501',
+            number: 'PR-4501',
+            order_items: [
+              { ...base.order_items[0], quantity: 3 },
+              { title: 'Cable USB-C', image_path: null, quantity: 1 },
+            ],
+          },
+          { ...base, id: 'pr-4502', number: 'PR-4502', status: 'cancelled' },
+          { ...base, id: 'pr-4503', number: 'PR-4503', status: 'completed', payment_status: 'paid' },
+        ],
+      });
+    }
+    const detail = {
+      ...(Array.isArray(data) ? data[0] : data),
+      payments: [{ id: 'pend-1', number: 'REC-1', amount: 33.9, currency: 'USD', status: 'pending_verification' }],
+    };
+    return route.fulfill({ response: res, json: Array.isArray(data) ? [detail] : detail });
+  });
+  await open(page, '/pedidos');
+  const history = page.locator('.order-list-row');
+  await expect(history).toHaveCount(4);
+  expect(rows[0]).toContain('eq.a0a00000-0000-4000-8000-000000000990');
+  expect(rows[0]).toContain('payments(status)');
+  await expect(history.first()).toContainText('Pago en revisión');
+  await expect(history.nth(2)).not.toContainText('Pendiente de pago');
+  await expect(history.nth(3)).toContainText('Pagado');
+  const input = page.getByRole('searchbox', { name: 'Buscar por producto o número de pedido' });
+  await input.fill('usb c');
+  await expect(history).toHaveCount(1);
+  await expect(history).toContainText('4 unidades');
+  await expect(history).toContainText('PR-4501');
+  await fits(page);
+  await input.fill('inexistente');
+  await expect(history).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver todos mis pedidos' }).click();
+  await expect(input).toBeFocused();
+  await input.fill('audifonos');
+  await expect(history).toHaveCount(4);
+  await input.fill('PR1024');
+  await expect(history).toHaveCount(1);
+  await expect(page).toHaveURL(shop + '/pedidos');
+  await history.click();
+  await expect(page.getByRole('heading', { name: 'Tu pago está en revisión' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continuar al pago' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0);
+  await expect(page.locator('.delivery-state')).toHaveText('Entrega por coordinar');
+  await fits(page);
+});
+
+test('la consulta de métodos se recupera sin generar pagos, cotizaciones ni pedidos', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await signIn(page);
+  const actions: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && /\/(?:create_payment|submit_payment|checkout_confirm|place_order)/.test(r.url()))
+      actions.push(r.url());
+  });
+  let enabled = false;
+  await page.route(api + '/rest/v1/payment_methods?*', async (route) => {
+    if (route.request().method() !== 'GET' || !enabled) return route.fallback();
+    return route.fulfill({
+      response: await route.fetch({ maxRedirects: 0 }),
+      json: [
+        { code: 'test-wire', enabled: true, name: 'Transferencia de prueba', currency: 'USD' },
+        { code: 'off', enabled: false, name: 'Método desactivado', currency: 'USD' },
+      ],
+    });
+  });
+  await open(page, '/pagar/' + example);
+  await expect(page.getByRole('button', { name: 'Consultar importe a pagar' })).toHaveCount(0);
+  const retry = page.getByRole('button', { name: 'Volver a consultar', exact: true });
+  await expect(retry).toBeEnabled();
+  await retry.click();
+  await expect(page.getByText('Aún no hay métodos disponibles')).toBeVisible();
+  await expect(retry).toBeEnabled();
+  enabled = true;
+  await retry.click();
+  await expect(page.getByRole('radio', { name: /Transferencia de prueba/ })).toBeVisible();
+  await expect(page.getByText('Método desactivado')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Consultar importe a pagar' })).toBeDisabled();
+  await expect(page.getByText(/PEDIDO PR-1024/)).toBeVisible();
+  await fits(page);
+  expect(actions).toEqual([]);
+});

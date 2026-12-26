@@ -321,8 +321,11 @@ export function createApi(client: KoraClient) {
   const orders = {
     /** Buyer views must also filter by owner: an administrator's RLS permits broader reads. */
     list: (buyerId?: string) => {
-      const query = from('orders').select('*, order_items(title, image_path, quantity)').order('placed_at', { ascending: false });
-      return run<(Order & { order_items: { title: string; image_path: string | null; quantity: number }[] })[]>(
+      // Only the buyer list needs the pending-review indicator. Never request references or receipt data here.
+      const query = from('orders').select(buyerId
+        ? '*, order_items(title, image_path, quantity), payments(status)'
+        : '*, order_items(title, image_path, quantity)').order('placed_at', { ascending: false });
+      return run<(Order & { order_items: { title: string; image_path: string | null; quantity: number }[]; payments?: { status: string }[] })[]>(
         buyerId ? query.eq('buyer_id', buyerId) : query,
       );
     },

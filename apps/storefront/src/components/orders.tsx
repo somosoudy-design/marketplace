@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { ProductPhoto } from './photo';
+import { ChevronLeft, ChevronRight, Search, X, Package, Truck } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   buyerDeliveryLabel,
-  ORDER_STATUS_LABEL,
-  PAYMENT_STATUS_LABEL,
+  buyerOrderSummary,
+  matchesBuyerOrder,
   PAYMENT_RECORD_LABEL,
   OBLIGATION_KIND_LABEL,
   OBLIGATION_STATUS_LABEL,
@@ -27,21 +29,40 @@ export function useOwnOrder(buyerId: string, id: string) {
   });
 }
 export function Orders({ buyerId }: { buyerId: string }) {
+  return <OrderHistory key={buyerId} buyerId={buyerId} />;
+}
+
+function OrderHistory({ buyerId }: { buyerId: string }) {
+  const [query, setQuery] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const reset = () => {
+    setQuery('');
+    field.current?.focus();
+  };
   const orders = useQuery({
     queryKey: ['orders', buyerId],
     queryFn: () => browser().api.orders.list(buyerId),
     staleTime: 0,
   });
+  const entries = orders.data ?? [];
+  const results = query.trim() ? entries.filter((o) => matchesBuyerOrder(o, query)) : entries;
   return (
-    <div className="wrap commerce-page">
-      <Link href="/cuenta" prefetch={false} className="text-link"><ChevronLeft size={17} aria-hidden="true" />Mi cuenta</Link>
+    <div className="wrap commerce-page order-history">
+      <Link href="/cuenta" prefetch={false} className="text-link">
+        <ChevronLeft size={17} aria-hidden="true" />
+        Mi cuenta
+      </Link>
       <div className="section-heading">
         <h1>Mis pedidos</h1>
         <Link prefetch={false} href="/buscar" className="text-link">
-          Seguir comprando
+          Seguir comprando <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      {orders.fetchStatus === 'paused' && <p className="notice" role="status">Sin conexión. Tus pedidos se actualizarán al reconectar.</p>}
+      {orders.fetchStatus === 'paused' && (
+        <p className="notice" role="status">
+          Sin conexión. Tus pedidos se actualizarán al reconectar.
+        </p>
+      )}
       {orders.fetchStatus !== 'paused' && orders.isPending && <p role="status">Cargando pedidos…</p>}
       {orders.isError && <QueryError error={orders.error} retry={() => orders.refetch()} />}
       {orders.isSuccess && orders.fetchStatus !== 'paused' && orders.data?.length === 0 && (
@@ -50,22 +71,79 @@ export function Orders({ buyerId }: { buyerId: string }) {
           text="Cuando confirmes un pedido podrás consultar sus pagos y entregas."
         />
       )}
-      <div className="order-list">
-        {orders.data?.map((o) => (
-          <Link prefetch={false} className="order-list-row" key={o.id} href={`/pedidos/${o.id}`}>
-            <div>
-              <h2>Pedido {o.number}</h2>
-              <p>
-                {date(o.placed_at)} · {o.order_items.length} {o.order_items.length === 1 ? 'producto' : 'productos'}
-              </p>
-              <span className="status-label">
-                {ORDER_STATUS_LABEL[o.status]} · {PAYMENT_STATUS_LABEL[o.payment_status]}
-              </span>
+      {(entries.length >= 4 || query) && (
+        <div className="history-tools" role="search" aria-label="Historial de pedidos">
+          <label className="history-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              ref={field}
+              type="search"
+              aria-label="Buscar por producto o número de pedido"
+              placeholder="Producto o número de pedido"
+              autoComplete="off"
+              maxLength={120}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {query && (
+            <button className="text-button" onClick={reset} aria-label="Borrar búsqueda de pedidos">
+              <X size={19} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      <div role="status">
+        {entries.length > 0 &&
+          !!query.trim() &&
+          (results.length ? (
+            <p className="history-count">
+              {results.length === 1 ? '1 pedido encontrado' : results.length + ' pedidos encontrados'}
+            </p>
+          ) : (
+            <div className="history-empty">
+              <h2>Sin coincidencias</h2>
+              <p>Prueba con otro nombre o número de pedido.</p>
+              <button className="button secondary" onClick={reset}>
+                Ver todos mis pedidos
+              </button>
             </div>
-            <strong>{money(o.total_usd)}</strong>
-            <span>Ver pedido <ChevronRight size={16} aria-hidden="true" /></span>
-          </Link>
-        ))}
+          ))}
+      </div>
+      <div className="order-list">
+        {results.map((o) => {
+          const summary = buyerOrderSummary(o);
+          const photo = o.order_items[0]?.image_path;
+          return (
+            <Link prefetch={false} className="order-list-row" key={o.id} href={`/pedidos/${o.id}`}>
+              <div className="order-reference">
+                <h2>Pedido {o.number}</h2>
+                <span>{date(o.placed_at)}</span>
+              </div>
+              <div className="order-product">
+                <div className="order-image" aria-hidden="true">
+                  {photo ? <ProductPhoto id={o.id} title="" path={photo} demo={false} exact /> : <Package size={23} />}
+                </div>
+                <div>
+                  {summary.preview && <span className="order-titles">{summary.preview}</span>}
+                  <span className="order-units">{summary.units}</span>
+                </div>
+              </div>
+              <div className="order-progress">
+                <span>{summary.status}</span>
+                {summary.payment && (
+                  <span data-state={summary.review ? 'review' : o.payment_status}>{summary.payment}</span>
+                )}
+              </div>
+              <div className="order-open">
+                <strong>{money(o.total_usd)}</strong>
+                <span>
+                  Ver pedido <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
@@ -83,11 +161,15 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
     },
   });
   if (order.fetchStatus === 'paused' && !order.data)
-    return <section className="state" role="status">
-      <h1>Sin conexión</h1>
-      <p>Actualizaremos el estado del pedido cuando vuelvas a conectarte.</p>
-      <Link prefetch={false} href="/pedidos" className="text-link">Ver mis pedidos</Link>
-    </section>;
+    return (
+      <section className="state" role="status">
+        <h1>Sin conexión</h1>
+        <p>Actualizaremos el estado del pedido cuando vuelvas a conectarte.</p>
+        <Link prefetch={false} href="/pedidos" className="text-link">
+          Ver mis pedidos
+        </Link>
+      </section>
+    );
   if (order.isPending)
     return (
       <section className="state" role="status">
@@ -105,26 +187,28 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
         action="Ver mis pedidos"
       />
     );
-  const pending = o.payments.some((p) => p.status === 'pending_verification' || p.status === 'processing');
+  const { review: pending, status, payment } = buyerOrderSummary(o);
   const outdated = order.fetchStatus === 'paused';
-  const canPay = !outdated &&
+  const canPay =
+    !outdated &&
     o.status !== 'cancelled' &&
     o.payment_obligations.some((x) => x.status === 'pending' || x.status === 'partially_paid');
   const canCancel = !outdated && o.status === 'placed' && Number(o.paid_usd) === 0 && !pending;
   return (
-    <div className="wrap commerce-page">
-      {outdated && <div className="notice" role="status">
-        Sin conexión. Mostramos la última información disponible. Al reconectar verificaremos el estado del pedido.
-      </div>}
+    <div className="wrap commerce-page order-detail">
+      {outdated && (
+        <div className="notice" role="status">
+          Sin conexión. Mostramos la última información disponible. Al reconectar verificaremos el estado del pedido.
+        </div>
+      )}
       <Link prefetch={false} className="text-link" href="/pedidos">
-        <ChevronLeft size={17} aria-hidden="true" />Mis pedidos
+        <ChevronLeft size={17} aria-hidden="true" />
+        Mis pedidos
       </Link>
       <div className="commerce-heading">
         <span className="eyebrow">{date(o.placed_at)}</span>
         <h1>Pedido {o.number}</h1>
-        <p>
-          {ORDER_STATUS_LABEL[o.status]} · {pending ? 'Pago en revisión' : PAYMENT_STATUS_LABEL[o.payment_status]}
-        </p>
+        <p>{[status, payment].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="purchase-layout">
         <section className="purchase-content">
@@ -135,19 +219,23 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
             </div>
           )}
           {canPay && !pending && (
-            <Link prefetch={false} className="button" href={`/pagar/${id}`}>
+            <Link prefetch={false} className="button order-payment" href={`/pagar/${id}`}>
               Continuar al pago
             </Link>
           )}
           {o.fulfillments.map((f) => (
             <section className="delivery-block" key={f.id}>
-              <h2>Entrega {f.seq}</h2>
-              <p>
-                {buyerDeliveryLabel(f.status, steps.data?.find((s) => s.flow === f.flow && s.code === f.status)?.buyer_label)}
-              </p>
-              <p className="muted">
-                {f.shipping_method_name} {f.carrier_name}
-              </p>
+              <h2>
+                <Truck size={18} aria-hidden="true" />
+                {o.fulfillments.length > 1 && <span>Entrega {f.seq} · </span>}
+                <span className="delivery-state">
+                  {buyerDeliveryLabel(
+                    f.status,
+                    steps.data?.find((s) => s.flow === f.flow && s.code === f.status)?.buyer_label,
+                  )}
+                </span>
+              </h2>
+              <p className="muted">{[f.shipping_method_name, f.carrier_name].filter(Boolean).join(' · ')}</p>
               {f.tracking_number && (
                 <p>
                   Guía: <strong>{f.tracking_number}</strong>
@@ -156,23 +244,25 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
               {o.order_items
                 .filter((i) => i.fulfillment_id === f.id)
                 .map((i) => (
-                  <ReviewLine key={i.id} line={i} />
+                  <ReviewLine key={i.id} line={{ ...i, availability: undefined, issue: null }} />
                 ))}
-              <ol className="timeline">
-                {f.fulfillment_events
-                  .filter((e) => e.visible_to_buyer)
-                  .sort((a, b) => a.created_at.localeCompare(b.created_at))
-                  .map((e) => (
-                    <li key={e.id}>
-                      <strong>
-                        {steps.data?.find((s) => s.flow === f.flow && s.code === e.step_code)?.buyer_label ??
-                          'Actualización de la entrega'}
-                      </strong>
-                      <span>{date(e.created_at)}</span>
-                      {e.note && <p>{e.note}</p>}
-                    </li>
-                  ))}
-              </ol>
+              {f.fulfillment_events.some((e) => e.visible_to_buyer) && (
+                <ol className="timeline">
+                  {f.fulfillment_events
+                    .filter((e) => e.visible_to_buyer)
+                    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+                    .map((e) => (
+                      <li key={e.id}>
+                        <strong>
+                          {steps.data?.find((s) => s.flow === f.flow && s.code === e.step_code)?.buyer_label ??
+                            'Actualización de la entrega'}
+                        </strong>
+                        <span>{date(e.created_at)}</span>
+                        {e.note && <p>{e.note}</p>}
+                      </li>
+                    ))}
+                </ol>
+              )}
             </section>
           ))}
           <section className="payment-schedule">
@@ -209,19 +299,6 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
               ))}
             </section>
           )}
-          {canCancel && (
-            <button
-              className="button secondary"
-              disabled={cancel.isPending}
-              onClick={() => {
-                if (window.confirm('¿Cancelar este pedido? Los productos volverán a estar disponibles.'))
-                  cancel.mutate();
-              }}
-            >
-              {cancel.isPending ? 'Cancelando…' : 'Cancelar pedido'}
-            </button>
-          )}
-          {cancel.isError && <QueryError error={cancel.error} retry={() => cancel.reset()} />}
         </section>
         <aside className="purchase-summary">
           <h2>Resumen del pedido</h2>
@@ -259,11 +336,41 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
               <strong>{money(o.refunded_usd)}</strong>
             </div>
           )}
-          <button className="text-button" disabled={order.isFetching} onClick={() => order.refetch()}>
-            Actualizar estado
+          <button
+            className="text-button"
+            disabled={order.isFetching || outdated}
+            onClick={() => {
+              void order.refetch();
+              void steps.refetch();
+            }}
+          >
+            {order.isFetching ? 'Actualizando…' : 'Actualizar estado'}
           </button>
-        <PurchaseHelp from="/pedidos" />
-</aside>
+          <PurchaseHelp from="/pedidos" />
+        </aside>
+        {(canCancel || cancel.isError) && (
+          <div className="order-cancellation">
+            {canCancel && (
+              <button
+                className="text-button"
+                disabled={cancel.isPending || order.isFetching}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      '¿Cancelar el pedido ' +
+                        o.number +
+                        '? Los productos volverán a estar disponibles. Esta acción no se puede deshacer.',
+                    )
+                  )
+                    cancel.mutate();
+                }}
+              >
+                {cancel.isPending ? 'Cancelando…' : 'Cancelar pedido'}
+              </button>
+            )}
+            {cancel.isError && <QueryError error={cancel.error} retry={() => cancel.reset()} />}
+          </div>
+        )}
       </div>
     </div>
   );

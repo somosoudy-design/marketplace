@@ -20,6 +20,8 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
+  const [checkedAgain, setCheckedAgain] = useState(false);
+  const availableMethods = methods.data?.filter(m => m.enabled) ?? [];
   const verifyMethod = async (code: string) => {
     const available = await methods.refetch();
     if (!available.isSuccess || !available.data.some((m) => m.code === code && m.enabled))
@@ -158,14 +160,21 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
             />
           ) : (
             <>
-              {methods.isPending && <p role="status">Cargando métodos…</p>}
+              {methods.fetchStatus === 'paused' ? (
+                <p className="notice" role="status">Sin conexión. Volveremos a consultar los métodos cuando vuelvas a conectarte.</p>
+              ) : methods.isPending && <p role="status">Cargando métodos…</p>}
               {methods.isError && <QueryError error={methods.error} retry={() => methods.refetch()} />}
-              {methods.isSuccess && !methods.data.length && (
-                <p className="notice">
-                  No hay métodos disponibles. Tu pedido se conserva; vuelve a consultar antes de pagar.
-                </p>
+              {methods.isSuccess && methods.fetchStatus !== 'paused' && !availableMethods.length && (
+                <div className="payment-no-methods">
+                  <div role="status">
+                    <strong>{checkedAgain ? 'Aún no hay métodos disponibles' : 'No hay métodos disponibles'}</strong>
+                    <p>{methods.isFetching ? 'Consultando opciones de pago…' : 'Puedes intentarlo más tarde desde Mis pedidos.'}</p>
+                  </div>
+                  <button className="button secondary" disabled={methods.isFetching}
+                    onClick={() => { setCheckedAgain(true); void methods.refetch(); }}>Volver a consultar</button>
+                </div>
               )}
-              {methods.data?.map((m) => (
+              {availableMethods.map((m) => (
                 <label className="option-row payment-method" key={m.code}>
                   <CreditCard size={23} />
                   <span>
@@ -190,13 +199,13 @@ export function PaymentPage({ buyerId, id }: { buyerId: string; id: string }) {
                   }}
                 />
               )}
-              <button
+              {availableMethods.length > 0 && <button
                 className="button"
-                disabled={!methods.isSuccess || methods.isFetching || !methods.data.some((m) => m.code === method && m.enabled) || create.isPending || order.isFetching}
+                disabled={!methods.isSuccess || methods.fetchStatus !== 'idle' || !availableMethods.some((m) => m.code === method) || create.isPending || order.fetchStatus !== 'idle'}
                 onClick={() => create.mutate()}
               >
                 {create.isPending ? 'Consultando importe…' : 'Consultar importe a pagar'}
-              </button>
+              </button>}
             </>
           )}
           {cancel.isError && (

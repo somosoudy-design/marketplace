@@ -31,10 +31,10 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta local con sesión |
 | [`/p/[slug]`](../apps/storefront/src/app/p/[slug]/page.tsx) | Comprobar redirección al producto vigente | Reenvío de la ruta por nombre a la ficha de prueba |
 | [`/p/i/[code]`](../apps/storefront/src/app/p/i/[code]/page.tsx) | Seleccionar opción, preguntar y añadir | Monstera en producción. Tres opciones locales, foto, precio, variante sin imagen y carrito |
-| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Pago sin métodos habilitados, sin iniciar transacciones |
+| [`/pagar/[id]`](../apps/storefront/src/app/pagar/[id]/page.tsx) | Entender importe y verificación | Reintento sin métodos, luego recuperado y sin elegir ninguno. Cero cotizaciones o pagos creados. |
 | [`/`](../apps/storefront/src/app/page.tsx) | Alcanzar categorías y productos rápidamente | Inicio público en móvil. Iconos sin originales en pantallas estrechas y fotos en escritorio en las pruebas |
-| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Vista de un pedido de prueba pendiente de pago |
-| [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Acceso e historial local |
+| [`/pedidos/[id]`](../apps/storefront/src/app/pedidos/[id]/page.tsx) | Ver seguimiento y soporte del pedido | Detalle con envío pendiente y pago en revisión. Acciones de pago y cancelación ocultas en revisión. |
+| [`/pedidos`](../apps/storefront/src/app/pedidos/page.tsx) | Recuperar compras desde el acceso | Resumen, foto, unidades y búsqueda local. Pago en revisión en lista y detalle, y cancelados sin recordatorio. |
 | [`/privacidad`](../apps/storefront/src/app/privacidad/page.tsx) | Leer los datos y el contacto | Carga y ancho locales en Chromium y WebKit, 320 y 1280 px |
 | [`/recuperar`](../apps/storefront/src/app/recuperar/page.tsx) | Restablecer y volver sin perder el origen | Logo, ayuda y carga. Sin solicitar códigos |
 | [`/registro`](../apps/storefront/src/app/registro/page.tsx) | Entrar o crear cuenta con motivo visible | Logo y ayuda separados a 320, 390 y 768 px. Sin enviar formularios |
@@ -110,7 +110,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Pedido sin etiquetas de envío con alternativa visible |
-| [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Lista del comprador con búsqueda, cantidades y pago en revisión, 320 y 390 px. |
 | [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Pedido ficticio sin métodos y opción para volver a consultar |
 | [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Enlace de variante, color agotado y controles sin duplicar |
@@ -139,3 +139,8 @@ Los catálogos sintéticos simulan datos publicados para probar la presentación
 * 26 dic. El panel de administración y vendedores ya sirve la revisión 976b59d con la capa separada de ofertas. Se comprobó el acceso sin sesión y el destino de retorno tras la publicación. Los recorridos con sesión usaron datos de prueba. No se escribieron pedidos, importes ni estados en producción.
 * La exportación web de Expo de uso local cubre 32 rutas, el contenedor de pestañas y la recepción de enlaces. Se comprueban las respuestas de soporte incompletas, una entrega sin etiqueta, tiendas sin portada y las variantes sin foto. Para repetir, ejecutar `node tools/design/check-local.mjs` desde la raíz. Las imágenes de control pueden generarse con `MAYAMI_LOCAL_REVIEW=1` y `tools/design/screens.mjs` usando los servidores aislados de la prueba. Se revisaron 20 vistas claras y 20 oscuras.
 * La aplicación instalada en iOS y Android, la autenticación con un proveedor real, las notificaciones nativas y los movimientos de dinero quedan fuera de la prueba simulada.
+
+### Primera publicación de tienda y segunda revisión de compra
+
+* 26 dic. Publicada la base 5095030 para mayami.app con el parche privado previamente comprobado. Se conservaron las 173 URL del sitemap y las ofertas por variante. Comprobada la entrada de Google como opción visible. El dispositivo de publicación revisó los 14 pares de HTML y datos de navegación del sitio.
+* Historial en web y app con búsqueda en memoria, estados de revisión, importes y unidades. Se pide solo el estado de los pagos asociados en la consulta del comprador filtrada por su cuenta. El detalle evita repetir pago o cancelación mientras se revisa un pago. El reintento de opciones de pago no ejecuta cargos. Pruebas en navegador en Windows, 26 de tienda y 18 de app, más 199 de core y 295 de tienda.

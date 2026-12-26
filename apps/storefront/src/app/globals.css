@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './purchase.css';
+@import './orders.css';
 @import './marketplace-home.css';
 * {
   box-sizing: border-box;
@@ -1908,23 +1909,6 @@ legend {
 .payment-method svg {
   color: var(--brand);
 }
-.order-list-row {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  padding: 25px 0;
-  border-bottom: 1px solid var(--border-strong);
-}
-.order-list-row > div {
-  flex: 1;
-}
-.order-list-row h2 {
-  font-size: 16px;
-}
-.order-list-row p {
-  font-size: 11px;
-  margin-top: 7px;
-}
 .commerce-page > .text-link, .commerce-page > .section-heading > a, .state > .text-link {
   min-height: 44px;
   font-size: 14px;
@@ -1932,21 +1916,6 @@ legend {
 }
 .commerce-page > .text-link + .section-heading { margin-top: 10px; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .commerce-page > .text-link + .commerce-heading { margin-top: 10px; }
-.order-list-row > div, .order-list-row > strong { min-width: 0; overflow-wrap: anywhere; }
-.order-list-row > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--brand);
-  font-size: 14px;
-  font-weight: 650;
-}
-.status-label {
-  color: var(--text-secondary);
-  font-size: 10px;
-  display: block;
-  margin-top: 7px;
-}
 .timeline {
   list-style: none;
   padding: 0 0 0 15px;
@@ -2047,21 +2016,6 @@ legend {
   .quote-amount > strong {
     font-size: 28px;
   }
-  .order-list-row {
-    gap: 15px;
-    flex-wrap: wrap;
-  }
-  .order-list-row > div {
-    min-width: 60%;
-  }
-  .order-list-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
-    padding: 18px 0;
-  }
-  .order-list-row > div { grid-column: 1 / -1; }
-  .order-list-row > span { justify-self: end; }
   .payment-pending h2 {
     font-size: 22px;
   }

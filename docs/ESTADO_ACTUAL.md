@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Facilita reconocer compras y consultar pagos sin repetir envíos
+
+Primera publicación de tienda f3e7c10f, 173 enlaces y acceso de Google visibles. Segundo grupo de compra listo en local, 26 pruebas de navegación de tienda y 18 de Expo, 199 core y 295 web. Historial y ayuda de pago con lecturas aisladas sin órdenes reales. Pendiente validar el conjunto con la capa privada antes de publicar. Continúa la revisión del editor y gestión de operaciones.
+
 ## 26 diciembre 2026 · Unifica colores y búsqueda móvil, corrige ayuda y seguimiento y cubre las rutas de Expo
 
 Panel 976b59d publicado en Workers Free como 6012264d, comprobado el acceso y retorno de visitante. Conserva las ofertas privadas fuera del repositorio. En Windows, Expo web con 16 pruebas locales en dos motores, 40 capturas, controles TypeScript y ESLint de app, 197 pruebas de core y 295 de tienda. Sin publicación nativa. La entrega web 5095030 se comprueba en copia aislada. Siguiente paso, historial y pago del comprador, y flujos de gestión restantes.

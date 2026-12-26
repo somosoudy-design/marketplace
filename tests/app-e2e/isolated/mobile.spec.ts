@@ -176,3 +176,56 @@ test('Arranque de enlaces y comparación de precio limitada a la propia opción'
   expect(optionPreviousPrice(parent, { ...selected, compare_at_usd: 14 }, 3)).toBe(14);
   expect(optionPreviousPrice(parent, { ...selected, compare_at_usd: 14, stock: 0 }, 3)).toBeNull();
 });
+
+test('búsqueda del comprador con pago en revisión y pedido cancelado', async ({ page }) => {
+  await signIn(page);
+  await page.route(api + '/rest/v1/orders?*', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const res = await route.fetch({ maxRedirects: 0 });
+    const data = await res.json();
+    const order = Array.isArray(data) ? data[0] : data;
+    const pending = {
+      ...order,
+      payments: [
+        {
+          status: 'pending_verification',
+          number: 'PC-00',
+          id: 'p1',
+          currency: 'USD',
+          amount: 33.9,
+          created_at: order.placed_at,
+        },
+      ],
+    };
+    if (new URL(route.request().url()).searchParams.has('id'))
+      return route.fulfill({ response: res, json: Array.isArray(data) ? [pending] : pending });
+    return route.fulfill({
+      response: res,
+      json: [
+        pending,
+        { ...order, id: 'ab1', number: 'PR-1025', status: 'cancelled' },
+        { ...order, id: 'ab2', number: 'PR-1026', status: 'completed', payment_status: 'paid' },
+        {
+          ...order,
+          id: 'ab3',
+          number: 'PR-1027',
+          order_items: [{ ...order.order_items[0], title: 'Cable USB-C', quantity: 6 }],
+        },
+      ],
+    });
+  });
+  await page.goto('/orders');
+  const search = page.getByTestId('orders-search');
+  const pending = page.getByTestId('order-PR-1024');
+  await expect(pending).toContainText('Pago en revisión');
+  await expect(page.getByTestId('order-PR-1025')).not.toContainText('Pendiente de pago');
+  await checkPage(page);
+  await search.fill('USB C');
+  await expect(page.getByTestId('order-PR-1027')).toContainText('6 unidades');
+  await expect(pending).toHaveCount(0);
+  await search.fill('PR1024');
+  await pending.click();
+  await expect(page.getByTestId('order-pay')).toBeDisabled();
+  await expect(page.getByTestId('order-cancel')).toHaveCount(0);
+  await checkPage(page);
+});

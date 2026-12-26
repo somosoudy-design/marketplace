@@ -1,5 +1,5 @@
 import type { Claim, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
-import { D, buyerDeliveryLabel, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, PAYMENT_STATUS_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
+import { D, buyerDeliveryLabel, buyerOrderSummary, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -55,7 +55,7 @@ export default function OrderScreen() {
   if (!o) return <EmptyState icon="receipt" title="No encontramos este pedido" />;
 
   const outstanding = D(o.total_usd).minus(o.refunded_usd ?? 0).minus(o.paid_usd);
-  const pendingPayment = o.payments.some((p) => p.status === 'pending_verification' || p.status === 'processing');
+  const {review:pendingPayment,payment:paymentLabel} = buyerOrderSummary(o);
   const canPay = o.status !== 'cancelled' && o.payment_obligations.some((x) => x.status === 'pending' || x.status === 'partially_paid');
   const canCancel = o.status === 'placed' && D(o.paid_usd).isZero() && !pendingPayment;
   // cancelling closes the lines as "refunded" so nothing stays owed; with nothing paid, no money went back
@@ -81,7 +81,7 @@ export default function OrderScreen() {
         <Text variant="bodySmall" color="textMuted">Realizado el {shortDateTime(o.placed_at)}</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <Badge label={ORDER_STATUS_LABEL[o.status] ?? o.status} tone={o.status === 'cancelled' ? 'muted' : o.status === 'completed' ? 'success' : 'brand'} />
-          <Badge label={PAYMENT_STATUS_LABEL[o.payment_status] ?? o.payment_status} tone={paymentTone(o.payment_status)} />
+          {paymentLabel && <Badge label={paymentLabel} tone={pendingPayment ? 'info' : paymentTone(o.payment_status)} />}
         </View>
       </View>
 
