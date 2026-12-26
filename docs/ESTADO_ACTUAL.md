@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Explicar las cifras por sección y revisar el orden de Para ti antes de guardarlo
+
+Corregida la suma de atribuciones entre secciones y la edición de pesos sin control de versión. 16 recorridos de recomendaciones, 222 pruebas del panel y 38 de herramientas. La tienda en preparación parte de 5c95cbd. Continúan las colecciones del panel y su relación con las pantallas de inicio.
+
 ## 26 diciembre 2026 · Revisar antes de cancelar y recuperar el estado de una compra sin reenviarla
 
 Incluye la misma comprobación de pedido y titular para web y app. Pasan 118 recorridos de tienda y 82 de Expo web en ambos motores, 300 pruebas de tienda, 179 del cliente y 213 del núcleo. Sin pedidos, cancelaciones ni pagos reales. La siguiente revisión privada de la tienda reúne esto con opiniones desde entregas (aa0e9a9). El panel activo sigue en 19341770. Continúan recomendaciones y contenido editorial en Windows.

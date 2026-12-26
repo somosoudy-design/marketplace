@@ -73,6 +73,7 @@ test('recommendation metrics name each space, flag demo traffic, and ranking wei
   await expect(save).toBeDisabled();
   await affinity.fill('2,5');
   await save.click();
+  await page.getByRole('button', { name: 'Aplicar cambios' }).click();
   await expect(page.getByText('Pesos guardados')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('ranking-affinity')).toHaveValue('2,5');
@@ -80,6 +81,7 @@ test('recommendation metrics name each space, flag demo traffic, and ranking wei
   // back to the shipped values so other tests see the default ranking
   await page.getByRole('button', { name: 'Valores de fábrica' }).click();
   await page.getByTestId('ranking-save').click();
+  await page.getByRole('button', { name: 'Aplicar cambios' }).click();
   await expect(page.getByText('Pesos guardados')).toBeVisible();
   await expect(page.getByTestId('ranking-affinity')).toHaveValue('3');
 });

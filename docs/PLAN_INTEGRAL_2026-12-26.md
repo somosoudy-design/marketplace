@@ -62,7 +62,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/admin/productos/editar`](../apps/admin/src/app/%28panel%29/admin/productos/editar/page.tsx) | Verificar variante, imagen, precio y oferta por color | Ficha con tienda indicada, guardado bloqueado por errores y salida con confirmación en escritorio |
 | [`/admin/productos`](../apps/admin/src/app/%28panel%29/admin/productos/page.tsx) | Localizar por nombre, tienda, referencia y estado | Vista, moderación, teclado y retorno de foco en cuatro anchos. Moderación completa sin desplazamiento horizontal. Página y búsqueda al regresar del editor. |
 | [`/admin/reclamos`](../apps/admin/src/app/%28panel%29/admin/reclamos/page.tsx) | Ver la incidencia y el siguiente paso autorizado | Búsqueda, pestañas, paginación más allá del caso 200, mensajes por destinatario y cierre ante cambios de versión. Denuncias y moderación simuladas. |
-| [`/admin/recomendaciones`](../apps/admin/src/app/%28panel%29/admin/recomendaciones/page.tsx) | Distinguir sugeridos, productos ausentes y orden | Vista local con datos de prueba en dos motores a 320 y 1280 px |
+| [`/admin/recomendaciones`](../apps/admin/src/app/%28panel%29/admin/recomendaciones/page.tsx) | Distinguir sugeridos, productos ausentes y orden | Métricas por sección, indicación de tráfico de prueba y edición de «Para ti» con revisión de la versión. |
 | [`/admin/tarifas`](../apps/admin/src/app/%28panel%29/admin/tarifas/page.tsx) | Leer reglas de envío y unidades sin ambigüedad | Zonas, condiciones, retiro, transportistas y plazos con acciones a la vista. Fechas de tránsito validadas. |
 | [`/admin/tasas`](../apps/admin/src/app/%28panel%29/admin/tasas/page.tsx) | Distinguir tasa disponible, fuente y error | Tres pares, respaldo en orden, confirmación manual separada, cambios simultáneos y recálculo protegido con fuentes ficticias. |
 | [`/admin/tiendas`](../apps/admin/src/app/%28panel%29/admin/tiendas/page.tsx) | Identificar tiendas, estado y acciones permitidas | Filtro desde resumen, cancelación sin escritura, cambio rechazado y sin reenvío |
@@ -295,3 +295,10 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - El pedido debe pertenecer a la misma cuenta y continuar sin pago ni comprobantes por verificar. Una respuesta de otro titular se descarta antes de entrar en la memoria de consultas.
 - Si la respuesta se pierde, se consulta el estado y se bloquea el acceso al pago desde esa vista hasta verificarlo. La decisión de cancelar sigue bajo las reglas de la transacción existente.
 - En Windows pasan 118 recorridos de tienda y 82 de la app web en Chromium y WebKit. Incluye cancelar, conservar, cambio de monto, otro titular, aparición de un reporte de pago y confirmación perdida con y sin evidencia del resultado. 300 pruebas de tienda, 179 del cliente de datos y 213 de la lógica compartida. Datos ficticios y servicios locales.
+
+
+### Lectura de recomendaciones
+
+- Los pares de producto y comprador se deduplican por sección en el servicio existente. Se muestran por sección y se explica la atribución a siete días, sin presentar su suma como compras únicas.
+- La pantalla vacía ya no reserva cinco tarjetas de ceros. Admite coma o punto en los pesos y límites enteros. Restaurar los valores iniciales solo prepara una propuesta. La confirmación muestra diferencias y compara la versión al guardar.
+- 16 recorridos aislados en Chromium y WebKit, 222 pruebas del panel, 38 de herramientas, compilación y revisión estática. Ningún cambio real de ponderaciones ni activación de personalización.
