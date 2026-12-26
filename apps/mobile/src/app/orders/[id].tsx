@@ -1,5 +1,21 @@
-import { buyerCaseIndex, canReportDelivery, currentBuyerCase, canEditReview, ratingPurchases } from '@kora/api';
-import type { BuyerCase, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
+import {
+  buyerCancellationMessages,
+  cancelBuyerOrder,
+  canCancelBuyerOrder,
+  type CancellationResult,
+  type OrderDetail,
+  buyerCaseIndex,
+  canReportDelivery,
+  currentBuyerCase,
+  canEditReview,
+  ratingPurchases,
+  type BuyerCase,
+  type Fulfillment,
+  type FulfillmentEvent,
+  type FulfillmentStep,
+  type MyReview,
+  type OrderItem,
+} from '@kora/api';
 import {
   D,
   orderBalanceUsd,
@@ -20,7 +36,7 @@ import {
   variantDisplayTitle,
 } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SummaryRow } from '@/components/checkout/Rows';
@@ -40,7 +56,8 @@ import { paymentRecordTone, paymentTone, shortDate, shortDateTime } from '@/lib/
 import { useFulfillmentSteps, useOrder } from '@/lib/hooks';
 import { CLAIM_STATUS } from '@/lib/claims';
 import { qk } from '@/lib/query';
-import { api, apiForActor } from '@/lib/supabase';
+import { apiForActor } from '@/lib/supabase';
+import { captureActorApi } from '@/lib/actor-api';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 import { ScreenErrorBoundary } from '@/components/ErrorBoundary';
@@ -84,7 +101,10 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
       ? myReviews.data.items.map((i) => i.id)
       : [];
   const [reviewing, setReviewing] = useState<OrderItem | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState<OrderDetail | null>(null);
+  const [cancelStatus, setCancelStatus] = useState<CancellationResult['status'] | null>(null);
+  const [hold, setHold] = useState<'unknown' | 'cancelled' | null>(null);
+  const gate = useRef(false);
   const claims = useQuery({
     queryKey: ['delivery-cases', buyer, id],
     queryFn: async () => buyerCaseIndex(await apiForActor(buyer), buyer, id),
@@ -94,13 +114,30 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
     gcTime: 0,
   });
   const cancel = useMutation({
-    mutationFn: () => api.orders.cancel(id, 'Cancelado por el comprador desde la app'),
-    onSuccess: () => {
-      setConfirmCancel(false);
-      qc.invalidateQueries({ queryKey: qk.order(id) });
-      qc.invalidateQueries({ queryKey: qk.orders });
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (snapshot: OrderDetail) => cancelBuyerOrder(await captureActorApi(buyer), buyer, snapshot, 'app'),
+    onSuccess: async (result) => {
+      const key = [...qk.order(id), buyer];
+      if (result.status === 'cancelled' || result.status === 'unknown') setHold(result.status);
+      await qc.cancelQueries({ queryKey: key, exact: true });
+      if (result.latest) qc.setQueryData(key, result.latest);
+      setCancelStatus(result.status);
+      if (!result.latest) void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: [...qk.orders, buyer] });
     },
+    onError: () => setCancelStatus('failed'),
   });
+  const refreshOrder = async () => {
+    const next = await order.refetch();
+    if (next.isSuccess && next.data?.id === id && next.data.buyer_id === buyer && hold === 'unknown') setHold(null);
+  };
+  const closeCancel = () => {
+    if (cancel.isPending) return;
+    setConfirmCancel(null);
+    setCancelStatus(null);
+    gate.current = false;
+  };
 
   if (order.isError && !order.data) return <ErrorState error={order.error} onRetry={() => order.refetch()} />;
   if (waitingForNetwork(order)) return <OfflineState />;
@@ -113,12 +150,15 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
         ))}
       </View>
     );
-  if (!o || o.buyer_id !== buyer) return <EmptyState icon="receipt" title="No encontramos este pedido" />;
+  if (!o || o.id !== id || o.buyer_id !== buyer)
+    return <EmptyState icon="receipt" title="No encontramos este pedido" />;
 
   const outstanding = orderBalanceUsd(o);
   const { review: pendingPayment, payment: paymentLabel } = buyerOrderSummary(o);
-  const canPay = !!nextBuyerPayment(o);
-  const canCancel = o.status === 'placed' && o.payment_status === 'unpaid' && D(o.paid_usd).isZero() && !pendingPayment;
+  const outdated = order.fetchStatus === 'paused' || order.isError;
+  const locked = !!hold && o.status !== 'cancelled';
+  const canPay = !outdated && !hold && !!nextBuyerPayment(o);
+  const canCancel = !outdated && !hold && canCancelBuyerOrder(o, buyer);
   // cancelling closes the lines as "refunded" so nothing stays owed; with nothing paid, no money went back
   const voided = o.status === 'cancelled' && D(o.paid_usd).isZero();
   const ship = o.ship_to as Record<string, string> | null;
@@ -149,7 +189,7 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
         <RefreshControl
           refreshing={order.isRefetching}
           onRefresh={() => {
-            void order.refetch();
+            void refreshOrder();
             void steps.refetch();
           }}
           tintColor={t.colors.brand}
@@ -165,19 +205,29 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
         <Text variant="bodySmall" color="textMuted">
           Realizado el {shortDateTime(o.placed_at)}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Badge
-            label={ORDER_STATUS_LABEL[o.status] ?? o.status}
+            label={hold === 'cancelled' ? 'Cancelado' : (ORDER_STATUS_LABEL[o.status] ?? o.status)}
             tone={o.status === 'cancelled' ? 'muted' : o.status === 'completed' ? 'success' : 'brand'}
           />
-          {paymentLabel && (
+          {paymentLabel && !locked && (
             <Badge label={paymentLabel} tone={pendingPayment ? 'info' : paymentTone(o.payment_status)} />
           )}
         </View>
       </View>
 
+      {locked && hold ? (
+        <Banner tone={hold === 'cancelled' ? 'success' : 'warning'} body={buyerCancellationMessages[hold]}>
+          <Button
+            title="Actualizar pedido"
+            disabled={order.isFetching}
+            variant="ghost"
+            onPress={() => void refreshOrder()}
+          />
+        </Banner>
+      ) : null}
       {o.status === 'cancelled' ? (
-        <Banner tone="danger" icon="x" title="Pedido cancelado" body={o.cancel_reason ?? undefined} />
+        <Banner tone="info" icon="x" title="Pedido cancelado" body={o.cancel_reason ?? undefined} />
       ) : null}
       {o.payment_status === 'refund_due' ? (
         <Banner
@@ -230,8 +280,10 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
         />
         <SummaryRow label="Pagado y confirmado" value={formatOfferPrice(o.paid_usd)} />
         <Divider />
-        <SummaryRow label="Saldo pendiente" value={formatOfferPrice(outstanding)} strong testID="order-outstanding" />
-        {o.payment_obligations.length > 1 ? (
+        {!locked && o.status !== 'cancelled' ? (
+          <SummaryRow label="Saldo pendiente" value={formatOfferPrice(outstanding)} strong testID="order-outstanding" />
+        ) : null}
+        {!locked && o.payment_obligations.length > 1 ? (
           <View style={{ gap: 8, marginTop: 4 }}>
             {o.payment_obligations.map((x) => {
               const remaining = obligationBalanceUsd(x);
@@ -337,19 +389,51 @@ function OwnedOrder({ id, buyer }: { id: string; buyer: string }) {
       ) : null}
 
       {canCancel ? (
-        <Button testID="order-cancel" title="Cancelar pedido" variant="danger" onPress={() => setConfirmCancel(true)} />
+        <Button
+          testID="order-cancel"
+          title="Cancelar pedido"
+          variant="ghost"
+          disabled={order.isFetching}
+          onPress={() => setConfirmCancel(o)}
+        />
       ) : null}
       <ConfirmSheet
-        visible={confirmCancel}
+        visible={!!confirmCancel}
         testID="order-cancel-sheet"
-        title={`¿Cancelar el pedido ${o.number}?`}
-        body="Liberamos los productos que apartamos para ti. No se puede deshacer: si cambias de idea tendrás que comprar de nuevo."
+        title={
+          cancelStatus === 'cancelled'
+            ? 'Pedido cancelado'
+            : cancelStatus
+              ? 'Revisa tu pedido'
+              : '¿Cancelar este pedido?'
+        }
+        body={
+          cancelStatus === 'cancelled'
+            ? 'Ya no tienes que pagar este pedido.'
+            : cancelStatus
+              ? undefined
+              : confirmCancel
+                ? 'Pedido ' +
+                  confirmCancel.number +
+                  '\n' +
+                  buyerOrderSummary(confirmCancel).units +
+                  ' · ' +
+                  formatOfferPrice(confirmCancel.total_usd) +
+                  '\n\nSe liberarán los productos reservados. Si cambias de opinión, tendrás que hacer un nuevo pedido.'
+                : undefined
+        }
         confirm="Cancelar pedido"
-        cancel="Conservar el pedido"
+        resolved={!!cancelStatus}
+        cancel={cancelStatus && cancelStatus !== 'refused' ? 'Ver pedido' : 'Conservar el pedido'}
         loading={cancel.isPending}
-        error={cancel.error ? (cancel.error as Error).message : null}
-        onConfirm={() => cancel.mutate()}
-        onClose={() => setConfirmCancel(false)}
+        error={cancelStatus && cancelStatus !== 'cancelled' ? buyerCancellationMessages[cancelStatus] : null}
+        onConfirm={() => {
+          if (!gate.current && confirmCancel && !cancelStatus && !cancel.isPending) {
+            gate.current = true;
+            cancel.mutate(confirmCancel);
+          }
+        }}
+        onClose={closeCancel}
       />
       <ReviewSheet
         key={reviewing?.id ?? 'none'}

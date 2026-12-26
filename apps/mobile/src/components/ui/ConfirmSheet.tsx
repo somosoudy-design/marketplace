@@ -9,10 +9,31 @@ import { Text } from './Text';
  * deletion). Same sheet on iOS, Android and web, so no platform skips the question.
  */
 export function ConfirmSheet({
-  visible, title, body, confirm, cancel = 'Volver', danger = true, loading, error, onConfirm, onClose, testID,
+  visible,
+  title,
+  body,
+  confirm,
+  cancel = 'Volver',
+  danger = true,
+  loading,
+  resolved = false,
+  error,
+  onConfirm,
+  onClose,
+  testID,
 }: {
-  visible: boolean; title: string; body?: string; confirm: string; cancel?: string; danger?: boolean; loading?: boolean;
-  error?: string | null; onConfirm: () => void; onClose: () => void; testID?: string;
+  visible: boolean;
+  title: string;
+  body?: string;
+  confirm: string;
+  cancel?: string;
+  danger?: boolean;
+  loading?: boolean;
+  resolved?: boolean;
+  error?: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+  testID?: string;
 }) {
   return (
     <Sheet
@@ -23,8 +44,17 @@ export function ConfirmSheet({
       testID={testID}
       footer={
         <>
-          <Button testID={testID ? `${testID}-confirm` : undefined} title={confirm} variant={danger ? 'danger' : 'primary'} full loading={loading} onPress={onConfirm} />
-          <Button title={cancel} variant="ghost" full disabled={loading} onPress={onClose} />
+          {!resolved ? (
+            <Button
+              testID={testID ? `${testID}-confirm` : undefined}
+              title={confirm}
+              variant={danger ? 'danger' : 'primary'}
+              full
+              loading={loading}
+              onPress={onConfirm}
+            />
+          ) : null}
+          <Button title={cancel} variant={resolved ? 'secondary' : 'ghost'} full disabled={loading} onPress={onClose} />
         </>
       }
     >

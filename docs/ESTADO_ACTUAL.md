@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Revisar antes de cancelar y recuperar el estado de una compra sin reenviarla
+
+Incluye la misma comprobación de pedido y titular para web y app. Pasan 118 recorridos de tienda y 82 de Expo web en ambos motores, 300 pruebas de tienda, 179 del cliente y 213 del núcleo. Sin pedidos, cancelaciones ni pagos reales. La siguiente revisión privada de la tienda reúne esto con opiniones desde entregas (aa0e9a9). El panel activo sigue en 19341770. Continúan recomendaciones y contenido editorial en Windows.
+
 ## 26 diciembre 2026 · Importar con variantes legibles, revisión de derechos y costo explícito
 
 Panel publicado hasta 4528390 al 100 % (19341770). Se conserva el parche privado. Este cambio añade historial paginado, revisión de origen, tienda, categoría y precio, borradores y recuperación si el costo falla después de crear la ficha. Pasan 219 pruebas del panel, 38 de herramientas y 32 recorridos del importador en ambos motores. Sin importaciones, cambios de precio ni llamadas a proveedores reales. Próximo bloque de tienda y app, protección de cancelación de pedidos.

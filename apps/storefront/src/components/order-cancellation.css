@@ -1,0 +1,96 @@
+.cancel-purchase {
+  width: min(430px, calc(100% - 24px));
+  max-width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--text);
+  background: var(--surface-raised);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.cancel-purchase::backdrop {
+  background: var(--overlay);
+}
+.cancel-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  padding: clamp(17px, 4vw, 26px);
+}
+.cancel-purchase h2 {
+  font-size: 1.32rem;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  margin: 0;
+}
+.cancel-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.cancel-mark[data-done='true'] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.cancel-reference {
+  display: grid;
+  gap: 4px;
+  background: var(--surface-sunken);
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  font-size: 0.91rem;
+}
+.cancel-reference span,
+.cancel-purchase p {
+  color: var(--text-secondary);
+}
+.cancel-purchase p {
+  font-size: 0.93rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.cancel-buttons {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cancel-buttons .button {
+  width: 100%;
+  min-height: 46px;
+  white-space: normal;
+}
+.cancel-buttons .button.confirm-cancel {
+  color: var(--on-danger);
+  background: var(--danger);
+}
+.cancel-purchase .button.confirm-cancel:hover {
+  background: color-mix(in srgb, var(--danger) 89%, var(--text));
+}
+#order-current-state {
+  scroll-margin-top: 100px;
+}
+#order-current-state:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cancel-purchase[open] {
+    transition:
+      opacity 0.16s,
+      transform 0.16s;
+  }
+  @starting-style {
+    .cancel-purchase[open] {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}

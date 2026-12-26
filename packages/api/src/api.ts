@@ -345,7 +345,7 @@ export function createApi(client: KoraClient) {
         : '*, order_items(title, image_path, quantity)').order('placed_at', { ascending: false });
       return run<(Order & { order_items: { title: string; image_path: string | null; quantity: number }[]; payments?: { status: string }[] })[]>(
         buyerId ? query.eq('buyer_id', buyerId) : query,
-      );
+      ).then((rows) => buyerId ? rows.filter((row) => row.buyer_id === buyerId) : rows);
     },
     /** Explicit buyer scope also protects the buyer UI of an administrator. */
     detail: (id: string, buyerId?: string) => {
@@ -356,7 +356,8 @@ export function createApi(client: KoraClient) {
       return run<OrderDetail | null>(query
         .order('seq', { referencedTable: 'payment_obligations' })
         .order('seq', { referencedTable: 'fulfillments' })
-        .order('created_at', { referencedTable: 'payments', ascending: false }).maybeSingle());
+        .order('created_at', { referencedTable: 'payments', ascending: false }).maybeSingle())
+        .then((row) => row?.id === id && (!buyerId || row.buyer_id === buyerId) ? row : null);
     },
     steps: () => run<FulfillmentStep[]>(from('fulfillment_steps').select('*').order('flow').order('seq')),
     cancel: (id: string, reason: string) => run<void>(rpc('cancel_order', { p_order_id: id, p_reason: reason })),

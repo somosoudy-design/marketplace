@@ -1,3 +1,4 @@
+import { cancellationCases, observeCancel } from './buyer-cancel';
 import { expect, test, type Page } from '@playwright/test';
 import { intactLabels } from './control-labels';
 import { addresses, version } from './address-fixture';
@@ -718,3 +719,11 @@ test('opinión de app · una opinión fuera de plazo se puede leer sin mostrar E
   await expect(page.getByTestId('review-' + item)).toHaveCount(0);
   await expect(page.getByTestId('order-rate')).toHaveCount(0);
 });
+
+for (const scenario of cancellationCases) {
+  test('cancelación del comprador · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: scenario === 'confirmar' ? 390 : 320, height: 740 });
+    await signIn(page);
+    await observeCancel(page, true, scenario, checkPage);
+  });
+}

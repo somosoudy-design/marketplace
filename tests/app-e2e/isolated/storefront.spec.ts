@@ -1,3 +1,4 @@
+import { cancellationCases, observeCancel } from './buyer-cancel';
 import { test, expect, type Page } from '@playwright/test';
 import { addresses, version } from './address-fixture';
 import { buyerSupport, claimKey } from './buyer-claim-fixture';
@@ -1043,3 +1044,11 @@ for (const kind of ['concurrente', 'desconexión', 'sin entrega', 'normas nuevas
       expect(calls).toHaveLength(0);
     }
   });
+
+for (const scenario of cancellationCases) {
+  test('cancelación del comprador · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: scenario === 'confirmar' ? 1280 : 320, height: 740 });
+    await signIn(page);
+    await observeCancel(page, false, scenario, fits);
+  });
+}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { ProductPhoto } from './photo';
 import { ChevronLeft, ChevronRight, Search, X, Package, Truck } from 'lucide-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   buyerDeliveryLabel,
   buyerOrderSummary,
@@ -25,6 +25,8 @@ import { ReviewLine } from './review-line';
 import { PurchaseHelp } from './offer';
 import { BuyerCaseAccess } from './buyer-claim';
 import { OrderOpinion } from './order-opinion';
+import { OrderCancellation, type CancellationLock } from './order-cancellation';
+import { buyerCancellationMessages } from '@kora/api';
 import { Fragment } from 'react';
 export const ownOrderKey = (buyerId: string, id: string) => ['order', buyerId, id] as const;
 export function useOwnOrder(buyerId: string, id: string) {
@@ -157,16 +159,8 @@ function OrderHistory({ buyerId }: { buyerId: string }) {
 }
 export function Order({ buyerId, id }: { buyerId: string; id: string }) {
   const order = useOwnOrder(buyerId, id);
-  const qc = useQueryClient();
+  const [locked, lock] = useState<CancellationLock>(null);
   const steps = useQuery({ queryKey: ['fulfillment-steps'], queryFn: () => browser().api.orders.steps() });
-  const cancel = useMutation({
-    mutationFn: () => browser().api.orders.cancel(id, 'Cancelado por el comprador desde la web'),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ownOrderKey(buyerId, id) });
-      await qc.invalidateQueries({ queryKey: ['orders', buyerId] });
-      await qc.invalidateQueries({ queryKey: ['cart', buyerId] });
-    },
-  });
   if (order.fetchStatus === 'paused' && !order.data)
     return (
       <section className="state" role="status">
@@ -183,9 +177,9 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
         Cargando tu pedido…
       </section>
     );
-  if (order.isError) return <QueryError error={order.error} retry={() => order.refetch()} />;
+  if (order.isError && !order.data) return <QueryError error={order.error} retry={() => order.refetch()} />;
   const o = order.data;
-  if (!o)
+  if (!o || o.id !== id || o.buyer_id !== buyerId)
     return (
       <Empty
         title="Este pedido no está disponible"
@@ -195,29 +189,46 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
       />
     );
   const { review: pending, status, payment } = buyerOrderSummary(o);
-  const outdated = order.fetchStatus === 'paused';
+  const outdated = order.fetchStatus === 'paused' || order.isError;
   const outstanding = orderBalanceUsd(o);
-  const canPay = !outdated && !!nextBuyerPayment(o);
-  const canCancel =
-    !outdated && o.status === 'placed' && o.payment_status === 'unpaid' && Number(o.paid_usd) === 0 && !pending;
+  const canPay = !locked && !outdated && !!nextBuyerPayment(o);
+  const summaryLocked = !!locked && o.status !== 'cancelled';
+  const reload = async () => {
+    const update = await order.refetch();
+    if (update.isSuccess && update.data?.id === id && update.data.buyer_id === buyerId && locked === 'unknown')
+      lock(null);
+  };
   return (
     <div className="wrap commerce-page order-detail">
       {outdated && (
         <div className="notice" role="status">
-          Sin conexión. Mostramos la última información disponible. Al reconectar verificaremos el estado del pedido.
+          Mostramos la última información disponible. Comprueba tu conexión y actualiza el estado antes de continuar.
         </div>
       )}
       <Link prefetch={false} className="text-link" href="/pedidos">
         <ChevronLeft size={17} aria-hidden="true" />
         Mis pedidos
       </Link>
-      <div className="commerce-heading">
+      <div className="commerce-heading" id="order-current-state" tabIndex={-1}>
         <span className="eyebrow">{date(o.placed_at)}</span>
         <h1>Pedido {o.number}</h1>
-        <p>{[status, payment].filter(Boolean).join(' · ')}</p>
+        <p>{locked === 'cancelled' ? 'Cancelado' : [status, payment].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="purchase-layout">
         <section className="purchase-content">
+          {summaryLocked && locked && (
+            <div className="notice" role="status">
+              <p>{buyerCancellationMessages[locked]}</p>
+              <button className="text-button" disabled={order.isFetching} onClick={() => void reload()}>
+                Actualizar pedido
+              </button>
+            </div>
+          )}
+          {o.status === 'cancelled' && Number(o.paid_usd) === 0 && !Number(o.refunded_usd) && (
+            <div className="notice" role="status">
+              Ya no tienes que pagar este pedido.
+            </div>
+          )}
           {pending && (
             <div className="notice" role="status">
               <h2>Tu pago está en revisión</h2>
@@ -389,7 +400,7 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
             <span>Pagado y confirmado</span>
             <strong>{money(o.paid_usd)}</strong>
           </div>
-          {o.status !== 'cancelled' && (outstanding > 0 || o.payment_status === 'paid') && (
+          {!summaryLocked && o.status !== 'cancelled' && (outstanding > 0 || o.payment_status === 'paid') && (
             <div className="order-balance">
               <span>Saldo pendiente</span>
               <strong>{money(outstanding)}</strong>
@@ -397,9 +408,9 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
           )}
           <button
             className="text-button"
-            disabled={order.isFetching || outdated}
+            disabled={order.isFetching}
             onClick={() => {
-              void order.refetch();
+              void reload();
               void steps.refetch();
             }}
           >
@@ -407,29 +418,7 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
           </button>
           <PurchaseHelp from="/pedidos" />
         </aside>
-        {(canCancel || cancel.isError) && (
-          <div className="order-cancellation">
-            {canCancel && (
-              <button
-                className="text-button"
-                disabled={cancel.isPending || order.isFetching}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      '¿Cancelar el pedido ' +
-                        o.number +
-                        '? Los productos volverán a estar disponibles. Esta acción no se puede deshacer.',
-                    )
-                  )
-                    cancel.mutate();
-                }}
-              >
-                {cancel.isPending ? 'Cancelando…' : 'Cancelar pedido'}
-              </button>
-            )}
-            {cancel.isError && <QueryError error={cancel.error} retry={() => cancel.reset()} />}
-          </div>
-        )}
+        <OrderCancellation buyer={buyerId} order={o} busy={order.isFetching || outdated} locked={locked} lock={lock} />
       </div>
     </div>
   );
