@@ -1,3 +1,4 @@
+import { cartCases, quantityDemo, variantId } from './cart-quantity';
 import { savedItems } from './saved-items';
 import { sellerCatalog, storeEditor } from './store-editor';
 import { avatarFixture, choosePhoto } from './avatar-fixture';
@@ -1648,4 +1649,112 @@ test('Visitante en la app · guardar, deshacer y volver desde el acceso', async 
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
   await expect(page).toHaveURL(/sign-in/);
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/favorites');
+});
+
+for (const kind of cartCases)
+  test('Carrito app · ' + kind, async ({ page }) => {
+    await signIn(page);
+    const state = await quantityDemo(page, 'mobile', kind);
+    await page.goto('/cart');
+    const id = (name: string) => page.getByTestId(name);
+    const row = id('cart-line-' + variantId);
+    const next = id('cart-continue');
+    const total = id('cart-subtotal');
+    const amount = id('cart-item-total-' + variantId);
+    await expect(row).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await checkPage(page);
+    if (kind === 'dos entregas') {
+      await expect(id('cart-deliveries')).toContainText('2 entregas');
+      await expect(total).toContainText('10.030,91');
+      await expect(id('cart-bs')).toContainText('100.309,10');
+      const t = await total.boundingBox(),
+        c = await next.boundingBox();
+      expect(t!.x + t!.width <= c!.x || t!.y + t!.height <= c!.y).toBe(true);
+      await row.getByRole('link').click();
+      await expect(page).toHaveURL(base + '/product/' + uuid(1) + '?variant=' + variantId);
+      return;
+    }
+    if (kind === 'sin plan') {
+      await expect(next).toBeDisabled();
+      await expect(page.getByText(/No hay planes de pago disponibles/)).toBeVisible();
+      state.plans = 1;
+      await page.getByRole('button', { name: 'Actualizar carrito' }).click();
+      await expect(next).toBeEnabled();
+    }
+    if (kind === 'dos planes') {
+      await expect(id('cart-single-plan')).toHaveCount(0);
+      await id('cart-plan-three_parts').click();
+      await expect(page).toHaveURL(/plan=three_parts/);
+      await expect(next).toBeEnabled();
+      expect(state.requests).toEqual([]);
+      return;
+    }
+    await expect(id('cart-single-plan')).toContainText('Pago completo');
+    await expect(id('cart-plan-full')).toHaveCount(0);
+    const add = row.getByRole('button', { name: 'Aumentar cantidad' });
+    if (kind === 'agotado') {
+      await expect(add).toBeDisabled();
+      await expect(next).toBeDisabled();
+    } else {
+      await expect(next).toBeEnabled();
+      await expect(id('cart-bs')).toContainText('299,00');
+      await add.click();
+      await expect(row.getByTestId('cart-change-pending')).toBeVisible();
+      await expect(next).toBeDisabled();
+      await expect(total).toContainText('29,90');
+      await expect(amount).toContainText('29,90');
+      if (kind === 'sin guardar') {
+        await expect(id('cart-change-error')).toBeVisible();
+        await expect(total).toContainText('29,90');
+        await expect(add).toBeEnabled();
+        state.offline = false;
+        await add.click();
+      }
+      if (kind === 'límite') {
+        await expect(id('cart-change-limit')).toContainText('1 unidad.');
+        await expect(total).toContainText('29,90');
+        await expect(add).toBeDisabled();
+        await expect(next).toBeEnabled();
+        await checkPage(page);
+        expect(state.requests).toEqual([2]);
+        return;
+      }
+      await expect(total).toContainText('59,79');
+      await expect(amount).toContainText('59,79');
+      await expect(id('cart-unit-' + variantId)).toContainText('29,90');
+      await expect(id('cart-deliveries')).toContainText('2 unidades');
+      await expect(next).toBeEnabled();
+      await checkPage(page);
+    }
+    const remove = id('cart-remove-' + variantId);
+    await remove.click();
+    await page.getByRole('button', { name: 'Conservar producto', exact: true }).click();
+    await expect(row).toBeVisible();
+    expect(state.requests).not.toContain(0);
+    await remove.click();
+    await id('cart-remove-sheet-confirm').click();
+    await expect(id('cart-empty')).toBeVisible();
+    expect(state.requests).toEqual(kind === 'agotado' ? [0] : kind === 'sin guardar' ? [2, 2, 0] : [2, 0]);
+    await checkPage(page);
+    await id('cart-favorites').click();
+    await expect(page).toHaveURL(/favorites/);
+  });
+test('Carrito app · visita sin cuenta y cantidad local', async ({ page }) => {
+  await page.goto('/cart');
+  await page.getByTestId('cart-empty-login').click();
+  await expect(page).toHaveURL(/sign-in/);
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/cart');
+  await page.goto('/product/' + uuid(1));
+  await page.getByTestId('product-cta').click();
+  await expect(page).toHaveURL(/\/cart/);
+  const row = page.getByTestId('cart-line-' + variantId);
+  await row.getByRole('button', { name: 'Aumentar cantidad' }).click();
+  await expect(page.getByTestId('cart-deliveries')).toContainText('2 unidades');
+  await expect(page.getByTestId('cart-subtotal')).toContainText('59,80');
+  await expect(page.getByTestId('cart-continue')).toHaveText('Iniciar sesión para continuar');
+  await checkPage(page);
+  await page.getByTestId('cart-continue').click();
+  await expect(page).toHaveURL(/sign-in/);
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/cart');
 });

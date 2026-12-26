@@ -1,5 +1,5 @@
-import { setSavedProduct, favoriteState, type FavoriteEntry, type CheckoutSummary, type ProductDetail, type ProductVariant, type SearchParams } from '@kora/api';
-import { useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import { setSavedProduct, favoriteState, type FavoriteEntry, changeCartQuantity, type ProductDetail, type ProductVariant, type SearchParams } from '@kora/api';
+import { useInfiniteQuery, useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useAuth } from './auth';
 import { guestCart, type GuestLine } from './guest-cart';
@@ -126,44 +126,34 @@ export function useAddToCart() {
 export function useSetCartQuantity() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  return useMutation({
-    ...(!user ? { networkMode: 'always' as const } : {}),
+  const actor = user?.id;
+  const mutationKey = ['cart-write',actor ?? 'guest'];
+  const changing = useIsMutating({mutationKey})>0;
+  const mutation = useMutation({
+    mutationKey,
+    networkMode: 'always',
+    retry: false,
     mutationFn: async ({ variantId, quantity }: { variantId: string; quantity: number }) => {
-      if (!user) return guestCart.setQuantity(variantId, quantity);
-      const bound = await captureActorApi(user.id);
-      await bound.assertCurrent();
-      await bound.api.cart.setQuantity(variantId, quantity);
-      await bound.assertCurrent();
+      if (!actor) {
+        const auth = await supabase.auth.getSession();
+        if (auth.error || auth.data.session) throw new ActorChangedError();
+        await guestCart.setQuantity(variantId,quantity);
+        return null;
+      }
+      const bound = await captureActorApi(actor);
+      return changeCartQuantity(bound,variantId,quantity);
     },
-    onMutate: async ({ variantId, quantity }) => {
-      if (!user) return { actorId: null, snapshots: [] as [readonly unknown[], CheckoutSummary | undefined][] };
-      await assertCurrentActor(user.id);
-      // optimistic update so steppers feel instant; the server response replaces it
-      await qc.cancelQueries({ queryKey: ['cart',user.id] });
-      await assertCurrentActor(user.id);
-      const snapshots = qc.getQueriesData<CheckoutSummary>({ queryKey: ['cart',user.id] });
-      snapshots.forEach(([key, data]) => {
-        if (!data) return;
-        qc.setQueryData<CheckoutSummary>(key, {
-          ...data,
-          groups: data.groups
-            .map((g) => ({ ...g, lines: g.lines.map((l) => (l.variant_id === variantId ? { ...l, quantity } : l)).filter((l) => l.quantity > 0) }))
-            .filter((g) => g.lines.length > 0),
-        });
-      });
-      return { snapshots, actorId: user.id };
-    },
-    onError: async (_e, _v, ctx) => {
-      if (!ctx?.actorId) return;
-      try { await assertCurrentActor(ctx.actorId); } catch { return; }
-      ctx.snapshots.forEach(([key, data]) => { if (qc.getQueryState(key)) qc.setQueryData(key, data); });
-    },
-    onSettled: async (_data, _error, _variables, ctx) => {
-      if (!ctx?.actorId) return;
-      try { await assertCurrentActor(ctx.actorId); } catch { return; }
-      await qc.invalidateQueries({ queryKey: ['cart'] });
+    onSettled: async () => {
+      if (!actor) return;
+      try { await assertCurrentActor(actor); } catch { return; }
+      // Quantity, item amounts and subtotal move together on a confirmed read.
+      await qc.invalidateQueries({ queryKey: ['cart',actor] });
     },
   });
+  const busy = () => qc.isMutating({mutationKey})>0;
+  return { ...mutation, isPending: changing || mutation.isPending, busy,
+    mutate: (...args: Parameters<typeof mutation.mutate>)=>{ if (!busy()) mutation.mutate(...args); },
+  };
 }
 
 // ---------- favorites ----------

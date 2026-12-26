@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Unificar cantidades e importes confirmados y simplificar el carrito móvil
+
+Carrito de la app, estados de plan y recuperación ante desconexión o inventario reducido. 18 recorridos y 250 pruebas de integración con datos ficticios. Exposición de la misma estimación antes del envío en ficha y carrito. Pendiente la publicación web agrupada y la verificación de exportaciones nativas sin distribuir.
+
 ## 26 diciembre 2026 · Mejorar la lista de favoritos web y recuperar cambios sin duplicarlos
 
 Se preserva la selección ante lecturas incompletas, hay búsqueda por tienda, categoría o nombre y opción de deshacer. La comprobación local pasó en los dos motores (14 recorridos), junto a 301 pruebas de tienda, 205 de API, lint, tipos y compilación. Preferencias ya publicada. Agrupar esta entrega con la revisión del carrito antes de volver a publicar exclusivamente la tienda.

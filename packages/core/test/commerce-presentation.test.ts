@@ -156,8 +156,16 @@ describe('seller-authored content and dispatch source', () => {
     const input = 'Nuevo\nOferta especial\nEntrega estimada: 15 a 23 días\n<script>alert(1)</script>';
     expect(sourceDescriptionSections(input)).toEqual([{ heading: null, lines: input.split('\n') }]);
   });
+  it('uses daily estimates without implying arrival or a zero-day interval', () => {
+    expect(describeDispatchStage('available', 0, 1)).toBe('Preparación estimada de hasta 1 día');
+    expect(describeDispatchStage('available', 1, 1)).toBe('Preparación estimada de 1 día');
+    expect(describeDispatchStage('on_order', 0, 0)).toBe('Preparación estimada para el mismo día');
+    expect(describeDispatchStage('in_transit', 0, 2)).toBe('Disponibilidad estimada en hasta 2 días');
+    expect(describeDispatchStage('reservable', 0, 1)).toBe('Próximo lote estimado en hasta 1 día');
+    expect(describeDispatchStage('available', 2, 1)).toBeNull();
+  });
   it('keeps dispatch and seller delivery claims as different sources', () => {
-    expect(describeDispatchStage('on_order', 5, 10)).toBe('Listo para despacho en 5–10 días (estimado)');
+    expect(describeDispatchStage('on_order', 5, 10)).toBe('Preparación estimada de 5 a 10 días');
     const sections = sourceDescriptionSections('Entrega estimada: 15 a 23 días.');
     expect(sections[0]?.lines).toEqual(['Entrega estimada: 15 a 23 días.']);
     expect(describeDispatchStage('unavailable', 5, 10)).toBeNull();

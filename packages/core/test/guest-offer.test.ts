@@ -66,7 +66,7 @@ describe('guest offers follow current catalogue data without mutating saved sele
     expect(view.itemsUsd).toBe(77.2);
     expect(line.unit_price_usd).toBe(38.6);
     expect(line.availability).toBe('on_order');
-    expect(line.dispatchStage).toBe('Listo para despacho en 5–10 días (estimado)');
+    expect(line.dispatchStage).toBe('Preparación estimada de 5 a 10 días');
     expect(line.variant_id).toBe('purple');
     expect(line.max_quantity).toBe(3);
     expect(line.image_path).toBe('purple.jpg');

@@ -32,17 +32,16 @@ export function describeDispatchStage(
   if (minDays == null || maxDays == null || !Number.isSafeInteger(minDays) ||
       !Number.isSafeInteger(maxDays) || minDays < 0 || maxDays < minDays) return null;
 
-  const range = minDays === maxDays
-    ? `${maxDays} ${maxDays === 1 ? 'día' : 'días'}`
-    : `${minDays}–${maxDays} días`;
+  const span = minDays === maxDays ? String(maxDays) : minDays === 0 ? 'hasta ' + maxDays : minDays + ' a ' + maxDays;
+  const range = span + (maxDays === 1 ? ' día' : ' días');
   switch (availability) {
     case 'available':
     case 'on_order':
-      return `Listo para despacho en ${range} (estimado)`;
+      return maxDays === 0 ? 'Preparación estimada para el mismo día' : 'Preparación estimada de ' + range;
     case 'reservable':
-      return `Próximo lote estimado en ${range}`;
+      return maxDays === 0 ? 'Próximo lote estimado para el mismo día' : 'Próximo lote estimado en ' + range;
     case 'in_transit':
-      return `Disponibilidad estimada en ${range}`;
+      return maxDays === 0 ? 'Disponibilidad estimada para el mismo día' : 'Disponibilidad estimada en ' + range;
     default:
       return null;
   }
