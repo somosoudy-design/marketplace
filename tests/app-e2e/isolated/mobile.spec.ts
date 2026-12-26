@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addresses, version } from './address-fixture';
 import { optionPreviousPrice } from '../../../apps/mobile/src/lib/option-price';
 import { redirectSystemPath } from '../../../apps/mobile/src/app/+native-intent';
 
@@ -384,3 +385,67 @@ for (const change of [false, true]) {
     },
   );
 }
+
+for (const width of [320, 1280]) {
+  test('direcciones de la app, guardar otra entrega y volver a la compra a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light', reducedMotion: 'reduce' });
+    const calls = await addresses(page, 'lost');
+    const selected: string[] = [];
+    await page.route(api + '/rest/v1/rpc/checkout_preview_reviewed', async (route) => {
+      const req = route.request().postDataJSON();
+      selected.push(req.p_address_id);
+      const res = await route.fetch({ postData: { ...req, p_address_id: uuid(770) } });
+      const summary = await res.json();
+      if (calls.length && req.p_address_id === calls[0]!.values.id) summary.address = calls[0]!.values;
+      await route.fulfill({ response: res, json: summary });
+    });
+    await signIn(page);
+    await page.goto('/checkout');
+    await page.getByTestId('checkout-change-address').click();
+    await page.getByTestId('checkout-add-address').click();
+    await page.getByTestId('addr-recipient').fill('Persona local');
+    await page.getByTestId('addr-phone').fill('+58 (412) 123 45 67');
+    await page.getByTestId('addr-region').click();
+    await page.getByText('Mérida', { exact: true }).click();
+    await page.getByTestId('addr-city').fill('meri');
+    await page.getByTestId('addr-city-Mérida').click();
+    await page.getByTestId('addr-line1').fill('Calle de ejemplo 88');
+    await page.getByTestId('addr-label-Oficina').click();
+    await checkPage(page);
+    await page.getByTestId('addr-save').click();
+    const row = page.getByTestId('checkout-address');
+    await expect(row).toContainText('Calle de ejemplo 88', { timeout: 9500 });
+    await expect(row).toContainText('Oficina');
+    await expect(page.getByTestId('checkout-edit-address')).toBeEnabled();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.values).toMatchObject({ phone: '+584121234567', city: 'Mérida', is_default: false });
+    expect(selected.at(-1)).toBe(calls[0]?.values.id);
+    expect(page.url()).not.toContain('Persona');
+    await page.waitForLoadState('networkidle');
+    await checkPage(page);
+  });
+}
+test('direcciones de la app, edición desde la compra conserva la versión de la dirección', async ({ page }) => {
+  const calls = await addresses(page, 'stale');
+  await signIn(page);
+  await page.goto('/checkout');
+  await page.getByTestId('checkout-edit-address').click();
+  await expect(page.getByTestId('addr-delete')).toHaveCount(0);
+  await expect(page.getByTestId('addr-label')).not.toBeFocused();
+  await expect(page.getByTestId('addr-recipient')).toBeInViewport();
+  await page.getByTestId('addr-line1').fill('Calle nueva, quinta 34');
+  await page.getByTestId('addr-save').click();
+  await expect(page.getByText(/Esta dirección cambió/)).toBeVisible();
+  await expect(page.getByTestId('addr-line1')).toHaveValue('Calle nueva, quinta 34');
+  expect(calls.map((c) => c.method)).toEqual(['PATCH']);
+  expect(calls[0]?.query.get('updated_at')).toBe('eq.' + version);
+  await checkPage(page);
+});
+test('direcciones de la app, enlace ajeno o borrado nunca abre un formulario nuevo', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/addresses/edit?id=' + uuid(778));
+  await expect(page.getByText('Dirección no disponible', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('addr-save')).toHaveCount(0);
+  await expect(page.getByTestId('addr-delete')).toHaveCount(0);
+});

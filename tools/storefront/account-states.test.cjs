@@ -20,7 +20,7 @@ function render(file, name, result, buyer = false, props = {}) {
     '@/lib/browser': { browser: () => ({ runtime: { enabled: true } }) },
     '@/lib/auth-return': { safeReturnPath: value => value, authHref: (path, back) => path + '?volver=' + encodeURIComponent(back) },
     '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
-    '@kora/core': { addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },
+    '@kora/core': { addressDraft: () => ({}), deliveryPhone: value=>value, cityOptions:()=>[], addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },
     '@/lib/store-presentation': {
       storeDisplayName: store => store.name, hasOfficialSeal: () => false, isLegacyOfficialCover: () => false,
     },
@@ -125,7 +125,8 @@ test('paused following is announced separately from an active store subscription
 test('address editor matches the accepted lengths and distinguishes optional fields', () => {
   const html = render('components/addresses', 'AddressEditor', { isSuccess: true, data: [] });
   for (const [name, limit] of Object.entries({ label: 40, city: 80, municipality: 80, line1: 200 })) {
-    const input = html.match(/<input[^>]+>/g).find(tag => tag.includes('name="' + name + '"'));
+    const input = html.match(/<(?:input|textarea)[^>]+>/g).find(tag => tag.includes('name="' + name + '"'));
+    if(name==='line1')assert.match(input,/^<textarea.*autocomplete="street-address"/i);
     assert.match(input, new RegExp('maxlength="' + limit + '"', 'i'));
   }
   assert.match(html, /Municipio \(opcional\)/);

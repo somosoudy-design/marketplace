@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Corregir la dirección sin salir de la compra y conservar los datos
+
+Tienda y app permiten ajustar el destino al comprar, con ciudad libre, teléfono local, selección tras guardar y comprobación de versión. Se conservan los campos si falla la red. No se enviaron compras ni se tocaron direcciones reales. En Windows pasaron 66 recorridos de tienda y 36 de la app en navegador, 299 pruebas de tienda, 213 de core y 151 de API. Tipos, lint y exportaciones locales de Android e iOS correctos. Sin publicación nativa. Siguiente paso, atención en reclamos y opiniones en ambos paneles.
+
 ## 26 diciembre 2026 · Esperar la confirmación y la recarga tras el despacho simulado
 
 El recorrido aislado distingue las dos lecturas de revisión de la actualización posterior al despacho. Espera a que esta última responda antes de cerrar el navegador. Se repitió con éxito 10 veces en Chromium y WebKit. Sin cambios en el código que se publica ni operaciones reales. En curso la verificación de la publicación del panel y la revisión de direcciones.

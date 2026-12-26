@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { addresses, version } from './address-fixture';
 
 const shop = 'http://127.0.0.1:3226';
 const api = 'http://127.0.0.1:54832';
@@ -662,3 +663,112 @@ for (const width of [320, 768, 1280]) {
     );
   });
 }
+
+for (const width of [320, 1280]) {
+  test('dirección de entrega, autocompletar ciudad, descartar y recuperar guardado a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 750 });
+    await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' });
+    const calls = await addresses(page, 'lost');
+    await signIn(page);
+    await open(page, '/direcciones');
+    await page.getByRole('button', { name: 'Agregar dirección' }).click();
+    const save = page.getByRole('button', { name: 'Guardar dirección' });
+    await save.click();
+    const recipient = page.getByLabel('Nombre de quien recibe');
+    await expect(recipient).toBeFocused();
+    await recipient.fill('Persona de prueba');
+    await page.getByLabel('Teléfono', { exact: true }).fill('+58 (412) 123 45 67');
+    const city = page.getByLabel('Ciudad', { exact: true });
+    await city.fill('Valencia');
+    const state = page.getByLabel('Estado', { exact: true });
+    await state.selectOption('VE-G');
+    await expect(city).toHaveValue('Valencia');
+    await state.selectOption('VE-L');
+    await expect(city).toHaveValue('');
+    await city.fill('meri');
+    await page.getByRole('button', { name: 'Mérida', exact: true }).click();
+    await expect(city).toHaveValue('Mérida');
+    await page.getByRole('textbox', { name: 'Dirección', exact: true }).fill('Calle de prueba 21');
+    await page.getByLabel('Nombre de la dirección').fill('Oficina');
+    await page.getByText('Municipio, referencia y documento').click();
+    const doc = page.getByLabel('Cédula o RIF (opcional)');
+    await doc.fill('dato-invalido');
+    await page.getByText('Municipio, referencia y documento').click();
+    await save.click();
+    await expect(doc).toBeFocused();
+    await doc.fill('');
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Seguir editando' }).click();
+    await fits(page);
+    await save.click();
+    await expect(page.getByRole('heading', { name: 'Oficina' })).toBeVisible();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.values).toMatchObject({
+      phone: '+584121234567',
+      city: 'Mérida',
+      id_document: null,
+      is_default: false,
+    });
+    await fits(page);
+  });
+  test('dirección, corregir sin salir de la compra y recalcular las entregas a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 770 });
+    const calls = await addresses(page);
+    await signIn(page);
+    await open(page, '/checkout');
+    const button = page.getByRole('button', { name: 'Editar dirección Casa de prueba' });
+    await button.click();
+    await expect(page.getByTestId('checkout-next')).toHaveCount(0);
+    await expect(page.locator('.summary-total')).toContainText('Por calcular');
+    await page.getByRole('textbox', { name: 'Dirección', exact: true }).fill('Av. Principal edificio 72');
+    const recalc = page.waitForResponse(
+      (r) => r.url().includes('/rpc/checkout_preview_reviewed') && r.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Guardar dirección' }).click();
+    await expect(page.getByText(/Av. Principal edificio 72/).first()).toBeVisible();
+    expect((await recalc).ok()).toBe(true);
+    await expect(page).toHaveURL(shop + '/checkout?plan=full');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.query.get('updated_at')).toBe('eq.' + version);
+    expect(calls[0]?.values).not.toHaveProperty('user_id');
+    await page.getByRole('button', { name: 'Continuar a entregas' }).click();
+    await expect(page.getByText('Entrega a domicilio', { exact: true }).first()).toBeVisible();
+    await fits(page);
+  });
+}
+test('dirección editada en otra pestaña no se sobrescribe ni se elimina', async ({ page }) => {
+  const calls = await addresses(page, 'stale');
+  await signIn(page);
+  await open(page, '/direcciones');
+  await page.getByRole('button', { name: 'Editar dirección Casa de prueba' }).click();
+  await page.getByLabel('Nombre de la dirección').fill('Casa nueva');
+  await page.getByRole('button', { name: 'Guardar dirección' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /dirección cambió/ })).toBeVisible();
+  await expect(page.getByLabel('Nombre de la dirección')).toHaveValue('Casa nueva');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await page.getByRole('button', { name: 'Eliminar dirección Casa de prueba' }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal).toContainText('Calle de ejemplo');
+  await modal.getByRole('button', { name: 'Eliminar dirección' }).click();
+  await expect(modal.getByRole('alert')).toContainText('dirección cambió');
+  await expect(modal.getByRole('button', { name: 'Eliminar dirección' })).toHaveCount(0);
+  expect(calls.map((c) => c.method)).toEqual(['PATCH', 'DELETE']);
+  for (const c of calls) expect(c.query.get('updated_at')).toBe('eq.' + version);
+});
+
+test('dirección nueva, conservar los campos al tocar otra sección por error', async ({ page }) => {
+  await signIn(page);
+  await open(page, '/direcciones');
+  await page.getByRole('button', { name: 'Agregar dirección' }).click();
+  const name = page.getByLabel('Nombre de quien recibe');
+  await name.fill('Entrega de prueba');
+  const account = page.locator('main').getByRole('link', { name: 'Mi cuenta', exact: true });
+  await account.click();
+  await page.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(name).toHaveValue('Entrega de prueba');
+  await account.click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await expect(page).toHaveURL(shop + '/cuenta');
+});

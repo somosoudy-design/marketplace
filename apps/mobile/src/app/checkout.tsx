@@ -69,6 +69,18 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
   const addressSignature = chosenAddress ? JSON.stringify(chosenAddress) : '';
   const [pickAddress, setPickAddress] = useState(false);
   const [shipping, setShipping] = useState<ShippingSelection>({});
+  // A freshly saved location is a one-time result, kept in this buyer's in-memory cache only.
+  useFocusEffect(useCallback(()=>{
+    const key=['checkout-return-address',buyerId];
+    const recent=qc.getQueryData<string>(key);
+    if(!recent)return;
+    qc.removeQueries({queryKey:key,exact:true});
+    setAddressId(recent);
+    setShipping({});
+    setDeliveryIndex(0);
+    setPickAddress(false);
+    setStep(0);
+  },[buyerId,qc]));
   const [shippingDestination, setShippingDestination] = useState('');
   const [shippingRecovered, setShippingRecovered] = useState(false);
   const [lastPreview, setLastPreview] = useState<{ userId: string; summary: Preview } | null>(null);
@@ -338,7 +350,7 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
   const fresh = restored && !restoreError && !preparing && preview.isSuccess && addresses.isSuccess && !preview.isFetching && !preview.isError && !preview.isPlaceholderData && !addresses.isFetching && !cartSyncing && !cartSyncError;
   const busy = preparing || confirming || place.isPending || place.isSuccess;
   const editable = fresh && !busy;
-  const addressEditable = !busy && !addresses.isFetching;
+  const addressEditable = !busy && addresses.isSuccess && addresses.fetchStatus==='idle';
   const addressReady = !!address && !s.needs_address;
   const groupReady = !!group?.selected_shipping && !!group.shipping_options?.some((o) => o.method_id === group.selected_shipping?.method_id);
   const planReady = s.plans.some((p) => p.code === plan) && s.plan?.code === plan;
@@ -417,11 +429,14 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
               <View testID="checkout-address" style={{ flex: 1, minWidth: 0, gap: 4 }}>
                 <Text variant="label">{address.label} · {address.recipient}</Text>
                 <Text variant="bodySmall" color="textSecondary">{address.line1}</Text>
-                <Text variant="bodySmall" color="textSecondary">{[address.municipality, address.city].filter(Boolean).join(', ')}</Text>
+                <Text variant="bodySmall" color="textSecondary">{Array.from(new Set([address.municipality, address.city].filter(Boolean))).join(', ')}</Text>
                 <Text variant="bodySmall" color="textSecondary">{address.phone}</Text>
               </View>
             </View>
-            <Button testID="checkout-change-address" title="Cambiar dirección" variant="secondary" disabled={!addressEditable} onPress={() => setPickAddress(true)} />
+            <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8}}>
+   <Button testID="checkout-change-address" title="Cambiar dirección" variant="secondary" style={{ flexGrow:1 }} disabled={!addressEditable} onPress={() => setPickAddress(true)} />
+   <Button testID="checkout-edit-address" title="Editar" accessibilityLabel="Editar dirección de entrega" style={{flexGrow:1}} variant="ghost" disabled={!editable||!chosenAddress} onPress={()=>{if(chosenAddress)router.push({pathname:'/addresses/edit',params:{id:chosenAddress.id,from:'checkout'}})}}/>
+   </View>
           </Card> : <Card padded={false}>
             {(addresses.data ?? []).map((a, i) => <View key={a.id}>
               {i > 0 ? <Divider inset={16} /> : null}
@@ -480,7 +495,7 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
             </View>)}
           </View>
           <ReviewSection title="Dirección de entrega" testID="checkout-edit-address" disabled={busy} onEdit={() => goTo(0)}>
-            {address ? <View testID="checkout-review-address" style={{ gap: 3 }}><Text variant="label">{address.recipient}</Text><Text variant="bodySmall" color="textSecondary">{address.line1}</Text><Text variant="bodySmall" color="textSecondary">{[address.municipality, address.city].filter(Boolean).join(', ')} · {address.phone}</Text></View> : null}
+            {address ? <View testID="checkout-review-address" style={{ gap: 3 }}><Text variant="label">{address.recipient}</Text><Text variant="bodySmall" color="textSecondary">{address.line1}</Text><Text variant="bodySmall" color="textSecondary">{Array.from(new Set([address.municipality, address.city].filter(Boolean))).join(', ')} · {address.phone}</Text></View> : null}
           </ReviewSection>
           <ReviewSection title="Plan de pago" testID="checkout-edit-plan" disabled={busy} onEdit={() => goTo(2)}>
             <Text variant="label">{s.plan ? paymentPlanTitle(s.plan) : 'Plan de pago'}</Text>

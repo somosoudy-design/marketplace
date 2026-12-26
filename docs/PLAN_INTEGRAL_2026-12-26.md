@@ -21,11 +21,11 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/auth/callback`](../apps/storefront/src/app/auth/callback/page.tsx) | Mantener un destino válido al volver | Entrada sin credenciales ni códigos. OAuth real sin ejercitar |
 | [`/buscar`](../apps/storefront/src/app/buscar/page.tsx) | Buscar, ordenar y recuperar resultados | Audio, teclado, búsquedas con guion, categorías vacías y filtros de precio con coma o punto. Corrección con foco a 320 y 1280 px. |
 | [`/carrito`](../apps/storefront/src/app/carrito/page.tsx) | Cambiar cantidad y ver el total | Invitado con dos unidades, persistencia y acceso. También un carrito identificado |
-| [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás |
+| [`/checkout`](../apps/storefront/src/app/checkout/page.tsx) | Conservar plan, dirección y sesión | Cuatro pasos locales, retiro recalculado, pago bloqueado sin métodos y vuelta atrás. Corrección de dirección en la compra sin perder el plan, revisión de envío y selección al volver. |
 | [`/contacto`](../apps/storefront/src/app/contacto/page.tsx) | Encontrar ayuda contextual | Correo visible junto a copiar, vuelta contextual al producto y una sola acción de pedidos cuando se llega desde allí. Sin enviar correos. |
 | [`/cuenta`](../apps/storefront/src/app/cuenta/page.tsx) | Entender devoluciones y garantías | Logo, acceso por correo simulado, búsqueda y rol de comprador |
 | [`/devoluciones`](../apps/storefront/src/app/devoluciones/page.tsx) | Elegir acceso y retomar la tarea | Índice por motivo, correo de ayuda y regreso al producto. Textos comerciales originales y metadatos sin plazos inventados. |
-| [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Acceso y lista de direcciones de una cuenta simulada |
+| [`/direcciones`](../apps/storefront/src/app/direcciones/page.tsx) | Identificar estado de direcciones | Crear, editar, marcar principal, indicar una ciudad no sugerida, descartar y detectar cambios simultáneos con datos locales. |
 | [`/eliminar-cuenta`](../apps/storefront/src/app/eliminar-cuenta/page.tsx) | Distinguir consecuencias antes de confirmar | Índice de solicitud y seguimiento, política y pasos conservados. No se envió ninguna solicitud. |
 | [`/favoritos`](../apps/storefront/src/app/favoritos/page.tsx) | Volver al catálogo y recuperar guardados | Invitado y lista del comprador local |
 | [`/notificaciones`](../apps/storefront/src/app/notificaciones/page.tsx) | Leer y abrir avisos | Acceso y consulta con sesión local. Los destinos de preguntas usan el identificador de la ficha y conservan la sección. |
@@ -93,11 +93,11 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | USB‑C, precios y tres colores en una fila. 44 px por control y foto ausente |
 | [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Prueba de retorno en arranque y con la app abierta. Sin OAuth real. |
-| [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Teléfonos, sugerencias y entrada manual de ciudad. Nuevo destino, edición, enlace inválido y guardado incierto en la app local. |
+| [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Lista, límite de datos privados por sesión, selección principal y retorno a la compra en simulación local. |
 | [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 | [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
-| [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Nueva dirección seleccionada al volver, edición y nueva elección de envío con datos simulados. |
 | [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Formulario de reclamo, envío desactivado en vacío |
 | [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
 | [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
@@ -218,3 +218,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 
 - La política de privacidad, las condiciones, el cierre de cuenta y las devoluciones tienen enlaces por apartado. El móvil usa un índice desplegable. En escritorio, los temas acompañan la lectura. El texto y las fechas de las políticas publicadas permanecen intactos.
 - Contacto muestra el correo junto al botón para copiarlo. Desde una ficha se conserva el enlace público de la variante. El correo no contiene credenciales ni datos de pedidos. Si se llega desde Pedidos hay un solo enlace de vuelta.
+
+### Dirección de entrega
+
+- La compra permite corregir los datos de quien recibe. Al cambiar la dirección se pide elegir el envío de nuevo. La app conserva en memoria el identificador del destino guardado para la compra de esa cuenta. El teléfono y la calle quedan fuera de los enlaces.
+- Al pegar un teléfono se admiten los formatos locales e internacionales de Venezuela. Las sugerencias no obligan a limitarse a ciudades de una lista. Se conservan los campos si hay un error.
+- Se comprueban cuenta, dirección y versión antes de editar o retirar. Si se interrumpe la red después de crear una dirección, se consulta su identificador antes de tratar de guardarla de nuevo. La decisión sobre la dirección principal sigue perteneciendo al servidor.

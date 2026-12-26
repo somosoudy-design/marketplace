@@ -1,7 +1,7 @@
 // Typed, error-normalized access to the marketplace backend. Shared by the Expo app and the web panel.
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
-import { toAppError, sellerNumericChangesSchema, type AppError } from '@kora/core';
+import { addressSchema, type AddressInput, toAppError, sellerNumericChangesSchema, type AppError } from '@kora/core';
 import { createClaimUgcApi } from './claim-ugc';
 import { createUgcApi } from './ugc';
 import type { KoraClient } from './client';
@@ -394,6 +394,85 @@ export function createApi(client: KoraClient) {
       a.id
         ? run<Address>(from('addresses').update(a).eq('id', a.id).select().single())
         : run<Address>(from('addresses').insert(a).select().single()),
+    // The user may have changed the address in a different tab. Match the buyer, row and
+    // version in the write itself. Reuse one insert id until the editor has closed.
+    saveBuyerAddress: async (buyer: string, id: string, input: AddressInput, previous?: Address) => {
+      const changed = () => new Error('Esta dirección cambió. Vuelve a la lista y revisa la versión actual.');
+      if (!buyer || !id || (previous && (!previous.updated_at || previous.id !== id || previous.user_id !== buyer)))
+        throw changed();
+      const v = addressSchema.parse(input);
+      const values = {
+        label: v.label,
+        recipient: v.recipient,
+        phone: v.phone,
+        region_code: v.region_code,
+        city: v.city,
+        line1: v.line1,
+        municipality: v.municipality || null,
+        reference: v.reference || null,
+        id_document: v.id_document?.toUpperCase() || null,
+        is_default: previous?.is_default || !!v.is_default,
+      };
+      try {
+        const row = await run<Address | null>(
+          previous
+            ? client
+                .from('addresses')
+                .update(values)
+                .eq('user_id', buyer)
+                .eq('id', id)
+                .eq('updated_at', previous.updated_at)
+                .select()
+                .maybeSingle()
+            : client
+                .from('addresses')
+                .insert({ id, user_id: buyer, country_code: 'VE', ...values })
+                .select()
+                .single(),
+        );
+        if (row && row.id === id && row.user_id === buyer) return row;
+      } catch {
+        // A network failure can occur after commit. Read only our own key and never replay the write.
+        const latest = await run<Address | null>(
+          client.from('addresses').select('*').eq('user_id', buyer).eq('id', id).maybeSingle(),
+        ).catch(() => {
+          throw new Error(
+            'No pudimos confirmar el guardado. Tus datos siguen aquí. Revisa la lista al recuperar la conexión.',
+          );
+        });
+        if (
+          latest &&
+          latest.id === id &&
+          latest.user_id === buyer &&
+          (Object.keys(values) as (keyof typeof values)[]).every(
+            (k) =>
+              latest[k] === values[k] || (!previous && k === 'is_default' && !values.is_default && latest.is_default),
+          )
+        )
+          return latest;
+        if ((!latest && !previous) || (previous && latest?.updated_at === previous.updated_at))
+          throw new Error('No pudimos guardar la dirección. Revisa tus datos e inténtalo de nuevo.');
+      }
+      throw changed();
+    },
+    removeBuyerAddress: async (buyer: string, previous: Address) => {
+      if (!buyer || previous.user_id !== buyer || !previous.updated_at || !previous.id)
+        throw new Error('Vuelve a abrir tu dirección.');
+      const deleted = await run<{ id: string } | null>(
+        client
+          .from('addresses')
+          .delete()
+          .eq('id', previous.id)
+          .eq('user_id', buyer)
+          .eq('updated_at', previous.updated_at)
+          .select('id')
+          .maybeSingle(),
+      ).catch(() => {
+        throw new Error('No pudimos confirmar la eliminación. Consulta tus direcciones antes de repetirla.');
+      });
+      if (deleted?.id !== previous.id)
+        throw new Error('Esta dirección cambió. Vuelve a la lista y revisa la versión actual.');
+    },
     deleteAddress: (id: string) => run<void>(from('addresses').delete().eq('id', id)),
     regions: (country = 'VE') => run<Region[]>(from('regions').select('*').eq('country_code', country).order('sort')),
     /** Known cities of a state, capital first, to suggest while typing (any city can still be written). */

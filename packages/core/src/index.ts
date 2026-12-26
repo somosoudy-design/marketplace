@@ -23,3 +23,4 @@ export * from './catalog-terms';
 export * from './buyer-orders';
 
 export * from './delivery-review';
+export * from './buyer-address';

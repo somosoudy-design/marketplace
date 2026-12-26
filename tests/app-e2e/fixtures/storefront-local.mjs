@@ -260,6 +260,8 @@ const buyerAddress = {
   municipality: 'Valencia',
   country_code: 'VE',
   is_default: true,
+  id_document: null,
+  updated_at: now,
   created_at: now,
 };
 const sampleLine = {
@@ -406,7 +408,15 @@ const tables = {
   categories: [...categories, { ...categories[0], id: id(978), name: 'Descanso', slug: 'descanso', sort: 9 }],
   payment_methods: [],
   fulfillment_steps: deliverySteps,
-  regions: [{ code: 'VE-G', name: 'Carabobo', country_code: 'VE' }],
+  regions: [
+    { code: 'VE-G', name: 'Carabobo', country_code: 'VE' },
+    { code: 'VE-L', name: 'Mérida', country_code: 'VE' },
+  ],
+  cities: [
+    { id: id(700), country_code: 'VE', region_code: 'VE-G', name: 'Valencia', is_capital: true },
+    { id: id(701), country_code: 'VE', region_code: 'VE-G', name: 'Puerto Cabello', is_capital: false },
+    { id: id(702), country_code: 'VE', region_code: 'VE-L', name: 'Mérida', is_capital: true },
+  ],
   app_settings: [{ key: 'support', value: {} }],
 };
 const account = {

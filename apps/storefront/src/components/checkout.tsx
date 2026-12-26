@@ -36,7 +36,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [shipping, setShipping] = useState<ShippingSelection>({});
   const [plan, setPlan] = useState('full');
-  const [edit, setEdit] = useState(false);
+  const [edit,setEdit]=useState<Address|'new'|null>(null);
   const [notice, setNotice] = useState('');
   const [destination, setDestination] = useState('');
   const [seen, setSeen] = useState<unknown>(null);
@@ -405,7 +405,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
     setChosen(a.id);
     setShipping({});
     setStep(0);
-    setEdit(false);
+    setEdit(null);
   };
   const productCount = s?.groups.flatMap((g) => g.lines).length ?? 0;
   const quantity = s?.groups.reduce((n, g) => n + g.lines.reduce((q, l) => q + l.quantity, 0), 0) ?? 0;
@@ -432,7 +432,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
             <li key={title} aria-current={i === step ? 'step' : undefined}>
               <button
                 type="button"
-                disabled={i >= step || locked || edit}
+                disabled={i >= step || locked || !!edit}
                 onClick={() => move(i)}
                 aria-label={i < step ? `Volver a ${title.toLowerCase()}` : title}
               >
@@ -444,13 +444,19 @@ export function Checkout({ buyerId }: { buyerId: string }) {
         </ol>
       </div>
       {step === 3 && !methodsReady && (
-        <div id="checkout-availability" className="notice checkout-availability" data-testid="checkout-methods-unavailable">
+        <div
+          id="checkout-availability"
+          className="notice checkout-availability"
+          data-testid="checkout-methods-unavailable"
+        >
           <p role="status">
-            {methods.fetchStatus === 'paused' ? 'Sin conexión. Verificaremos los métodos de pago al reconectar.' : methods.isFetching || methods.isPending
-              ? 'Comprobando métodos de pago…'
-              : methods.isError
-                ? 'No pudimos comprobar los métodos de pago. Tu carrito se conserva.'
-                : 'Aún no hay métodos de pago disponibles. Tu carrito se conserva.'}
+            {methods.fetchStatus === 'paused'
+              ? 'Sin conexión. Verificaremos los métodos de pago al reconectar.'
+              : methods.isFetching || methods.isPending
+                ? 'Comprobando métodos de pago…'
+                : methods.isError
+                  ? 'No pudimos comprobar los métodos de pago. Tu carrito se conserva.'
+                  : 'Aún no hay métodos de pago disponibles. Tu carrito se conserva.'}
           </p>
           <button className="text-button" disabled={methods.fetchStatus !== 'idle'} onClick={() => methods.refetch()}>
             Actualizar métodos
@@ -465,7 +471,11 @@ export function Checkout({ buyerId }: { buyerId: string }) {
         </p>
       )}
       <p role="status" className="purchase-status">
-        {paused ? 'Sin conexión. Antes de continuar necesitamos actualizar los importes y las entregas.' : preview.isFetching ? 'Actualizando importes y opciones…' : ''}
+        {paused
+          ? 'Sin conexión. Antes de continuar necesitamos actualizar los importes y las entregas.'
+          : preview.isFetching
+            ? 'Actualizando importes y opciones…'
+            : ''}
       </p>
       {notice && (
         <p className="notice" role="status">
@@ -479,37 +489,53 @@ export function Checkout({ buyerId }: { buyerId: string }) {
               (edit ? (
                 <AddressEditor
                   buyerId={buyerId}
-                  first={!addresses.data?.length}
+                  address={edit === 'new' ? undefined : edit}
+                  first={!addresses.data?.some((a) => a.id !== (edit === 'new' ? null : edit.id))}
                   onDone={changeAddress}
-                  onCancel={() => setEdit(false)}
+                  onCancel={() => setEdit(null)}
                 />
               ) : (
                 <>
                   <div className="address-list">
                     {addresses.data?.map((a) => (
-                      <label className="option-row" key={a.id}>
-                        <input
-                          type="radio"
-                          name="address"
-                          checked={address?.id === a.id}
-                          onChange={() => changeAddress(a)}
-                        />
-                        <span>
-                          <strong>
-                            {a.label}
-                            {a.is_default ? ' · Principal' : ''}
-                          </strong>
+                      <div key={a.id} className="checkout-destination">
+                        <label className="option-row">
+                          <input
+                            type="radio"
+                            name="address"
+                            checked={address?.id === a.id}
+                            onChange={() => changeAddress(a)}
+                          />
                           <span>
-                            {a.recipient} · {a.phone}
+                            <strong>
+                              {a.label}
+                              {a.is_default && <span className="address-primary">Principal</span>}
+                            </strong>
+                            <span className="delivery-person">
+                              {a.recipient} <span className="address-phone">{a.phone}</span>
+                            </span>
+                            <span>
+                              {a.line1}, {a.city}
+                            </span>
                           </span>
-                          <span>
-                            {a.line1}, {a.city}
-                          </span>
-                        </span>
-                      </label>
+                        </label>
+                        <button
+                          type="button"
+                          className="text-button edit-destination"
+                          aria-label={'Editar dirección ' + a.label}
+                          disabled={addressPaused || !addresses.isSuccess || locked}
+                          onClick={() => setEdit(a)}
+                        >
+                          Editar
+                        </button>
+                      </div>
                     ))}
                   </div>
-                  <button className="text-button add-address" onClick={() => setEdit(true)}>
+                  <button
+                    className="text-button add-address"
+                    disabled={addressPaused || !addresses.isSuccess || locked}
+                    onClick={() => setEdit('new')}
+                  >
                     <Plus size={18} /> Agregar dirección
                   </button>
                 </>
@@ -563,7 +589,10 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                     name="plan"
                     checked={preview.data?.code === p.code}
                     disabled={!fresh}
-                    onChange={() => { setPlan(p.code); router.replace(withPlan('/checkout', p.code), { scroll: false }); }}
+                    onChange={() => {
+                      setPlan(p.code);
+                      router.replace(withPlan('/checkout', p.code), { scroll: false });
+                    }}
                   />
                   <span>
                     <strong>{paymentPlanTitle(p)}</strong>
@@ -572,46 +601,53 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                 </label>
               ))}
             {step === 2 && s && preview.data?.code && <PaymentSchedule summary={s} />}
-            {step === 2 && s && !preview.data?.code && <p className="notice" role="status">Selecciona uno de los planes disponibles para continuar.</p>}
+            {step === 2 && s && !preview.data?.code && (
+              <p className="notice" role="status">
+                Selecciona uno de los planes disponibles para continuar.
+              </p>
+            )}
             {step === 3 && s && (
               <>
                 <div className="checkout-products" data-testid="checkout-products">
-                <h2>{productCount} {productCount === 1 ? 'producto' : 'productos'} · {quantity} {quantity === 1 ? 'unidad' : 'unidades'}</h2>
-                {s.groups.map((g, index) => (
-                  <section className="delivery-block" key={g.key}>
-                    <div className="section-heading">
-                      <div>
-                        <span className="step-caption">
-                          Entrega {index + 1} de {s.groups.length}
-                        </span>
-                        <StoreIdentity store={g.store} as="h2" />
-                      </div>
-                      <button
-                        className="text-button"
-                        onClick={() => move(1)}
-                        aria-label={`Cambiar entrega ${index + 1}`}
-                      >
-                        Cambiar
-                      </button>
-                    </div>
-                    <p className="delivery-mode">{g.label}</p>
-                    {g.lines.map((l) => (
-                      <ReviewLine key={l.variant_id} line={l} />
-                    ))}
-                    {g.selected_shipping && (
-                      <div className="delivery-choice">
-                        <Truck size={19} aria-hidden="true" />
+                  <h2>
+                    {productCount} {productCount === 1 ? 'producto' : 'productos'} · {quantity}{' '}
+                    {quantity === 1 ? 'unidad' : 'unidades'}
+                  </h2>
+                  {s.groups.map((g, index) => (
+                    <section className="delivery-block" key={g.key}>
+                      <div className="section-heading">
                         <div>
-                          <strong>{g.selected_shipping.name}</strong>
-                          <p>
-                            {describeEtaDates(g.selected_shipping.eta_min_date, g.selected_shipping.eta_max_date)} ·{' '}
-                            {g.selected_shipping.cost_usd === 0 ? 'Gratis' : money(g.selected_shipping.cost_usd)}
-                          </p>
+                          <span className="step-caption">
+                            Entrega {index + 1} de {s.groups.length}
+                          </span>
+                          <StoreIdentity store={g.store} as="h2" />
                         </div>
+                        <button
+                          className="text-button"
+                          onClick={() => move(1)}
+                          aria-label={`Cambiar entrega ${index + 1}`}
+                        >
+                          Cambiar
+                        </button>
                       </div>
-                    )}
-                  </section>
-                ))}
+                      <p className="delivery-mode">{g.label}</p>
+                      {g.lines.map((l) => (
+                        <ReviewLine key={l.variant_id} line={l} />
+                      ))}
+                      {g.selected_shipping && (
+                        <div className="delivery-choice">
+                          <Truck size={19} aria-hidden="true" />
+                          <div>
+                            <strong>{g.selected_shipping.name}</strong>
+                            <p>
+                              {describeEtaDates(g.selected_shipping.eta_min_date, g.selected_shipping.eta_max_date)} ·{' '}
+                              {g.selected_shipping.cost_usd === 0 ? 'Gratis' : money(g.selected_shipping.cost_usd)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  ))}
                 </div>
                 <div className="review-address">
                   <div className="section-heading">
@@ -649,28 +685,31 @@ export function Checkout({ buyerId }: { buyerId: string }) {
           <h2>Tu pedido</h2>
           {s && (
             <>
-              {step !== 3 && <details className="summary-products">
-                <summary>
-                  {productCount} {productCount === 1 ? 'producto' : 'productos'} · {quantity} {quantity === 1 ? 'unidad' : 'unidades'} · Ver detalle
-                </summary>
-                {s.groups
-                  .flatMap((g) => g.lines)
-                  .map((l) => (
-                    <ReviewLine key={l.variant_id} line={l} />
-                  ))}
-              </details>}
+              {step !== 3 && (
+                <details className="summary-products">
+                  <summary>
+                    {productCount} {productCount === 1 ? 'producto' : 'productos'} · {quantity}{' '}
+                    {quantity === 1 ? 'unidad' : 'unidades'} · Ver detalle
+                  </summary>
+                  {s.groups
+                    .flatMap((g) => g.lines)
+                    .map((l) => (
+                      <ReviewLine key={l.variant_id} line={l} />
+                    ))}
+                </details>
+              )}
               <dl className="purchase-totals">
                 <div>
                   <dt>Productos</dt>
                   <dd>{money(s.items_usd)}</dd>
                 </div>
                 <div>
-                  <dt>Envío{!address || s.needs_shipping ? ' por calcular' : ''}</dt>
+                  <dt>Envío{edit || !address || s.needs_shipping ? ' por calcular' : ''}</dt>
                   <dd>
-                    {!address || s.needs_shipping ? '—' : s.shipping_usd === 0 ? 'Gratis' : money(s.shipping_usd)}
+                    {edit || !address || s.needs_shipping ? '—' : s.shipping_usd === 0 ? 'Gratis' : money(s.shipping_usd)}
                   </dd>
                 </div>
-                {s.financing_usd > 0 && (
+                {!edit && s.financing_usd > 0 && (
                   <div>
                     <dt>Financiamiento</dt>
                     <dd>{money(s.financing_usd)}</dd>
@@ -678,22 +717,29 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                 )}
                 <div className="summary-total">
                   <dt>Total del pedido</dt>
-                  <dd>{money(s.total_usd)}</dd>
+                  <dd>{edit ? 'Por calcular' : money(s.total_usd)}</dd>
                 </div>
-                {s.schedule.length > 1 && dueToday && (
+                {!edit && s.schedule.length > 1 && dueToday && (
                   <div className="summary-now">
                     <dt>Pagas hoy</dt>
                     <dd>{money(dueToday.amount_usd)}</dd>
                   </div>
                 )}
               </dl>
+              {edit && <p className="address-recalc">Al guardar actualizaremos el envío y el total.</p>}
             </>
           )}
           {step === 3 && (
             <p className="confirmation-note" id="checkout-terms">
               Al confirmar creas el pedido y luego pasas al pago. Consulta los{' '}
-              <Link prefetch={false} href="/terminos">términos</Link> y las{' '}
-              <Link prefetch={false} href="/devoluciones">devoluciones</Link>.
+              <Link prefetch={false} href="/terminos">
+                términos
+              </Link>{' '}
+              y las{' '}
+              <Link prefetch={false} href="/devoluciones">
+                devoluciones
+              </Link>
+              .
             </p>
           )}
           {!edit && (
@@ -707,8 +753,15 @@ export function Checkout({ buyerId }: { buyerId: string }) {
               <button
                 className="button"
                 data-testid="checkout-next"
-                aria-describedby={step === 3 ? (methodsReady ? 'checkout-terms' : 'checkout-availability checkout-terms') : undefined}
-                disabled={!fresh || !enabled || locked || (step === 3 && (!methodsReady || reviewedToken !== preview.data?.summary.review_token))}
+                aria-describedby={
+                  step === 3 ? (methodsReady ? 'checkout-terms' : 'checkout-availability checkout-terms') : undefined
+                }
+                disabled={
+                  !fresh ||
+                  !enabled ||
+                  locked ||
+                  (step === 3 && (!methodsReady || reviewedToken !== preview.data?.summary.review_token))
+                }
                 onClick={() => (step === 3 ? confirm() : move(step + 1))}
               >
                 {['Continuar a entregas', 'Elegir plan de pago', 'Revisar pedido', 'Confirmar pedido'][step]}
@@ -721,8 +774,8 @@ export function Checkout({ buyerId }: { buyerId: string }) {
               <ChevronLeft size={17} aria-hidden="true" /> Volver al paso anterior
             </button>
           )}
-        <PurchaseHelp />
-</aside>
+          <PurchaseHelp />
+        </aside>
       </div>
     </div>
   );
