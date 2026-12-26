@@ -2,7 +2,7 @@ import type { ProductCard as Card } from '@kora/api';
 import { formatOfferPrice, photoChoiceNotice, presentOfferAvailability, stockHint, productConditionLabel, productColorSummaries, resolveProductSelection } from '@kora/core';
 import { router } from 'expo-router';
 import { memo, useState } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
 import { Price } from '@/components/ui/Price';
 import { ScalePressable } from '@/components/ui/Pressable';
@@ -13,7 +13,8 @@ import { useCardMetadata } from '@/lib/catalog-selection';
 import { reviewedGeneralProductImages } from '@/lib/selection-media';
 import { useTheme } from '@/theme';
 import { ProductImage } from './ProductImage';
-import { ColorDot } from '@/components/ui/ColorDot';
+import { CardColors } from './CardColors';
+import { optionPreviousPrice } from '@/lib/option-price';
 import { ProductFavorite } from './ProductFavorite';
 import { splitCardBrand } from './card-brand';
 
@@ -41,7 +42,12 @@ export const ProductCard = memo(function ProductCard({ product: p, width, priori
   const condition = productConditionLabel(metadata.data?.condition);
   const availability = presentOfferAvailability(p.availability, chosen?.stock, unavailable || !chosen?.active ? 'unavailable' : null);
   const hint = stockHint(chosen ? chosen.stock : null, p.availability);
-  const discount = price != null && p.compare_at_usd && Number(p.compare_at_usd) > Number(price) ? Math.round((1 - Number(price) / Number(p.compare_at_usd)) * 100) : 0;
+  const previous = optionPreviousPrice(p, chosen, variants.length);
+  const discount = price != null && previous != null ? Math.round((1 - price / previous) * 100) : 0;
+  const openProduct = () => {
+    if (slot) recordClick(slot, p.id);
+    router.push({ pathname: '/product/[id]', params: { id: p.id, ...(selection.selectedVariantId ? { variant: selection.selectedVariantId } : {}) } });
+  };
   const { name, brand } = splitCardBrand(p.title, p.brand_name);
   const [focusVisible, setFocusVisible] = useState(false);
   return (
@@ -59,10 +65,7 @@ export const ProductCard = memo(function ProductCard({ product: p, width, priori
           }
         }}
         onBlur={() => setFocusVisible(false)}
-        onPress={() => {
-          if (slot) recordClick(slot, p.id);
-          router.push({ pathname: '/product/[id]', params: { id: p.id, ...(selection.selectedVariantId ? { variant: selection.selectedVariantId } : {}) } });
-        }}
+        onPress={openProduct}
       >
         <View testID={`product-photo-stage-${p.slug}`} style={{ margin: 5 }}>
           <ProductImage productId={p.id} productIsDemo={false} variantId={chosen?.id} path={cover} tone={p.tone} priority={priority} aspect={1} fit="contain" radius={7} showUnavailableLabel={missingChoicePhoto} style={scheme === 'dark' && cover ? { backgroundColor: '#fff' } : undefined} />
@@ -70,7 +73,7 @@ export const ProductCard = memo(function ProductCard({ product: p, width, priori
           {/* Demo prices and stock never masquerade as a real promotion or scarcity claim. */}
           <View style={{ position: 'absolute', left: 8, top: 8, gap: 4, maxWidth: width - 58 }}>
             {p.is_demo ? (!isPrivateCatalogPresentation ? <Badge onPhoto label="Demo" style={{ borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }} /> : null) : <>
-              {discount && p.availability === 'available' ? <Badge onPhoto label={`−${discount} %`} tone="danger" style={{ borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }} /> : null}
+              {discount > 0 && p.availability === 'available' ? <Badge onPhoto label={`−${discount} %`} tone="danger" style={{ borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }} /> : null}
               {hint ? <Badge onPhoto label={hint} tone="warning" style={{ borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }} /> : null}
             </>}
           </View>
@@ -87,7 +90,7 @@ export const ProductCard = memo(function ProductCard({ product: p, width, priori
         </View>
       </ScalePressable>
       {condition ? <View style={{ paddingHorizontal: 10, paddingBottom: 6 }}><Text testID={`card-condition-${p.slug}`} variant="caption" color="textSecondary">{condition}</Text></View> : null}
-      {colors.length ? <ScrollView testID={`card-colors-${p.slug}`} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 10, paddingBottom: 8 }}>{colors.map(color => <ScalePressable key={color.value} accessibilityRole="button" accessibilityLabel={`Color ${color.value}${!color.available_variant_ids.length ? ', agotado' : ''}`} accessibilityState={{ selected: color.variant_ids.includes(chosen?.id ?? '') }} onPress={() => setSelectedVariantId(color.available_variant_ids[0] ?? color.variant_ids[0]!)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: color.variant_ids.includes(chosen?.id ?? '') ? colorsTheme.brand : colorsTheme.border, backgroundColor: colorsTheme.surface }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><ColorDot label={color.value} /><Text variant="caption" color="textSecondary">{color.value}</Text></View></ScalePressable>)}</ScrollView> : null}
+      <CardColors slug={p.slug} options={colors} choiceId={chosen?.id} width={width} onSelect={setSelectedVariantId} onOpen={openProduct} />
       {chosen && selection.mediaState === 'none' ? <Text variant="caption" color="textSecondary" style={{ paddingHorizontal: 10, paddingBottom: 8 }}>Sin foto de esta opción</Text> : null}
       {metadata.isError ? <ScalePressable accessibilityRole="button" accessibilityLabel="Reintentar opciones del producto" onPress={() => void metadata.refetch()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 }}><Text variant="caption" color="danger">Reintentar opciones</Text></ScalePressable> : null}
       <View style={{ position: 'absolute', right: 5, top: 5 }}>

@@ -14,6 +14,7 @@ function load(file, ports, globals = {}) {
   const source = fs.readFileSync(root + '/apps/storefront/src/' + file, 'utf8');
   new vm.Script(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText).runInNewContext({ exports: m.exports, URLSearchParams, URL, setTimeout: fn => { pendingRestore = fn; return 1; }, clearTimeout: () => { pendingRestore = null; }, window: typeof browserWindow === 'undefined' ? undefined : browserWindow, ...globals, require: n => {
     if (n === 'react/jsx-runtime') return req(n);
+    if (n === '@kora/core/catalog-terms' && file === 'lib/search-suggestions.ts') return load('../../../packages/core/src/catalog-terms.ts', {});
     if (n in ports) return ports[n];
     throw Error('Unexpected import ' + n);
   }});

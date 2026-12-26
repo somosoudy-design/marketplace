@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
@@ -36,6 +37,10 @@ export default function AccountScreen() {
   const orders = useOrders();
   const unread = useUnreadCount();
   const support = useSupport();
+  const [mailFailed, setMailFailed] = useState(false);
+  const configuredEmail = typeof support.data?.email === 'string' ? support.data.email.trim() : '';
+  const supportEmail = /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(configuredEmail) ? configuredEmail : brand.supportEmail;
+  const hours = typeof support.data?.hours === 'string' ? support.data.hours.trim() : '';
   const fav = useFavorites();
   const open = (orders.data ?? []).filter((o) => o.status === 'placed' || o.status === 'in_progress').length;
 
@@ -97,9 +102,11 @@ export default function AccountScreen() {
         <ListRow
           icon="circle-question-mark"
           title="Ayuda"
-          subtitle={support.data ? `${support.data.email} · ${support.data.hours}` : brand.supportEmail}
-          onPress={() => Linking.openURL(`mailto:${support.data?.email ?? brand.supportEmail}`)}
+          testID="account-help"
+          subtitle={[supportEmail, hours].filter(Boolean).join(' · ')}
+          onPress={() => { setMailFailed(false); void Linking.openURL(`mailto:${supportEmail}`).catch(() => setMailFailed(true)); }}
         />
+        {mailFailed && <Text variant="bodySmall" color="textSecondary" selectable accessibilityLiveRegion="polite" style={{ padding: 16 }}>No pudimos abrir el correo. Puedes escribirnos a {supportEmail}.</Text>}
       </Card>
       <LegalLinks />
       {/* the bolívar reference rate lives here and next to prices, not on the store front */}

@@ -24,6 +24,7 @@ function load(file) {
 bindings['@kora/core'] = Object.assign({}, ...['store-link', 'product-selection', 'commerce-presentation']
   .map(name => load(root + '/packages/core/src/' + name + '.ts')));
 bindings['@kora/core/store-link'] = bindings['@kora/core'];
+bindings['@kora/core/catalog-terms'] = load(root + '/packages/core/src/catalog-terms.ts');
 bindings['@kora/api'] = { publicImageUrl: (base, bucket, media) => base + '/' + bucket + '/' + media };
 const index = bindings['@/lib/site-index'] = load(src + 'lib/site-index.ts');
 const { productGraph, jsonLd } = load(src + 'lib/structured-data.ts');

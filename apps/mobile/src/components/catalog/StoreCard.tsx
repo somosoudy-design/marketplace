@@ -10,7 +10,7 @@ import { ScalePressable } from '@/components/ui/Pressable';
 import { Text } from '@/components/ui/Text';
 import { storeImage } from '@/lib/supabase';
 import { useTheme } from '@/theme';
-import { StoreLogo } from './StoreLogo';
+import { StoreLogo, StoreInitials } from './StoreLogo';
 
 const storeLabel = (store: StoreSummary) => {
   const tier = storeTier(store);
@@ -28,7 +28,7 @@ export function StoreCard({ store, width }: { store: StoreSummary; width: number
       onPress={() => router.push({ pathname: '/store/[slug]', params: { slug: store.slug } })}
       style={{ width, backgroundColor: t.colors.surface, borderRadius: t.radii.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.colors.border }}
     >
-      <View style={{ aspectRatio: 16 / 9, backgroundColor: accent }}>
+      <View style={{ aspectRatio: store.cover_path ? 16 / 9 : 3, backgroundColor: accent }}>
         {store.cover_path ? <Image source={{ uri: storeImage(store.cover_path) ?? undefined }} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}
       </View>
       <View style={{ padding: 12, paddingTop: 30, gap: 4 }}>
@@ -36,7 +36,7 @@ export function StoreCard({ store, width }: { store: StoreSummary; width: number
           {store.logo_path ? (
             <StoreLogo id={store.id} path={store.logo_path} style={{ flex: 1, borderRadius: 13 }} />
           ) : (
-            <View style={{ flex: 1, borderRadius: 13, backgroundColor: accent }} />
+            <StoreInitials name={store.name} radius={13} />
           )}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -70,7 +70,7 @@ export function StoreChip({ store, width, overline }: { store: StoreSummary; wid
       style={{ width, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 12, backgroundColor: t.colors.surface, borderRadius: t.radii.lg, borderWidth: 1, borderColor: t.colors.border }}
     >
       <View style={{ width: 52, height: 52, borderRadius: t.radii.md, overflow: 'hidden', backgroundColor: accent }}>
-        {store.logo_path ? <StoreLogo id={store.id} path={store.logo_path} style={{ flex: 1 }} /> : null}
+        {store.logo_path ? <StoreLogo id={store.id} path={store.logo_path} style={{ flex: 1 }} /> : <StoreInitials name={store.name} radius={0} />}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {overline ? <Text variant="caption" color="textMuted">{overline}</Text> : null}

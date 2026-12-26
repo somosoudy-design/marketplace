@@ -1,5 +1,5 @@
 import type { Claim, Fulfillment, FulfillmentEvent, FulfillmentStep, MyReview, OrderItem } from '@kora/api';
-import { D, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, PAYMENT_STATUS_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
+import { D, buyerDeliveryLabel, describeEtaDates, formatOfferPrice, formatRate, productConditionLabel, OBLIGATION_KIND_LABEL, ORDER_STATUS_LABEL, PAYMENT_RECORD_LABEL, PAYMENT_STATUS_LABEL, type Currency, variantDisplayTitle } from '@kora/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -72,7 +72,7 @@ export default function OrderScreen() {
       testID="order-scroll"
       style={{ backgroundColor: t.colors.background }}
       contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48, width: '100%', maxWidth: 720, alignSelf: 'center' }}
-      refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => order.refetch()} tintColor={t.colors.brand} />}
+      refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => { void order.refetch(); void steps.refetch(); }} tintColor={t.colors.brand} />}
     >
       <Stack.Screen options={{ title: o.number }} />
       <StaleNotice q={order} />
@@ -134,7 +134,7 @@ export default function OrderScreen() {
 
       {/* deliveries */}
       {o.fulfillments.map((f, i) => (
-        <FulfillmentCard voided={voided}
+        <FulfillmentCard voided={voided} loadingSteps={steps.isLoading}
           key={f.id}
           f={f}
           index={i}
@@ -180,7 +180,7 @@ export default function OrderScreen() {
   );
 }
 
-function FulfillmentCard({ f, index, total, items, steps, reviews, onReview, claim, voided }: { f: Fulfillment & { fulfillment_events: FulfillmentEvent[] }; index: number; total: number; items: OrderItem[]; steps: FulfillmentStep[]; reviews: MyReview[]; onReview: (item: OrderItem) => void; claim?: Claim; voided: boolean }) {
+function FulfillmentCard({ f, index, total, items, steps, loadingSteps, reviews, onReview, claim, voided }: { loadingSteps: boolean; f: Fulfillment & { fulfillment_events: FulfillmentEvent[] }; index: number; total: number; items: OrderItem[]; steps: FulfillmentStep[]; reviews: MyReview[]; onReview: (item: OrderItem) => void; claim?: Claim; voided: boolean }) {
   const t = useTheme();
   const reached = new Map<string, string>();
   f.fulfillment_events.filter((e) => e.visible_to_buyer).forEach((e) => reached.set(e.step_code, e.created_at));
@@ -191,11 +191,8 @@ function FulfillmentCard({ f, index, total, items, steps, reviews, onReview, cla
     <Card padded={false} style={{ overflow: 'hidden' }}>
       <View style={{ padding: 16, gap: 6, backgroundColor: t.colors.surfaceSunken }}>
         <Text variant="overline" color="textMuted">{total > 1 ? `ENTREGA ${index + 1} DE ${total}` : 'ENTREGA'}</Text>
-        {current ? (
-          <Text variant="title" testID={`fulfillment-status-${index}`}>{current.buyer_label ?? current.label}</Text>
-        ) : (
-          // labels come from the logistics configuration; never show the internal code while they load
-          <Skeleton height={24} width={170} radius={8} />
+        {loadingSteps && !current ? <Skeleton height={24} width={170} radius={8} /> : (
+          <Text variant="title" testID={`fulfillment-status-${index}`}>{buyerDeliveryLabel(f.status, current?.buyer_label)}</Text>
         )}
         {current?.buyer_description ? <Text variant="bodySmall" color="textSecondary">{current.buyer_description}</Text> : null}
         {f.eta_min_date && f.eta_max_date && f.status !== 'delivered' && f.status !== 'cancelled' ? (
@@ -206,7 +203,7 @@ function FulfillmentCard({ f, index, total, items, steps, reviews, onReview, cla
         ) : null}
         <Text variant="caption" color="textMuted">{f.shipping_method_name}</Text>
       </View>
-      <View style={{ padding: 16, gap: 0 }}>
+      {visibleSteps.length > 0 && <View style={{ padding: 16, gap: 0 }}>
         {visibleSteps.map((s, i) => {
           const at = reached.get(s.code);
           const isCurrent = s.code === f.status;
@@ -224,7 +221,7 @@ function FulfillmentCard({ f, index, total, items, steps, reviews, onReview, cla
             </View>
           );
         })}
-      </View>
+      </View>}
       <Divider />
       {items.map((it) => {
         const review = reviews.find((r) => r.order_item_id === it.id);

@@ -1,4 +1,5 @@
 import type { Availability, SearchSort } from '@kora/api';
+import { catalogTerms } from '@kora/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated';
@@ -104,7 +105,7 @@ export function Catalog({ initial, locked = [], showSearch = true, autoFocusKey,
   }, [autoFocusKey]);
 
   const params = useMemo(
-    () => ({ query: query.trim() || null, category: f.category, store: f.store, collection: f.collection, availability: f.availability, sort: f.sort, minPrice: f.minPrice, maxPrice: f.maxPrice }),
+    () => ({ query: catalogTerms(query) || null, category: f.category, store: f.store, collection: f.collection, availability: f.availability, sort: f.sort, minPrice: f.minPrice, maxPrice: f.maxPrice }),
     [query, f.category, f.store, f.collection, f.availability, f.sort, f.minPrice, f.maxPrice],
   );
   const search = useSearch(params);

@@ -18,6 +18,12 @@ const user = {
   user_metadata: { full_name: 'Cliente de prueba' },
   app_metadata: {},
 };
+const seller = {
+  ...user,
+  id: id(991),
+  email: 'seller@example.com',
+  user_metadata: { full_name: 'Vendedor de prueba' },
+};
 const vendor = {
   id: id(950),
   kind: 'seller',
@@ -216,6 +222,7 @@ const publicData = {
     summary: { count: 0, avg: null, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } },
   }),
   rate_status: () => rate,
+  pricing_today: () => ({ available: false, reason: 'no_snapshot' }),
   store_profile: (p) => (p.p_slug === vendor.slug ? profile : null),
   recently_viewed: () => [],
   track_event: () => null,
@@ -395,7 +402,82 @@ const account = {
   store_follows: [],
   stock_alerts: [],
   reviews: [],
+  claims: [],
   account_deletion_requests: [],
+};
+
+const sampleDetail = detail(cards[0]);
+const sellerDelivery = {
+  ...order.fulfillments[0],
+  store_id: vendor.id,
+  order_id: order.id,
+  order_number: order.number,
+  placed_at: now,
+  order_status: order.status,
+  payment_level: 'none',
+  shipping_kind: 'home',
+  ship_to: buyerAddress,
+  items: [{ ...sampleLine, refunded_qty: 0 }],
+};
+const sellerProduct = {
+  ...cards[0],
+  base_price_usd: cards[0].price_usd,
+  weight_kg: 0.35,
+  max_per_order: 6,
+  option_names: ['Color'],
+  updated_at: now,
+  created_at: now,
+  description: sampleDetail.description,
+  highlights: sampleDetail.highlights,
+  product_images: sampleDetail.images.map((im, sort) => ({ ...im, sort })),
+  product_variants: sampleDetail.variants.map((v, sort) => ({ ...v, sort })),
+  moderation_events: [],
+};
+const sellerTables = {
+  profiles: [{ id: seller.id, full_name: seller.user_metadata.full_name, email: seller.email, phone: null }],
+  store_members: [
+    {
+      user_id: seller.id,
+      role: 'owner',
+      store_id: vendor.id,
+      stores: { ...vendor, contact_email: 'seller@example.com' },
+    },
+  ],
+  user_roles: [],
+  products: [sellerProduct],
+  orders: [],
+  favorites: [],
+  notifications: [],
+  reviews: [],
+  store_follows: [],
+  cart_items: [],
+  stock_alerts: [],
+  account_deletion_requests: [],
+};
+const sellerData = {
+  seller_dashboard: () => ({ products: { published: 1 }, to_prepare: 0, in_transit: 0, claims_open: 0, low_stock: 1 }),
+  seller_fulfillments: (p) => (p.p_scope === 'open' ? [sellerDelivery] : []),
+  seller_orders_ready: () => true,
+  seller_editor_ready: () => true,
+  seller_fulfillment_detail: (p) => (p.p_fulfillment_id === sellerDelivery.id ? sellerDelivery : null),
+  seller_product_editor_reviewed: (p) =>
+    p.p_product_id === sellerProduct.id
+      ? {
+          revision: 'review-local',
+          product: sellerProduct,
+          pricing: {
+            product_id: sellerProduct.id,
+            weight_kg: 0.35,
+            costs: null,
+            rule: {},
+            snapshot: null,
+            variants: [],
+          },
+        }
+      : null,
+  my_google_link_recovery_status: () => null,
+  cart_summary: () => ({ items: [], line_count: 0, total_usd: 0 }),
+  cart_summary_reviewed: () => ({ items: [], line_count: 0, total_usd: 0 }),
 };
 
 export function storefrontFixture() {
@@ -424,6 +506,7 @@ export function storefrontFixture() {
           .end(bytes);
       }
       if (!['GET', 'HEAD', 'POST'].includes(req.method)) return reply({}, 405);
+      const isSeller = req.headers.authorization === 'Bearer local-test-seller';
       const signedIn = req.headers.authorization === 'Bearer local-test-buyer';
       if (req.headers.apikey !== 'local-test-only') return reply({}, 403);
       let body = '';
@@ -432,22 +515,29 @@ export function storefrontFixture() {
         if (body.length > 32768) return reply({}, 413);
       }
       const data = body ? JSON.parse(body) : {};
+      if (path === '/auth/v1/health' && req.method === 'GET') return reply({ status: 'ok' });
       if (path === '/auth/v1/settings' && req.method === 'GET') return reply({ external: { google: true } });
       if (path === '/auth/v1/token' && req.method === 'POST') {
-        if (data.email !== user.email || data.password !== 'LocalFixture-26')
+        const actor = data.email === seller.email ? seller : user;
+        if (data.email !== actor.email || data.password !== 'LocalFixture-26')
           return reply({ message: 'Invalid login credentials' }, 400);
         return reply({
-          user,
-          access_token: 'local-test-buyer',
+          user: actor,
+          access_token: actor === seller ? 'local-test-seller' : 'local-test-buyer',
           refresh_token: 'local-only',
           token_type: 'bearer',
           expires_in: 7200,
         });
       }
-      if (path === '/auth/v1/user' && signedIn && req.method === 'GET') return reply(user);
+      if (path === '/auth/v1/user' && (signedIn || isSeller) && req.method === 'GET')
+        return reply(isSeller ? seller : user);
       if (path === '/auth/v1/logout') return reply({});
       if (path.startsWith('/rest/v1/rpc/')) {
         const key = path.split('/').pop();
+        if (isSeller && Object.hasOwn(sellerData, key)) {
+          if (data.p_store_id && data.p_store_id !== vendor.id) return reply({}, 403);
+          return reply(sellerData[key](data));
+        }
         const read = Object.hasOwn(publicData, key)
           ? publicData[key]
           : signedIn && Object.hasOwn(privateData, key)
@@ -456,11 +546,14 @@ export function storefrontFixture() {
         if (read) return reply(read(data));
       } else if (path.startsWith('/rest/v1/') && ['GET', 'HEAD'].includes(req.method)) {
         const key = path.split('/').pop();
-        const rows = Object.hasOwn(tables, key)
-          ? tables[key]
-          : signedIn && Object.hasOwn(account, key)
-            ? account[key]
-            : null;
+        const rows =
+          isSeller && Object.hasOwn(sellerTables, key)
+            ? sellerTables[key]
+            : Object.hasOwn(tables, key)
+              ? tables[key]
+              : signedIn && Object.hasOwn(account, key)
+                ? account[key]
+                : null;
         if (rows) {
           let out = rows;
           for (const [key, filter] of url.searchParams) {

@@ -175,3 +175,16 @@ export const storeAccents = {
   jade: '#12806A', amber: '#D98A12', coral: palette.coral[500],
   plum: palette.violet[600], ink: palette.ink[800], sky: palette.sky[500],
 } as const;
+
+const swatchTones = { black: palette.ink[900], white: palette.ink[0], gray: palette.ink[500], purple: palette.violet[400] };
+// Only decorate exact names supplied as colors. Unknown finishes keep their
+// original label, without an empty marker that looks like the white variant.
+const namedSwatches = new Map([
+  ['borgoña', '#802441'], ['vinotinto', '#73213b'], ['azul', '#2c60bc'], ['azul marino', '#192d52'],
+  ['rojo', '#ce2b37'], ['verde', '#308051'], ['rosa', '#ec97bc'], ['rosado', '#ec97bc'],
+  ['naranja', '#ef7929'], ['amarillo', '#f2c436'], ['morado', '#8650b9'], ['violeta', '#8252dc'],
+  ['celeste', '#88cced'], ['beige', '#e5d9c2'], ['dorado', '#c9a54f'], ['plateado', '#c7c9ce'],
+]);
+export function optionSwatchFill(label: string, tone: keyof typeof swatchTones | null) {
+  return tone ? swatchTones[tone] : namedSwatches.get(label.trim().normalize('NFC').toLowerCase()) ?? null;
+}

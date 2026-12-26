@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Unifica colores y búsqueda móvil, corrige ayuda y seguimiento y cubre las rutas de Expo
+
+Panel 976b59d publicado en Workers Free como 6012264d, comprobado el acceso y retorno de visitante. Conserva las ofertas privadas fuera del repositorio. En Windows, Expo web con 16 pruebas locales en dos motores, 40 capturas, controles TypeScript y ESLint de app, 197 pruebas de core y 295 de tienda. Sin publicación nativa. La entrega web 5095030 se comprueba en copia aislada. Siguiente paso, historial y pago del comprador, y flujos de gestión restantes.
+
 ## 26 diciembre 2026 · Afinar inicio, búsqueda y cuenta y despejar la revisión de compra
 
 Las categorías en pantallas pequeñas usan iconos sin cargar fotos originales. Las tarjetas compactan los colores y se distingue el color agotado. La búsqueda marca modelos y permite recorrer opciones sin desplazar la página. El acceso mantiene la marca centrada y el área de venta del comprador es desplegable. En la compra se corrigió un solapamiento que bloqueaba volver cuando no había métodos de pago. Se comprobó el acceso por correo simulado, entrega, retiro y bloqueo de confirmación sin métodos. Compilación, lint, 295 pruebas web, 195 de reglas compartidas y 22 recorridos de navegador locales en Chromium y WebKit. Pruebas sin pagos ni datos reales. El panel integrado en la Mac conserva las ofertas en privado y su publicación está autorizada una vez verificado. Pendiente validar la tienda con la capa privada. Sigue la comprobación de posventa, editor y aplicación.

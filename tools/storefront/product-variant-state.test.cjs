@@ -42,7 +42,7 @@ const ports = {
   'lucide-react': { Star: () => null, MessageCircle: () => null, ShoppingBag: () => null, ArrowRight: () => null, Check: () => null, Store: () => null, CircleHelp: () => null, Package: () => null, Undo2: () => null, Minus: () => null, Plus: () => null },
   '@kora/core': core,
   './photo': { ProductPhoto: () => null },
-  '@kora/design-tokens': { palette: { ink: { 0: '#fff', 500: '#999', 900: '#111' }, violet: { 400: '#964' } } },
+  '@kora/design-tokens': real('packages/design-tokens/src/index.ts'),
   './favorite': { Favorite: () => null },
   './product-share': { ProductShare: () => null },
   './product-reviews': { ProductReviews: () => null }, './product-questions': { ProductQuestions: () => null }, './product-questions.css': {},
@@ -207,7 +207,7 @@ test('multiple or unselected variants are never treated as redundant', () => {
 });
 
 test('color options preserve their labels and only exact colors get a visible swatch', () => {
-  for (const [label, fill] of [['Borgoña', '#802441'], ['Azul', '#2c60bc'], ['Blanco', '#fff'], ['Azul / gris', null], ['Edición 64 GB', null]]) {
+  for (const [label, fill] of [['Borgoña', '#802441'], ['Azul', '#2c60bc'], ['Blanco', '#FFFFFF'], ['Verde', '#308051'], ['Arena', null], ['Azul / gris', null], ['Edición 64 GB', null]]) {
     const html = render(2, 'available', true, undefined, { title: label, options: { Color: label } });
     assert.equal(html.includes('data-testid="color-swatch"'), !!fill);
     if (fill) assert.ok(html.includes('background-color:' + fill));

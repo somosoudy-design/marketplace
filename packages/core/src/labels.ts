@@ -28,3 +28,18 @@ export const INTEGRATION_LABEL: Record<string, string> = {
 export const OBLIGATION_STATUS_LABEL: Record<string, string> = { pending: 'Pendiente', partially_paid: 'Pago parcial', paid: 'Pagada', cancelled: 'Anulada' };
 export const SHIPPING_KIND_LABEL: Record<string, string> = { home_delivery: 'A domicilio', office_pickup: 'Retiro en oficina', store_pickup: 'Retiro en tienda' };
 export const ORIGIN_LABEL: Record<string, string> = { local: 'Stock local', import: 'Importación por encargo', seller: 'Envía el vendedor' };
+
+/** A missing audience label is not evidence of dispatch or preparation. */
+export function buyerDeliveryLabel(status: string, configured?: string | null) {
+  if (configured?.trim()) return configured.trim();
+  switch (status) {
+    case 'cancelled': return 'Entrega cancelada';
+    case 'delivered': return 'Entregado';
+    case 'ready_for_pickup': return 'Listo para retirar';
+    case 'dispatched': return 'Despachado';
+    case 'in_transit': return 'En camino';
+    case 'out_for_delivery': return 'En reparto';
+    case 'pending': return 'Entrega por coordinar';
+    default: return 'Estado de entrega por confirmar';
+  }
+}

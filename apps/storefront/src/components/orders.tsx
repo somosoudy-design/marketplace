@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  buyerDeliveryLabel,
   ORDER_STATUS_LABEL,
   PAYMENT_STATUS_LABEL,
   PAYMENT_RECORD_LABEL,
@@ -142,12 +143,7 @@ export function Order({ buyerId, id }: { buyerId: string; id: string }) {
             <section className="delivery-block" key={f.id}>
               <h2>Entrega {f.seq}</h2>
               <p>
-                {steps.data?.find((s) => s.flow === f.flow && s.code === f.status)?.buyer_label ||
-                  (f.status === 'delivered'
-                    ? 'Entregado'
-                    : f.status === 'cancelled'
-                      ? 'Cancelado'
-                      : 'Preparando tu entrega')}
+                {buyerDeliveryLabel(f.status, steps.data?.find((s) => s.flow === f.flow && s.code === f.status)?.buyer_label)}
               </p>
               <p className="muted">
                 {f.shipping_method_name} {f.carrier_name}

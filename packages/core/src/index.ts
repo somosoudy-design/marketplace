@@ -19,3 +19,4 @@ export * from './guest-favorites';
 
 export * from './commerce-presentation';
 export * from './store-link';
+export * from './catalog-terms';

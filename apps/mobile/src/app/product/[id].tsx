@@ -1,4 +1,5 @@
 import type { OrderItem, ProductDetail } from '@kora/api';
+import { optionPreviousPrice } from '@/lib/option-price';
 import { describeDispatchStage, formatOfferPrice, presentAvailability, stockHint, photoChoiceNotice, resolveProductSelection, productColorSummaries, variantSwatchLabel, offeredAtQuantity, productBasePreview, presentServerSchedule, paymentPlanTitle, withPlan, quantityControlState, variantAttributeLabel, variantDisplayTitle, presentOfferAvailability, sourceDescriptionSections } from '@kora/core';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -101,6 +102,8 @@ function ProductView({ product: p, requestedVariant }: { product: ProductDetail;
   const selection = resolveProductSelection(p, selectedVariantId);
   const variant = p.variants.find(v => v.id === selection.selectedVariantId);
   const colors = productColorSummaries(p.variants);
+  // A one-to-one colour option is already present in the priced variant selector.
+  const colorGroups = colors.length > 1 && colors.some(c => c.variant_ids.length > 1);
   const selectedColor = colors.find(c => c.variant_ids.includes(variant?.id ?? ''))?.value;
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -255,7 +258,7 @@ function ProductView({ product: p, requestedVariant }: { product: ProductDetail;
               <RatingInline avg={p.rating_avg} count={p.rating_count} onPress={() => scrollRef.current?.scrollTo({ y: reviewsY.current - 80, animated: !reduced })} />
               {/* re-keyed so a variant with another price fades in instead of snapping */}
               <Animated.View key={String(variant?.price_usd ?? p.price_usd)} entering={reduced ? undefined : FadeIn.duration(200)}>
-                {variant ? <Price usd={variant.price_usd} compareAt={p.compare_at_usd} size="lg" muted={!canBuy} /> : <Text testID="product-option-unavailable" variant="subtitle" color="textSecondary">Opción no disponible</Text>}
+                {variant ? <Price usd={variant.price_usd} compareAt={optionPreviousPrice(p, variant, p.variants.length)} size="lg" muted={!canBuy} /> : <Text testID="product-option-unavailable" variant="subtitle" color="textSecondary">Opción no disponible</Text>}
               </Animated.View>
               <Text testID="product-condition" variant="bodySmall" color="textSecondary">{selection.conditionLabel ?? 'Condición sin especificar'}</Text>
               {variant && 'sku' in variant && typeof variant.sku === 'string' && variant.sku ? <Text testID="product-sku" variant="caption" color="textSecondary">SKU: {variant.sku}</Text> : null}
@@ -281,7 +284,9 @@ function ProductView({ product: p, requestedVariant }: { product: ProductDetail;
               <View ref={selectionHeading} testID="product-selection-heading" accessible accessibilityRole="header" accessibilityLabel="Tu selección" {...(Platform.OS === 'web' ? { tabIndex: -1 as const } : {})}>
                 <Text variant="subtitle">Tu selección</Text>
               </View>
-              {colors.length ? <View testID="product-colors" style={{ gap: 8 }}><Text variant="label" color="textSecondary">Color: {selectedColor ?? 'Elige una opción'}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{colors.map(c => <Chip key={c.value} testID={`product-color-${c.value}`} swatch={c.value} label={`${c.value}${!c.available_variant_ids.length ? ' · agotado' : ''}`} selected={selectedColor === c.value} disabled={pending !== null} onPress={() => selectVariant(c.available_variant_ids[0] ?? c.variant_ids[0]!)} />)}</View></View> : null}
+              {colors.length && p.variants.length === 1 && selectedColor ?
+                <Text variant="label" color="textSecondary" testID="product-colors">Color · {selectedColor}</Text>
+              : colorGroups ? <View testID="product-colors" style={{ gap: 8 }}><Text variant="label" color="textSecondary">Color: {selectedColor ?? 'Elige una opción'}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{colors.map(c => <Chip key={c.value} testID={`product-color-${c.value}`} swatch={c.value} wrap label={`${c.value}${!c.available_variant_ids.length ? ' · agotado' : ''}`} selected={selectedColor === c.value} disabled={pending !== null} onPress={() => selectVariant(c.available_variant_ids[0] ?? c.variant_ids[0]!)} />)}</View></View> : null}
               {p.variants.length > 1 ? <View style={{ gap: 10 }}>
                 <Text variant="label" color="textSecondary">{optionLabel}: <Text variant="label">{variantDisplayTitle(variant?.title, variant?.options)}</Text></Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

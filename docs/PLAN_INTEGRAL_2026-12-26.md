@@ -79,7 +79,7 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Vista local con datos de prueba en dos motores a 320 y 1280 px |
 | [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Vista local con datos de prueba en dos motores a 320 y 1280 px |
-| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público y prueba local de recuperación y error |
+| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px |
 | [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local |
 | [`/sin-acceso`](../apps/admin/src/app/sin-acceso/page.tsx) | Explicar permisos y permitir salir o reintentar | Perfil local de comprador sin roles |
 
@@ -87,40 +87,40 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 
 | Entrada | Qué comprobar | Última evidencia |
 | --- | --- | --- |
-| [`/_layout.web`](../apps/mobile/src/app/%28tabs%29/_layout.web.tsx) | Comprobar contenedor web de Expo | Inventario de código |
-| [`/account`](../apps/mobile/src/app/%28tabs%29/account.tsx) | Acceder a perfil y compras | Inventario de código |
-| [`/cart`](../apps/mobile/src/app/%28tabs%29/cart.tsx) | Actualizar cantidad y comprobar totales | Inventario de código |
-| [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | Inventario de código |
-| [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Inventario de código |
-| [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Inventario de código |
-| [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Inventario de código |
-| [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Inventario de código |
-| [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Inventario de código |
-| [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Inventario de código |
-| [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Inventario de código |
-| [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Inventario de código |
-| [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Inventario de código |
-| [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Inventario de código |
-| [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Inventario de código |
-| [`/my-store`](../apps/mobile/src/app/my-store/index.tsx) | Localizar pendientes de la tienda | Inventario de código |
-| [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Inventario de código |
-| [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Inventario de código |
-| [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Inventario de código |
-| [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Inventario de código |
-| [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Inventario de código |
-| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Inventario de código |
-| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Inventario de código |
-| [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Inventario de código |
-| [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Inventario de código |
-| [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Inventario de código |
-| [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Inventario de código |
-| [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Inventario de código |
-| [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Inventario de código |
-| [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Inventario de código |
-| [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Inventario de código |
-| [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Inventario de código |
-| [`/tienda/[slug]`](../apps/mobile/src/app/tienda/[slug].tsx) | Comprobar el enlace de tienda en español | Inventario de código |
-| [`/verify-email`](../apps/mobile/src/app/verify-email.tsx) | Aclarar código, tiempo y reenvío | Inventario de código |
+| [`/_layout.web`](../apps/mobile/src/app/%28tabs%29/_layout.web.tsx) | Comprobar contenedor web de Expo | El recorrido de las cuatro pestañas usa este contenedor en dos motores |
+| [`/account`](../apps/mobile/src/app/%28tabs%29/account.tsx) | Acceder a perfil y compras | Ayuda sin contacto configurado, accesos según perfil |
+| [`/cart`](../apps/mobile/src/app/%28tabs%29/cart.tsx) | Actualizar cantidad y comprobar totales | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/explore`](../apps/mobile/src/app/%28tabs%29/explore.tsx) | Buscar y conservar resultados | USB‑C, precios y tres colores en una fila. 44 px por control y foto ausente |
+| [`/`](../apps/mobile/src/app/%28tabs%29/index.tsx) | Explorar categorías y recomendaciones | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/+native-intent`](../apps/mobile/src/app/+native-intent.tsx) | Resolver enlaces de producto y tienda | Prueba de retorno en arranque y con la app abierta. Sin OAuth real. |
+| [`/addresses/edit`](../apps/mobile/src/app/addresses/edit.tsx) | Editar con validación y cancelación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/addresses`](../apps/mobile/src/app/addresses/index.tsx) | Recuperar una dirección y volver | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/auth-callback`](../apps/mobile/src/app/auth-callback.tsx) | Gestionar regreso y errores de autenticación | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/catalog`](../apps/mobile/src/app/catalog.tsx) | Navegar categorías y opciones | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/checkout`](../apps/mobile/src/app/checkout.tsx) | Identificar dirección, resumen y siguiente paso | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/claim/[fulfillmentId]`](../apps/mobile/src/app/claim/[fulfillmentId].tsx) | Identificar pedido y presentar opciones | Formulario de reclamo, envío desactivado en vacío |
+| [`/diagnostico`](../apps/mobile/src/app/diagnostico.tsx) | Distinguir estado técnico de uso normal | Indicador de conexión verificado contra servidor local |
+| [`/favorites`](../apps/mobile/src/app/favorites.tsx) | Recuperar guardados y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/forgot-password`](../apps/mobile/src/app/forgot-password.tsx) | Recuperar acceso sin revelar cuentas | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store`](../apps/mobile/src/app/my-store/index.tsx) | Localizar pendientes de la tienda | Acceso con vendedor simulado y comprobación de enlaces del comprador sin tienda |
+| [`/my-store/order`](../apps/mobile/src/app/my-store/order.tsx) | Identificar envío y estado | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store/orders`](../apps/mobile/src/app/my-store/orders.tsx) | Buscar pedidos de la tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store/product`](../apps/mobile/src/app/my-store/product.tsx) | Editar fotos, variantes y precio | Edición y alta locales sin guardar |
+| [`/my-store/products`](../apps/mobile/src/app/my-store/products.tsx) | Explorar catálogo propio | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/my-store/settings`](../apps/mobile/src/app/my-store/settings.tsx) | Ajustar perfil de tienda | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/notifications`](../apps/mobile/src/app/notifications.tsx) | Leer avisos y estado vacío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/orders/[id]`](../apps/mobile/src/app/orders/[id].tsx) | Ver seguimiento, pago y ayuda | Pedido sin etiquetas de envío con alternativa visible |
+| [`/orders`](../apps/mobile/src/app/orders/index.tsx) | Encontrar compras por estado | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/p/[slug]`](../apps/mobile/src/app/p/[slug].tsx) | Conservar compatibilidad del enlace previo | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/pay/[orderId]`](../apps/mobile/src/app/pay/[orderId].tsx) | Confirmar el estado de verificación | Pedido ficticio sin métodos y opción para volver a consultar |
+| [`/product/[id]`](../apps/mobile/src/app/product/[id].tsx) | Ver imágenes, precio y acción de compra | Enlace de variante, color agotado y controles sin duplicar |
+| [`/reset-password`](../apps/mobile/src/app/reset-password.tsx) | Usar controles y guía de contraseña | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/settings`](../apps/mobile/src/app/settings.tsx) | Distinguir ayuda, preferencias y privacidad | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/sign-in`](../apps/mobile/src/app/sign-in.tsx) | Entrar y retomar el destino | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/sign-up`](../apps/mobile/src/app/sign-up.tsx) | Registrarse y volver al acceso | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/store/[slug]`](../apps/mobile/src/app/store/[slug].tsx) | Reconocer el vendedor y catálogo | Portada compacta e iniciales cuando faltan imágenes |
+| [`/tienda/[slug]`](../apps/mobile/src/app/tienda/[slug].tsx) | Comprobar el enlace de tienda en español | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
+| [`/verify-email`](../apps/mobile/src/app/verify-email.tsx) | Aclarar código, tiempo y reenvío | Vista Expo web local a 320 px claro y 390 px oscuro. Chromium y WebKit. |
 
 ## Repetir el recorrido aislado del panel
 
@@ -133,3 +133,9 @@ Esta prueba comprueba presentación, navegación y manejo de respuestas de la in
 Ejecutar `node tools/storefront/check-local.mjs` desde la raíz en una copia de pruebas. Usa el catálogo de muestra de `tests/app-e2e/fixtures/storefront-local.mjs`, con fotografías ya incluidas en el repositorio, y una cuenta de ejemplo. El servidor no tiene acceso a Supabase. Responde a lecturas y a la entrada y salida ficticias, sin crear pedidos, cotizaciones, pagos ni credenciales reales. Las validaciones incluyen los extremos de 320 y 1280 px en ambos motores, anchos intermedios para resultados y fichas, modo oscuro, teclado y movimiento reducido.
 
 Los catálogos sintéticos simulan datos publicados para probar la presentación y no son datos para sembrar, sincronizar ni publicar. El acceso con Google usa una comprobación de origen real y no se sustituye en local. La comprobación de visibilidad del botón en el dominio público no prueba el inicio de sesión con una cuenta real.
+
+### Aplicación y primera publicación de panel
+
+* 26 dic. El panel de administración y vendedores ya sirve la revisión 976b59d con la capa separada de ofertas. Se comprobó el acceso sin sesión y el destino de retorno tras la publicación. Los recorridos con sesión usaron datos de prueba. No se escribieron pedidos, importes ni estados en producción.
+* La exportación web de Expo de uso local cubre 32 rutas, el contenedor de pestañas y la recepción de enlaces. Se comprueban las respuestas de soporte incompletas, una entrega sin etiqueta, tiendas sin portada y las variantes sin foto. Para repetir, ejecutar `node tools/design/check-local.mjs` desde la raíz. Las imágenes de control pueden generarse con `MAYAMI_LOCAL_REVIEW=1` y `tools/design/screens.mjs` usando los servidores aislados de la prueba. Se revisaron 20 vistas claras y 20 oscuras.
+* La aplicación instalada en iOS y Android, la autenticación con un proveedor real, las notificaciones nativas y los movimientos de dinero quedan fuera de la prueba simulada.

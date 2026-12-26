@@ -1,16 +1,12 @@
 import type { ProductCard } from '@kora/api';
+import { catalogTerms } from '@kora/core/catalog-terms';
+
+export { catalogTerms };
 
 type Section = { name: string; slug: string };
 type Preview = { seller?: string; mode?: Exclude<ProductCard['availability'], 'available'> };
 export type Suggestion = Preview & { title: string; href: string; product?: boolean; category?: boolean };
 export type Match = Preview & Pick<ProductCard, 'slug' | 'title'> & { code?: string; category?: Section };
-
-/** The search RPC accepts alphanumeric tokens. Keep the original text in history and the field. */
-export function catalogTerms(input: string) {
-  const query = input.trim().normalize('NFC');
-  if (query.includes('@')) return query;
-  return query.replace(/[\p{Pd}−_/]+/gu, ' ').replace(/\s+/g, ' ').trim() || query;
-}
 
 const normalized = (value: string) => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function suggestedCategory(term: string, name?: string | null, slug?: string | null): Section | undefined {

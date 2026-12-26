@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Catalog } from '@/components/catalog/Catalog';
 import { MAX_CONTENT } from '@/components/catalog/ProductGrid';
 import { StoreBadge, storeTier } from '@/components/catalog/StoreBadge';
-import { StoreLogo } from '@/components/catalog/StoreLogo';
+import { StoreLogo, StoreInitials } from '@/components/catalog/StoreLogo';
 import { RatingInline, ReviewItem } from '@/components/reviews/Reviews';
 import { CollapsingHeader, useScrollY } from '@/components/ui/Bars';
 import { Button } from '@/components/ui/Button';
@@ -50,7 +50,7 @@ export default function StoreScreen() {
   const q = useQuery({ queryKey: qk.store(slug), queryFn: () => resolvePublicStore(slug, api.catalog.storeProfile) });
   const s = q.data;
   const scroll = useScrollY();
-  const coverHeight = Math.min(width, MAX_CONTENT) * (9 / 16);
+  const coverHeight = s?.cover_path ? Math.min(width, MAX_CONTENT) * (9 / 16) : insets.top + 110;
   const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
@@ -109,8 +109,13 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
 
   return (
     <View style={{ marginBottom: 4 }}>
-      <View style={{ height: coverHeight, backgroundColor: accent }}>
-        {s?.cover_path ? <Image source={{ uri: storeImage(s.cover_path) ?? undefined }} style={{ flex: 1 }} contentFit="cover" transition={160} /> : null}
+      <View style={{ height: coverHeight, backgroundColor: accent, overflow: 'hidden' }}>
+        {s?.cover_path ? <Image source={{ uri: storeImage(s.cover_path) ?? undefined }} style={{ flex: 1 }} contentFit="cover" transition={160} /> : (
+          <View pointerEvents="none" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', top: -34, right: -24, width: 210, height: 210, borderRadius: 105, borderWidth: 42, borderColor: 'rgba(255,255,255,0.12)' }} />
+            <View style={{ position: 'absolute', top: -34, right: 108, width: 210, height: 210, borderRadius: 105, borderWidth: 42, borderColor: 'rgba(255,255,255,0.10)' }} />
+          </View>
+        )}
         {/* scrim so the overlapping logo and the back button always read over any cover */}
         <LinearGradient colors={['rgba(0,0,0,0.18)', 'transparent', 'transparent', t.colors.background]} locations={[0, 0.3, 0.7, 1]} style={{ position: 'absolute', inset: 0 }} />
       </View>
@@ -118,7 +123,7 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
       <View style={{ paddingHorizontal: 16, marginTop: -40, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
           <View style={{ width: 80, height: 80, borderRadius: 24, backgroundColor: t.colors.surface, padding: 4, ...t.elevation.low }}>
-            {s?.logo_path ? <StoreLogo id={s.id} path={s.logo_path} style={{ flex: 1, borderRadius: 20 }} /> : <View style={{ flex: 1, borderRadius: 20, backgroundColor: accent }} />}
+            {s?.logo_path ? <StoreLogo id={s.id} path={s.logo_path} style={{ flex: 1, borderRadius: 20 }} /> : s ? <StoreInitials name={s.name} radius={20} /> : <Skeleton height={72} width={72} radius={20} />}
           </View>
         </View>
 

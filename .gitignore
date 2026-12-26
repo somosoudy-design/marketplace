@@ -21,3 +21,6 @@ next-env.d.ts
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# Isolated local Expo export
+/apps/mobile/dist-review/
