@@ -19,3 +19,4 @@ export { canFeature, collectionHighlights, type PublicCollection } from './colle
 export {choicePage, choiceSize, type LegacyOffer} from './product-destinations';
 export * from './buyer-preferences';
 export * from './cart-quantity';
+export * from './cart-recovery';

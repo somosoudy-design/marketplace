@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Comprobar la respuesta de un cambio de carrito interrumpido
+
+Trabajo en curso. Lógica compartida de recuperación aún sin activar. Solo lee solicitudes de la misma cuenta y comprueba tanto la respuesta histórica como el carrito actual antes de liberar una solicitud. Pasaron las 334 pruebas de la API y su revisión de tipos. Sin migraciones.
+
+Próxima acción. Verificar la interfaz y los recorridos de recuperación con casos locales de respuesta perdida en web y app.
+
 ## 26 diciembre 2026 · Conservar la tarea al volver a entrar al panel
 
 Trabajo en curso. Publicadas y verificadas e8f9189 en tienda (38 comprobaciones de respuesta y 46 visuales) y 4d05481 en panel (42 y 74). Los enlaces de regreso del panel conservan solo filtros válidos para cada pantalla. Pasaron 62 recorridos dirigidos, 292 pruebas del panel y 41 de herramientas, tipos y lint.
