@@ -1,4 +1,5 @@
 // Typed, error-normalized access to the marketplace backend. Shared by the Expo app and the web panel.
+import {cartAdditionReceipt} from './cart-quantity';
 import {favoriteEntries,type FavoriteEntry} from './favorite-state';
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
@@ -247,7 +248,7 @@ export function createApi(client: KoraClient) {
     addWithIntent: (variantId: string, quantity: number, idempotencyKey: string) =>
       run<CartIntentResult>(
         rpc('cart_add_intent', { p_variant_id: variantId, p_quantity: quantity, p_idempotency_key: idempotencyKey }),
-      ),
+      ).then(receipt => cartAdditionReceipt(variantId, receipt)),
     mergeWithIntent: (lines: { variant_id: string; quantity: number }[], idempotencyKey: string) =>
       run<CartMergeIntentResult>(rpc('cart_merge_intent', { p_lines: lines, p_idempotency_key: idempotencyKey })),
     add: (variantId: string, quantity = 1) => run<unknown>(rpc('cart_add', { p_variant_id: variantId, p_quantity: quantity })),

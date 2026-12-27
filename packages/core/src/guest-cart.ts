@@ -103,12 +103,24 @@ export function createGuestCart(storage: IntentStorage, coordinate?: <T>(work: (
       return replacement;
     }),
     subscribe(listener: (lines: GuestLine[]) => void) { listeners.add(listener); return () => void listeners.delete(listener); },
-    add: (line: GuestLine) => serial(async () => {
-      if (!validLines([line])) throw new Error('Revisa el producto y la cantidad antes de guardarlo.');
+    add: (line: GuestLine, maximum = 100) => serial(async () => {
+      if (!validLines([line]) || !Number.isSafeInteger(maximum) || maximum < 1 || maximum > 100)
+        throw new Error('Revisa el producto y la cantidad antes de guardarlo.');
+      // Include units already saved by another tab inside the same storage lock.
       const current = await lines(), index = current.findIndex((item) => item.variant_id === line.variant_id);
-      if (index >= 0) current[index] = { ...current[index]!, quantity: Math.min(current[index]!.quantity + line.quantity, 20) };
+      const prior = current[index];
+      if (prior && prior.product_id !== line.product_id)
+        throw new Error('Esta opción cambió. Revisa el carrito antes de continuar.');
+      const quantity = (prior?.quantity ?? 0) + line.quantity;
+      if (quantity > maximum) {
+        const units = (n: number) => n === 1 ? '1 unidad' : n + ' unidades';
+        const saved = prior ? 'Ya tienes ' + units(prior.quantity) + ' en el carrito. ' : '';
+        throw new Error(saved + 'El máximo para esta opción es ' + units(maximum) + '.');
+      }
+      if (prior) current[index] = { ...line, quantity };
       else current.push({ ...line });
       await write(current);
+      return { variant_id: line.variant_id, quantity };
     }),
     setQuantity: (variantId: string, quantity: number) => serial(async () => {
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 100) throw new Error('Revisa la cantidad antes de continuar.');

@@ -122,3 +122,24 @@ it('rejects invalid guest edits without corrupting the saved selection or turnin
   await expect(cart.add({ ...line('invalid'), price_usd: NaN })).rejects.toThrow();
   expect(await createGuestCart(storage).read()).toEqual([line('kept')]);
 });
+
+it('checks additions together under the storage lock and leaves the earlier line alone on overflow', async () => {
+  const { storage } = memory(), cart = createGuestCart(storage);
+  await cart.add(line('black', 2), 3);
+  const results = await Promise.allSettled([cart.add(line('black'), 3), cart.add(line('black'), 3)]);
+  expect(results.map(r => r.status)).toEqual(['fulfilled','rejected']);
+  expect(await cart.read()).toEqual([line('black', 3)]);
+  await expect(cart.add(line('black'), 1)).rejects.toThrow(/Ya tienes 3 unidades.*1 unidad\./);
+  await expect(cart.add(line('white', 2), 1)).rejects.toThrow(/máximo/);
+  await cart.add(line('white'), 1);
+  expect(await cart.read()).toEqual([line('black', 3), line('white')]);
+});
+it('returns a confirmed total above 20 only within the product limit and refreshes the display data', async () => {
+  const { storage } = memory(), cart = createGuestCart(storage);
+  await cart.add(line('size', 25), 40);
+  const revised = { ...line('size'), title:'Presentación nueva', price_usd: 10 };
+  await expect(cart.add(revised, 40)).resolves.toEqual({variant_id:'size',quantity:26});
+  await expect(cart.add({...revised,product_id:'other'}, 40)).rejects.toThrow(/cambió/);
+  for (const max of [0,-1,NaN,Infinity,101,1.5]) await expect(cart.add(revised,max)).rejects.toThrow();
+  expect(await cart.read()).toEqual([{...revised,quantity:26}]);
+});

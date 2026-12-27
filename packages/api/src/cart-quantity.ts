@@ -68,3 +68,22 @@ export async function changeCartQuantity(access: Access, variantId: string, quan
       : 'No pudimos confirmar la cantidad. Revisa tu carrito.',
   );
 }
+
+/** A positive receipt confirms the server total, not necessarily the number requested.
+ * Keep the same intent on malformed responses so a retry cannot create a second add. */
+export function cartAdditionReceipt(variantId: string, value: unknown) {
+  if (value && typeof value === 'object') {
+    const row = value as Partial<Receipt & { replayed: boolean }>;
+    if (
+      row.variant_id === variantId &&
+      typeof row.quantity === 'number' &&
+      Number.isSafeInteger(row.quantity) &&
+      row.quantity >= 1 &&
+      row.quantity <= 100 &&
+      typeof row.replayed === 'boolean'
+    ) {
+      return { variant_id: variantId, quantity: row.quantity, replayed: row.replayed };
+    }
+  }
+  throw new Error('No pudimos confirmar la cantidad en el carrito. Revisa el carrito antes de continuar.');
+}

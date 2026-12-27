@@ -1781,3 +1781,24 @@ test('Nombres de acciones y detalle de compra con lector de pantalla', async ({ 
   await expect(page.getByRole('link', { name: /Ver Audífonos.*Nuevo.*Verde.*1 × .*29,90/ })).toBeVisible();
   await checkPage(page);
 });
+
+test('Carrito app · repetir la misma opción respeta el máximo y conserva el subtotal', async ({ page }) => {
+  const path = '/product/' + uuid(1);
+  await page.goto(path);
+  await page.getByTestId('product-cta').click();
+  await expect(page).toHaveURL(/\/cart/);
+  const row = page.getByTestId('cart-line-' + variantId);
+  const plus = row.getByRole('button', { name: 'Aumentar cantidad' });
+  await plus.click();
+  await expect(page.getByTestId('cart-deliveries')).toContainText('2 unidades');
+  await plus.click();
+  await expect(page.getByTestId('cart-subtotal')).toContainText('89,70');
+  await page.goto(path);
+  await page.getByTestId('product-cta').click();
+  await expect(page.getByText(/Ya tienes 3 unidades en el carrito/)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(path));
+  await checkPage(page);
+  await page.goto('/cart');
+  await expect(page.getByTestId('cart-subtotal')).toContainText('89,70');
+  await expect(page.getByTestId('cart-deliveries')).toContainText('3 unidades');
+});

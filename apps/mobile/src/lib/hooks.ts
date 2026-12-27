@@ -105,6 +105,7 @@ export function useAddToCart() {
     mutationFn: async ({ product, variant, quantity }: { product: ProductDetail; variant: ProductVariant; quantity: number }) => {
       if (!user) {
         const selection=resolveProductSelection(product,variant.id);
+        if (!selection.canBuy || selection.price_usd == null) throw new Error('Esta opción ya no está disponible.');
         await guestCart.add({
           variant_id: variant.id,
           product_id: product.id,
@@ -113,9 +114,9 @@ export function useAddToCart() {
           variant_title: product.variants.length > 1 ? variant.title : null,
           image_path: selection.cover?.path ?? (selection.mediaState==='unclassified'?product.general_images?.[0]?.path??null:null),
           product_condition: product.condition,
-          price_usd: Number(variant.price_usd),
+          price_usd: Number(selection.price_usd),
           availability: product.availability,
-        });
+        }, selection.maxQuantity);
         return;
       }
       await addAccountCart(user.id, variant.id, quantity, product.id, () => qc.invalidateQueries({ queryKey: ['cart'] }));

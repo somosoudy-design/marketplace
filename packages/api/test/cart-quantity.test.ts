@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { changeCartQuantity } from '../src/cart-quantity';
+import { cartAdditionReceipt, changeCartQuantity } from '../src/cart-quantity';
 const v = 'v1';
 const row = (quantity: number, variant_id = v) => ({ variant_id, quantity });
 const cart = (...lines: ReturnType<typeof row>[]) => ({
@@ -80,4 +80,21 @@ it('never turns an invalid quantity into a removal', async () => {
   const { access, setQuantity } = fake(null);
   for (const n of [NaN, -1, 0.5, Infinity]) await expect(changeCartQuantity(access, v, n)).rejects.toThrow('cantidad');
   expect(setQuantity).not.toHaveBeenCalled();
+});
+
+it('an add confirms the total for the selected option and indicates a replay', () => {
+  for (const replayed of [true, false])
+    for (const quantity of [1, 30, 100]) {
+      const receipt = { ...row(quantity), replayed };
+      expect(cartAdditionReceipt(v, receipt)).toEqual(receipt);
+    }
+});
+it.each([
+  null,
+  {},
+  row(1),
+  { ...row(2, 'two'), replayed: false },
+  ...[0, -2, 101, 1.5, NaN, Infinity].map((quantity) => ({ ...row(quantity), replayed: true })),
+])('an invalid addition is not reported as confirmed %j', (receipt) => {
+  expect(() => cartAdditionReceipt(v, receipt)).toThrow(/confirmar la cantidad/);
 });

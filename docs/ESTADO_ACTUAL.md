@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Respetar las unidades ya guardadas y validar el recibo al agregar al carrito
+
+La app y la biblioteca de invitados conservan el subtotal y muestran el límite al repetir la misma selección. La API comprueba el recibo del servidor. Tipos, 219 pruebas de core, 239 de API, 261 de app y 70 recorridos de compra de Expo web en verde. El panel de costos se comprobó y publicó por separado. Queda completar la vista rápida de la tienda y revisar cuentas y tiendas con usuarios ficticios. Sin operaciones ni cambios de permisos reales.
+
 ## 26 diciembre 2026 · Dar contexto a los lectores de pantalla en cuenta, pedidos y catálogo
 
 Ajustes de alternativas y nombres en la app. 234 recorridos aislados, tipos y lint correctos. Las 68 vistas exportadas conservan avisos por coincidencia entre contenido y nombre accesible detallados en el plan. Se preservaron las vistas de oferta privada. Sin cambios de backend, publicación nativa o instalación. Panel 1c1eb29 en validación aislada, tienda ab9439db activa.
