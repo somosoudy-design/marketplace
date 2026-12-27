@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Revisar la identidad y el alcance antes de gestionar accesos y solicitudes
+
+Usuarios y solicitudes de eliminación con búsqueda, paginación y verificación de estado en el panel. 251 pruebas de panel, 38 de herramientas, tipos, lint, 42 recorridos de cuentas y 8 de costos locales en verde. Los permisos y el cierre se simularon sin operaciones reales. Continuar con directorio de tiendas, alta y equipo antes de publicar en conjunto.
+
 ## 26 diciembre 2026 · Elegir variante y agregar desde el catálogo sin perder la búsqueda
 
 Conserva la selección y el historial. Se volvió a consultar la oferta antes de habilitar la compra rápida y se compartió el alta con la ficha. Compilación, tipos, lint, 301 pruebas y 222 recorridos en Chromium y WebKit en verde. Siguiente paso, contrastar con el parche privado de ofertas y verificar publicación exclusiva de tienda. En paralelo continúan las comprobaciones de usuarios y tiendas del panel.

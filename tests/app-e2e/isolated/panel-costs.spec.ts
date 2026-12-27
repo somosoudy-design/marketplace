@@ -115,7 +115,7 @@ test('Al vencer la tasa con el editor abierto retira la sugerencia y conserva el
   expect(writes).toEqual([]);
 });
 
-test('La barra deja visible el campo activo al rotar y al avanzar con el teclado', async ({ page }) => {
+test('La barra deja visible el campo activo al rotar y al avanzar con el teclado', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 672 });
   await openCosts(page, 'seller');
   const field = page.getByTestId('costs-variant-Verde');
@@ -131,7 +131,9 @@ test('La barra deja visible el campo activo al rotar y al avanzar con el teclado
   await expect.poll(visibleFocus).toBe(true);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(visibleFocus).toBe(true);
-  await page.keyboard.press('Shift+Tab');
+  // Mac WebKit may restrict Tab to text fields. Option+Tab includes all controls.
+  const allControls = process.platform === 'darwin' && browserName === 'webkit' ? 'Alt+' : '';
+  await page.keyboard.press(allControls + 'Shift+Tab');
   await expect(page.getByTestId('costs-auto').getByRole('switch')).toBeFocused();
   await expect.poll(visibleFocus).toBe(true);
   const rows = await page
@@ -144,7 +146,7 @@ test('La barra deja visible el campo activo al rotar y al avanzar con el teclado
     .evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
   expect(beside).toHaveLength(2);
   expect(beside[0]).toBe(beside[1]);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(allControls + 'Tab');
   await expect(field).toBeFocused();
   await expect.poll(visibleFocus).toBe(true);
   // The wide layout must keep disabled-fieldset semantics during submission.

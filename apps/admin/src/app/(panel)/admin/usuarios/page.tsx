@@ -1,137 +1,375 @@
 'use client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Search, Store, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/components/toast';
-import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, PageHeader, Table, Tabs, Td, Textarea } from '@/components/ui';
+import { ReviewAccess, ReviewClosure } from '@/components/AccountReview';
+import { Pagination } from '@/components/Pagination';
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorBox,
+  Input,
+  Loading,
+  Notice,
+  PageHeader,
+  Select,
+  Tabs,
+} from '@/components/ui';
 import { usePanelTab, useListQuery } from '@/lib/panel-filters';
 import { useAuth } from '@/lib/auth';
-import { closureLabel, closureMessage, closureResult, type ClosureResult } from '@/lib/account-closure';
-import { ago, dateTime } from '@/lib/format';
-import { db, koraForActor, rpc, run } from '@/lib/kora';
+import { closureLabel, closureMessage, type ClosureResult } from '@/lib/account-closure';
+import { accounts, accountName, pageSize, accountLimit, type PanelAccount, type Deletion } from '@/lib/account-review';
+import { ago, date, dateTime } from '@/lib/format';
+import { useProfiles } from '@/lib/hooks';
+import { db, rpc, run } from '@/lib/kora';
 
-type U = { id: string; email: string; full_name: string | null; phone: string | null; created_at: string; last_sign_in_at: string | null; blocked: boolean; roles: string[]; stores: { id: string; name: string; role: string }[]; deletion_status: string | null };
-type Req = { id: string; user_id: string; reason: string | null; status: string; cleanup_state?: string | null; requested_at: string; processed_at: string | null; notes: string | null };
+function topOfList() {
+  document.getElementById('account-filter')?.scrollIntoView({ block: 'start' });
+  document.getElementById('account-list')?.focus({ preventScroll: true });
+}
 
 export default function UsersPage() {
+  const { userId } = useAuth();
   const [tab, setTab] = usePanelTab(['users', 'deletions'] as const);
   return (
     <>
-      <PageHeader eyebrow="Plataforma" title="Usuarios" description="Busca cuentas, gestiona permisos de administración y atiende solicitudes de eliminación de datos." />
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'users', label: 'Cuentas' }, { value: 'deletions', label: 'Solicitudes de eliminación' }]} />
-      {tab === 'users' ? <Users /> : <Deletions />}
+      <PageHeader eyebrow="Plataforma" title="Usuarios" />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'users', label: 'Cuentas' },
+          { value: 'deletions', label: 'Solicitudes de eliminación' },
+        ]}
+      />
+      {userId ? tab === 'users' ? <Users key={userId} /> : <Deletions key={userId} /> : null}
     </>
   );
 }
 
 function Users() {
   const { isSuperadmin, userId } = useAuth();
-  const qc = useQueryClient();
-  const toast = useToast();
+  const [target, setTarget] = useState<PanelAccount | null>(null);
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
   const term = useListQuery(query);
-  const q = useQuery({ queryKey: ['admin-users', term], queryFn: () => rpc<U[]>('admin_users', { p_query: term || null, p_limit: 100 }) });
-  const role = useMutation({
-    mutationFn: ({ id, grant }: { id: string; grant: boolean }) => rpc('set_user_role', { p_user_id: id, p_role: 'admin', p_grant: grant }),
-    onSuccess: (_, v) => { toast.ok(v.grant ? 'Ahora es administrador. Lo verá en su próxima sesión.' : 'Permiso retirado'); qc.invalidateQueries({ queryKey: ['admin-users'] }); },
-    onError: toast.error,
-  });
+  const updating = term !== query.trim();
+  const q = useQuery({ queryKey: ['admin-users', userId, term], queryFn: () => accounts(term), enabled: !updating });
+  const all = q.data ?? [];
+  const visible = all.slice(page * pageSize, (page + 1) * pageSize);
+  const search = (s: string) => {
+    setQuery(s);
+    setPage(0);
+  };
   return (
     <>
-      <div className="relative mb-4 max-w-md">
-        <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
-        <Input aria-label="Buscar usuarios" placeholder="Correo, nombre o ID" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+      <div id="account-filter" className="mb-3 flex scroll-mt-24 flex-wrap items-center gap-2">
+        <div className="relative w-full max-w-md">
+          <Search
+            size={16}
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3"
+          />
+          <Input
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={254}
+            aria-label="Buscar usuarios"
+            placeholder="Correo, nombre o ID"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        {q.isSuccess && !updating && all.length > 0 ? (
+          <p className="text-[13px] text-ink-3" role="status">
+            {all.length === accountLimit
+              ? term
+                ? 'Primeras 200 coincidencias. Afina la búsqueda.'
+                : '200 cuentas recientes. Busca para ver las anteriores.'
+              : all.length === 1
+                ? '1 cuenta'
+                : all.length + ' cuentas'}
+          </p>
+        ) : null}
       </div>
-      {!isSuperadmin ? <div className="mb-4"><Notice tone="info">Solo la superadministración puede otorgar o retirar permisos.</Notice></div> : null}
-      <Card padded={false}>
-        {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} /> : !q.data.length ? <Empty title="Sin resultados" /> : (
-          <Table head={['Cuenta', 'Permisos', 'Tiendas', 'Alta', 'Último acceso', '']}>
-            {q.data.map((u) => (
-              <tr key={u.id}>
-                <Td><p className="font-semibold">{u.full_name ?? 'Sin nombre'}{u.blocked ? <Badge tone="danger" className="ml-2">Bloqueada</Badge> : null}</p><p className="text-[12px] text-ink-3">{u.email}</p></Td>
-                <Td>{u.roles.length ? u.roles.map((r) => <Badge key={r} tone={r === 'superadmin' ? 'editorial' : 'brand'} className="mr-1">{r === 'superadmin' ? 'Superadmin' : 'Admin'}</Badge>) : <span className="text-ink-3">Cliente</span>}</Td>
-                <Td className="text-ink-2">{u.stores.map((s) => s.name).join(', ') || '—'}</Td>
-                <Td className="whitespace-nowrap text-ink-3">{dateTime(u.created_at)}</Td>
-                <Td className="whitespace-nowrap text-ink-3">{ago(u.last_sign_in_at)}</Td>
-                <Td className="text-right">
-                  {isSuperadmin && u.id !== userId && !u.roles.includes('superadmin') ? (
-                    <Button size="sm" variant={u.roles.includes('admin') ? 'ghost' : 'secondary'} loading={role.isPending && role.variables?.id === u.id} onClick={() => role.mutate({ id: u.id, grant: !u.roles.includes('admin') })}>
-                      {u.roles.includes('admin') ? 'Quitar admin' : 'Hacer admin'}
-                    </Button>
-                  ) : null}
-                </Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
+      {!isSuperadmin && (
+        <p className="mb-3 text-[13px] text-ink-2">Solo un superadministrador puede cambiar los permisos.</p>
+      )}
+      <div id="account-list" tabIndex={-1}>
+        <Card padded={false}>
+          {updating || q.isPending ? (
+            <Loading />
+          ) : q.isError ? (
+            <ErrorBox error={q.error} onRetry={() => q.refetch()} />
+          ) : !visible.length ? (
+            <Empty
+              title={term ? 'No encontramos esa cuenta' : 'Sin cuentas en esta página'}
+              body={term ? 'Prueba el correo o el identificador completo.' : undefined}
+              action={
+                term || page ? (
+                  <Button variant="secondary" onClick={() => search('')}>
+                    Ver cuentas recientes
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-line">
+              {visible.map((u) => {
+                const grant = !u.roles.includes('admin');
+                const superadmin = u.roles.includes('superadmin');
+                const self = u.id === userId;
+                const elevated = superadmin || !grant;
+                return (
+                  <li
+                    key={u.id}
+                    className="grid min-w-0 gap-3 px-4 py-4 wrap-anywhere md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-center lg:px-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_194px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[15px] font-semibold">{accountName(u)}</p>
+                        {self && <Badge>Tu cuenta</Badge>}
+                        {u.blocked && <Badge tone="danger">Bloqueada</Badge>}
+                        {elevated && (
+                          <Badge tone={superadmin ? 'editorial' : 'brand'}>
+                            <ShieldCheck size={14} aria-hidden />
+                            {superadmin ? 'Superadmin' : 'Admin'}
+                          </Badge>
+                        )}
+                      </div>
+                      {u.email && u.email !== accountName(u) && (
+                        <p className="mt-0.5 text-[13px] text-ink-2">{u.email}</p>
+                      )}
+                      {!u.email && <p className="mt-0.5 text-xs text-ink-3">{u.id}</p>}
+                      <details className="mt-1 text-xs text-ink-3">
+                        <summary className="w-fit cursor-pointer py-1.5 font-medium">
+                          Ver ID · Alta el {date(u.created_at)}
+                        </summary>
+                        <p className="mb-1 text-ink-2">ID {u.id}</p>
+                      </details>
+                    </div>
+                    <div className="min-w-0 text-[13px] text-ink-2">
+                      {u.stores.length > 0 ? (
+                        <ul className="mb-1 space-y-1">
+                          {u.stores.map((s) => (
+                            <li key={s.id} className="flex items-start gap-1.5">
+                              <Store aria-hidden size={15} className="mt-0.5 shrink-0" />
+                              <span>
+                                {s.name} · {s.role === 'owner' ? 'Dueño' : 'Equipo'}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : !elevated ? (
+                        <p className="mb-1">Cliente</p>
+                      ) : null}
+                      <p className="text-xs text-ink-3" title={dateTime(u.last_sign_in_at)}>
+                        {u.last_sign_in_at ? 'Último acceso ' + ago(u.last_sign_in_at) : 'Sin accesos registrados'}
+                      </p>
+                    </div>
+                    {isSuperadmin && !self && !superadmin ? (
+                      <div className="flex md:col-span-2 md:justify-end xl:col-auto">
+                        <Button
+                          size="sm"
+                          className="w-full sm:w-auto xl:w-full"
+                          variant="secondary"
+                          aria-label={
+                            (grant ? 'Dar acceso de admin a ' : 'Retirar acceso de admin a ') + accountName(u)
+                          }
+                          disabled={q.isFetching}
+                          onClick={() => setTarget(u)}
+                        >
+                          {grant ? 'Dar acceso de admin' : 'Retirar acceso de admin'}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+      {!updating && (
+        <Pagination
+          page={page}
+          more={all.length > (page + 1) * pageSize}
+          change={(p) => {
+            setPage(p);
+            topOfList();
+          }}
+          label="cuentas"
+          busy={q.isFetching}
+        />
+      )}
+      {target && <ReviewAccess account={target} onClose={() => setTarget(null)} />}
     </>
   );
 }
 
 function Deletions() {
   const { userId } = useAuth();
-  const qc = useQueryClient();
   const toast = useToast();
-  const [open, setOpen] = useState<{ req: Req; approve: boolean; actorId: string } | null>(null);
-  const [notes, setNotes] = useState('');
+  const [open, setOpen] = useState<Deletion | null>(null);
   const [outcome, setOutcome] = useState<ClosureResult | null>(null);
-  const q = useQuery({ queryKey: ['deletion-requests', userId], queryFn: () => run<Req[]>(db('account_deletion_requests').select('*').order('requested_at', { ascending: false }).limit(200)), enabled: !!userId });
-  const capability = useQuery({ queryKey: ['account-closure-capability', userId], queryFn: () => rpc<boolean>('account_closure_capabilities'), enabled: !!userId, retry: false });
-  const users = useQuery({ queryKey: ['admin-users', 'deletions', q.data?.length], queryFn: () => rpc<U[]>('admin_users', { p_query: null, p_limit: 200 }), enabled: !!q.data?.length });
-  const email = (id: string) => users.data?.find((u) => u.id === id)?.email ?? id.slice(0, 8);
-  const process = useMutation({
-    mutationFn: async (v: { req: Req; approve: boolean; actorId: string; notes: string }): Promise<ClosureResult | null> => {
-      const bound = await koraForActor(v.actorId);
-      await bound.assertCurrent();
-      if (!v.approve) {
-        await run(bound.client.rpc('process_account_deletion', { p_request_id: v.req.id, p_approve: false, p_notes: v.notes.trim() }));
-        await bound.assertCurrent();
-        return null;
-      }
-      if (capability.data !== true) throw new Error('El cierre verificable todavía no está disponible. La solicitud permanece pendiente.');
-      const { data, error } = await bound.client.functions.invoke('account-close', { body: { requestId: v.req.id, notes: v.notes.trim() || null } });
-      await bound.assertCurrent();
-      if (error) throw new Error('No se pudo procesar el cierre. Revisa los permisos y las operaciones pendientes; actualiza la solicitud antes de reintentar.');
-      return closureResult(data, v.req.id);
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(0);
+  const q = useQuery({
+    queryKey: ['deletion-requests', userId, filter, page],
+    queryFn: async () => {
+      let query = db('account_deletion_requests').select('*');
+      if (filter === 'active') query = query.in('status', ['requested', 'in_review']);
+      if (filter === 'done') query = query.in('status', ['completed', 'rejected']);
+      return run<Deletion[]>(
+        query
+          .order('requested_at', { ascending: false })
+          .order('id')
+          .range(page * pageSize, (page + 1) * pageSize),
+      );
     },
-    onSuccess: (result) => {
-      if (!result) toast.ok('Solicitud rechazada');
-      else if (result.state === 'completed') toast.ok(closureMessage(result.state));
-      else setOutcome(result);
-      qc.invalidateQueries(); setOpen(null); setNotes('');
-    },
-    onError: toast.error,
   });
+  const capability = useQuery({
+    queryKey: ['account-closure-capability', userId],
+    queryFn: () => rpc<boolean>('account_closure_capabilities'),
+    retry: false,
+  });
+  const rows = (q.data ?? []).slice(0, pageSize);
+  const name = useProfiles(rows.map((r) => r.user_id));
+  const result = (res: ClosureResult | null) => {
+    if (!res) toast.ok('Solicitud rechazada');
+    else if (res.state === 'completed') toast.ok(closureMessage(res.state));
+    else setOutcome(res);
+    setOpen(null);
+  };
   return (
     <>
-      {capability.isError || capability.data === false ? <div className="mb-4"><Notice tone="info">El cierre verificable todavía no está disponible. Puedes revisar las solicitudes; la eliminación permanece deshabilitada.</Notice></div> : null}
-      {outcome ? <div className="mb-4"><Notice tone="info">{closureMessage(outcome.state)}</Notice></div> : null}
-      <Card padded={false}>
-        {q.isPending ? <Loading /> : q.isError ? <ErrorBox error={q.error} /> : !q.data?.length ? <Empty title="No hay solicitudes" /> : (
-          <Table head={['Cuenta', 'Motivo', 'Solicitada', 'Estado', '']}>
-            {q.data.map((r) => (
-              <tr key={r.id}>
-                <Td className="font-semibold">{email(r.user_id)}</Td>
-                <Td className="text-ink-2">{r.reason ?? '—'}</Td>
-                <Td className="whitespace-nowrap text-ink-3">{dateTime(r.requested_at)}</Td>
-                <Td><Badge tone={r.status === 'completed' && r.cleanup_state === 'completed' ? 'success' : r.status === 'rejected' ? 'neutral' : 'warning'}>{closureLabel(r.status, r.cleanup_state)}</Badge></Td>
-                <Td className="whitespace-nowrap text-right">
-                  {['requested', 'in_review'].includes(r.status) && userId ? (<>{!r.cleanup_state ? <Button size="sm" variant="ghost" onClick={() => setOpen({ req: r, approve: false, actorId: userId })}>Rechazar</Button> : null}<Button size="sm" variant="danger" disabled={capability.data !== true} onClick={() => setOpen({ req: r, approve: true, actorId: userId })}>{r.cleanup_state ? 'Reintentar cierre' : 'Procesar cierre'}</Button></>) : null}
-                </Td>
-              </tr>
-            ))}
-          </Table>
-        )}
-      </Card>
-      {open ? (
-        <Dialog open onClose={() => { if (!process.isPending) setOpen(null); }} title={open.approve ? 'Procesar cierre de cuenta' : 'Rechazar solicitud'} footer={<Button variant={open.approve ? 'danger' : 'primary'} disabled={!open.approve && !notes.trim()} loading={process.isPending} onClick={() => process.mutate({ ...open, notes })}>{open.approve ? 'Procesar cierre' : 'Rechazar'}</Button>}>
-          <div className="flex flex-col gap-4">
-            {open.approve ? <Notice tone="danger" title="No se puede deshacer">Tras aprobar, se bloquea el acceso y se procesan las credenciales, los datos de uso y los archivos personales. Los registros pendientes de clasificación se conservan. El cierre sólo figura como verificado cuando todas las comprobaciones terminan; un fallo o una retención mantienen la solicitud abierta.</Notice> : null}
-            <Field label={open.approve ? 'Nota interna (opcional)' : 'Motivo (lo verá el usuario)'}><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-          </div>
-        </Dialog>
+      <div id="account-filter" className="mb-3 flex scroll-mt-24 flex-wrap items-center gap-3">
+        <Select
+          aria-label="Filtrar solicitudes"
+          className="max-w-sm"
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="all">Todas las solicitudes</option>
+          <option value="active">Por revisar</option>
+          <option value="done">Procesadas</option>
+        </Select>
+      </div>
+      {capability.isError || capability.data === false ? (
+        <div className="mb-4">
+          <Notice tone="info">
+            El cierre verificable aún no está disponible. Puedes revisar las solicitudes, pero la eliminación está
+            deshabilitada.
+          </Notice>
+        </div>
       ) : null}
+      {outcome && (
+        <div className="mb-4">
+          <Notice tone="info">{closureMessage(outcome.state)}</Notice>
+        </div>
+      )}
+      <div id="account-list" tabIndex={-1}>
+        <Card padded={false}>
+          {q.isPending ? (
+            <Loading />
+          ) : q.isError ? (
+            <ErrorBox error={q.error} onRetry={() => q.refetch()} />
+          ) : !rows.length ? (
+            <Empty
+              title="No hay solicitudes"
+              action={
+                filter !== 'all' ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setFilter('all');
+                      setPage(0);
+                    }}
+                  >
+                    Ver todas
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-line">
+              {rows.map((r) => {
+                const active = ['requested', 'in_review'].includes(r.status);
+                return (
+                  <li
+                    className="grid min-w-0 gap-3 px-4 py-4 text-sm wrap-anywhere md:grid-cols-[minmax(0,1fr)_auto] md:items-center lg:px-5"
+                    key={r.id}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="font-semibold">{name(r.user_id)}</p>
+                        <Badge
+                          tone={
+                            r.status === 'completed' && r.cleanup_state === 'completed'
+                              ? 'success'
+                              : r.status === 'rejected'
+                                ? 'neutral'
+                                : 'warning'
+                          }
+                        >
+                          {closureLabel(r.status, r.cleanup_state)}
+                        </Badge>
+                      </div>
+                      <p className="my-1 text-xs text-ink-3">
+                        Cuenta …{r.user_id.slice(-8)} · {dateTime(r.requested_at)}
+                      </p>
+                      <p className="line-clamp-2 text-ink-2">{r.reason || 'Sin motivo indicado'}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={
+                        (active ? 'Revisar solicitud de ' : 'Ver solicitud de ') +
+                        name(r.user_id) +
+                        ' · ' +
+                        r.user_id.slice(-8)
+                      }
+                      disabled={q.isFetching}
+                      onClick={() => {
+                        setOutcome(null);
+                        setOpen(r);
+                      }}
+                    >
+                      {active ? 'Revisar solicitud' : 'Ver solicitud'}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+      <Pagination
+        page={page}
+        more={(q.data?.length ?? 0) > pageSize}
+        change={(p) => {
+          setPage(p);
+          topOfList();
+        }}
+        label="solicitudes"
+        busy={q.isFetching}
+      />
+      {open && (
+        <ReviewClosure
+          request={open}
+          capable={capability.isSuccess && capability.data === true}
+          onClose={() => setOpen(null)}
+          done={result}
+        />
+      )}
     </>
   );
 }

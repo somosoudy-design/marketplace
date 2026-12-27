@@ -36,8 +36,8 @@ export function db(table: string, client: KoraClient = kora().client) {
   return (client.from as unknown as (t: string) => any)(table);
 }
 
-export function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  return run<T>((kora().client.rpc as unknown as (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>)(fn, args));
+export function rpc<T>(fn: string, args?: Record<string, unknown>, client: KoraClient = kora().client): Promise<T> {
+  return run<T>((client.rpc as unknown as (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>)(fn, args));
 }
 
 export { run };
