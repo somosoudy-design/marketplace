@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Comprobar por separado las dos protecciones del acceso al panel
+
+Trabajo en curso. La prueba antigua esperaba poder rellenar un acceso incompleto. Ahora exige los controles desactivados y conserva, en una segunda comprobación local, el envío nativo por POST sin credenciales en la dirección. Pasaron cuatro comprobaciones dirigidas en dos navegadores con el panel local. Las primeras cuatro simulaciones de actualización recuperan los dos archivos que faltaban en el panel.
+
+Próxima acción. Repetir la verificación completa del panel sin publicar la copia de la prueba antigua. Continúa la mejora de las opciones en ficha y compra rápida.
+
 ## 27 diciembre 2026 · Conservar los recursos de las pestañas abiertas y recuperar cargas interrumpidas
 
 Trabajo en curso. En dos compilaciones sucesivas se confirmó que una pestaña a medio cargar podía perder sus estilos o su interacción. La tienda y el panel conservan una generación de archivos estáticos comprobables, con recuperación manual y sin reenvío. Pruebas dirigidas en verde en dos motores. La versión pública de la tienda es 18ebf03, y el panel sigue en a95c7a2.

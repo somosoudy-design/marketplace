@@ -120,6 +120,17 @@ test.describe('before hydration', () => {
       return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Solicitud interceptada localmente</p>' });
     });
     await page.goto('/login');
+    const form = page.locator('form').filter({ has: page.locator('input[name=password]') });
+    await expect(form).toHaveAttribute('method', 'post');
+    await expect(form.locator('input[name=email]')).toBeDisabled();
+    await expect(form.locator('input[name=password]')).toBeDisabled();
+    await expect(form.getByRole('button', { name: 'Entrar', exact: true })).toBeDisabled();
+    expect(submitted).toBeUndefined();
+    // Check the independent native-form safeguard as well. Only the local fixture
+    // enables these controls, without running the app or attaching its submit handler.
+    await form.evaluate(node => {
+      for (const control of node.querySelectorAll('[disabled]')) control.removeAttribute('disabled');
+    });
     await page.locator('input[name=email]').fill('credential-url-fixture@example.com');
     await page.locator('input[name=password]').fill('Fixture-not-a-real-password');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
