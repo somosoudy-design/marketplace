@@ -1,7 +1,8 @@
 'use client';
-import { DraftBoundary, useLeaveForm } from './DraftBoundary';
+import { PanelExit } from './PanelExit';
+import { DraftBoundary } from './DraftBoundary';
 import {
-  BadgeDollarSign, Boxes, ChartLine, ClipboardList, FileClock, FolderTree, Globe, HandCoins, LayoutDashboard, LifeBuoy, LogOut, Megaphone,
+  BadgeDollarSign, Boxes, ChartLine, ClipboardList, FileClock, FolderTree, Globe, HandCoins, LayoutDashboard, LifeBuoy, Megaphone,
   Package, PackageCheck, Plane, Receipt, Search, Settings, ShieldCheck, Sparkles, Star, Store, Truck, Users, Wallet, X, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -66,9 +67,8 @@ export function Shell(props: ShellProps) {
   return <DraftBoundary><PanelContent {...props} /></DraftBoundary>;
 }
 function PanelContent({area, children}: ShellProps) {
-  const leave = useLeaveForm();
   const path = usePathname();
-  const { email, signOut, isAdmin, isSeller } = useAuth();
+  const { email, isAdmin, isSeller } = useAuth();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -289,9 +289,7 @@ function PanelContent({area, children}: ShellProps) {
             </Link>
           ) : null}
           <p className="truncate text-[13px] text-ink-3" title={email ?? ''}>{email}</p>
-          <button onClick={() => leave(() => void signOut())} className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold text-ink-2 hover:text-ink lg:min-h-0">
-            <LogOut size={15} /> Cerrar sesión
-          </button>
+          <PanelExit compact />
         </div>
       </aside>
       {open ? <button type="button" aria-label="Cerrar menú" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-30 bg-[var(--overlay)] lg:hidden" onClick={() => closeMenu()} /> : null}

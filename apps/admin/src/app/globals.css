@@ -378,3 +378,54 @@ body {
   }
   .panel-tabs:has(>button:nth-child(4):last-child) button {padding-inline:5px}
 }
+
+.panel-message {
+  width: min(100%, 424px);
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.panel-message h1 {
+  font-size: clamp(22px, 4vw, 26px);
+  letter-spacing: -.03em;
+  line-height: 1.22;
+  text-wrap: balance;
+  margin-top: 16px;
+}
+.panel-message header p {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.panel-current-email {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface-sunken);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.panel-current-email svg { flex-shrink: 0; color: var(--brand-pressed); }
+.panel-message-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.panel-message-actions :is(a,button) { min-height: 48px; }
+.panel-message-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--brand-pressed);
+  border-radius: 14px;
+  padding: 9px 12px;
+}
+.panel-message-primary { background: var(--brand); color: var(--on-brand); }
+@media (hover:hover) {
+  .panel-message-primary:hover { background: var(--brand-pressed); }
+  .panel-message-link:not(.panel-message-primary):hover { background: var(--brand-soft); }
+}

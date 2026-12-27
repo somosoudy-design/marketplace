@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Panel con recuperación de acceso y resultado de cierre de sesión
+
+Trabajo en curso. Los enlaces inexistentes y los fallos de carga muestran rutas de salida en español. La consulta de roles distingue una interrupción de una respuesta sin permisos. La salida mantiene la protección de borradores e informa si solo se confirmó el cierre local. Sin cambios de permisos ni datos. Pasaron 14 recorridos de acceso, 292 pruebas del panel, 41 de herramientas, tipos y lint. La tienda en 0a1723c superó 336 recorridos y la lectura aislada de 173 URL.
+
+Próxima acción. Verificar las compilaciones con ofertas privadas fuera de Git y comprobar cada portal antes de publicar.
+
 ## 27 diciembre 2026 · Mantener activa la tienda cuando fallan las sugerencias o la cabecera
 
 Trabajo en curso. El buscador descarta sugerencias dañadas y evita la espera indefinida. La recuperación general de la tienda permite volver al listado en español. Pasaron las pruebas de demora, desconexión, respuesta parcial, teclado y restauración del listado. Se corregió la visibilidad del botón de reintento de acceso y el manejo del foco sin acceder a referencias durante el renderizado.

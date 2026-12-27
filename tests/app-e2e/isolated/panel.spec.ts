@@ -69,7 +69,7 @@ test('entrada y recuperación sin enviar formularios reales', async ({ page }) =
 });
 test('el comprador sin permisos no ve panel ni catálogo de gestión', async ({ page }) => {
   await start(page, '/admin', 'buyer');
-  await expect(page.getByText('Tu cuenta no tiene acceso al panel')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu cuenta no tiene acceso al panel' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Secciones' })).toHaveCount(0);
 });
 

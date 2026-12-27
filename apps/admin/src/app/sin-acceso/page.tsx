@@ -1,23 +1,33 @@
 'use client';
+import { ArrowRight, UserRound } from 'lucide-react';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Empty, Loading } from '@/components/ui';
+import { Loading } from '@/components/ui';
+import { PanelMessage } from '@/components/PanelMessage';
+import { PanelExit } from '@/components/PanelExit';
+import { AccessProblem } from '@/components/AccessProblem';
 import { useAuth } from '@/lib/auth';
+import { panelHome } from '@/lib/panel-navigation';
 
 export default function NoAccess() {
-  const { signOut, email, ready, session } = useAuth();
+  const { email, ready, session, isAdmin, isSeller, accessError } = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (ready && !session) router.replace('/login');
-  }, [ready, session, router]);
-  if (!ready || !session) return <Loading rows={2} />;
+    if (!ready || accessError) return;
+    if (!session) router.replace('/login');
+    else if (isAdmin || isSeller) router.replace(panelHome(isAdmin, isSeller));
+  }, [ready, session, isAdmin, isSeller, accessError, router]);
+  if (accessError) return <AccessProblem />;
+  if (!ready || !session || isAdmin || isSeller) return <Loading rows={2} />;
   return (
-    <div className="grid min-h-dvh place-items-center">
-      <Empty
-        title="Tu cuenta no tiene acceso al panel"
-        body={`${email ?? 'Esta cuenta'} no administra ninguna tienda ni tiene permisos de administración. Si crees que es un error, pide acceso a la administración.`}
-        action={<div className="flex flex-wrap items-center justify-center gap-4"><a className="font-semibold text-brand" href="https://mayami.app/cuenta">Volver a MAYAMI</a><Button variant="secondary" onClick={() => signOut()}>Cerrar sesión</Button></div>}
-      />
-    </div>
+    <PanelMessage
+      heading="Tu cuenta no tiene acceso al panel"
+      message="Puedes seguir comprando en MAYAMI. Para administrar una tienda, entra con la cuenta que recibió la invitación."
+      detail={email ? <p className="panel-current-email"><UserRound size={18} aria-hidden="true" /><span>{email}</span></p> : null}>
+      <a className="panel-message-link panel-message-primary" href="https://mayami.app/cuenta">
+        Volver a MAYAMI <ArrowRight size={18} aria-hidden="true" />
+      </a>
+      <PanelExit />
+    </PanelMessage>
   );
 }

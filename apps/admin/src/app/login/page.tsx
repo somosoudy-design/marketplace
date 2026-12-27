@@ -9,7 +9,7 @@ import { isConfigured } from '@/lib/env';
 import { BrandMark } from '@/components/BrandMark';
 
 export default function LoginPage() {
-  const { signIn, session, ready, isAdmin, isSeller, accessError } = useAuth();
+  const { signIn, session, ready, isAdmin, isSeller, accessError, signOutUnconfirmed } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +28,11 @@ export default function LoginPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current || !isConfigured || session || !ready) return;
+    if (navigator.onLine === false) {
+      setShow(false);
+      setError('Sin conexión. Cuando vuelva, pulsa «Entrar».');
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setShow(false);
@@ -55,6 +60,11 @@ export default function LoginPage() {
           <noscript>
             <p>Para entrar al panel, activa JavaScript y vuelve a cargar esta página.</p>
           </noscript>
+          {signOutUnconfirmed && (
+            <Notice tone="warning" title="Sesión cerrada en este dispositivo">
+              No pudimos confirmar el cierre en otros dispositivos.
+            </Notice>
+          )}
           {!isConfigured && (
             <Notice tone="warning" title="Acceso no disponible">
               El panel aún no está conectado. Intenta más tarde.

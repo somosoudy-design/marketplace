@@ -13,6 +13,9 @@ interface AuthState {
   userId: string | null;
   email: string | null;
   accessError: unknown;
+  checkingAccess: boolean;
+  accessPaused: boolean;
+  signOutUnconfirmed: boolean;
   retryAccess: () => void;
   /** From RLS-protected role and membership rows for the current actor. */
   roles: string[];
@@ -31,6 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!isConfigured);
+  // Keep only a transient outcome across the local SIGNED_OUT redirect, never account data.
+  const [signOutUnconfirmed, setSignOutUnconfirmed] = useState(false);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -45,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = client.auth.onAuthStateChange((event, s) => {
       const previousActor = ugcOwner.snapshot().actor;
       ugcOwner.update(s?.user.id ?? null);
+      if (s?.user.id) setSignOutUnconfirmed(false);
       setSession(s);
       setReady(true);
       if (event === 'SIGNED_OUT' || (previousActor && previousActor !== s?.user.id)) qc.clear();
@@ -76,14 +82,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { roles: roles.map((row) => row.role), stores: memberships.map((row) => row.store_id) };
     },
   });
-  const { data, error, isPending, refetch } = access;
+  const { data, error, isPending, isFetching, isPaused, refetch } = access;
   const value = useMemo<AuthState>(() => {
     const c = (actor && !error ? data : null) ?? { roles: [], stores: [] };
     const isSuperadmin = c.roles.includes('superadmin');
     const isAdmin = isSuperadmin || c.roles.includes('admin');
     return {
-      ready: ready && (!actor || !isPending),
-      accessError: actor ? error : null,
+      ready: ready && (!actor || !isPending || isPaused),
+      accessError: actor ? (error ?? (isPaused && isPending ? new Error('Comprobación pendiente') : null)) : null,
+      checkingAccess: isFetching,
+      accessPaused: isPaused,
+      signOutUnconfirmed: !session && signOutUnconfirmed,
       retryAccess: () => {
         void refetch();
       },
@@ -100,7 +109,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
       signOut: async () => {
-        await kora().client.auth.signOut();
+        setSignOutUnconfirmed(false);
+        try {
+          const result = await kora().client.auth.signOut();
+          if (result.error) throw result.error;
+        } catch (failure) {
+          // The SDK can clear this device before reporting a server error.
+          if (!ugcOwner.snapshot().actor) setSignOutUnconfirmed(true);
+          throw failure;
+        }
       },
       // Preserve token refresh and reread current database memberships.
       refresh: async () => {
@@ -109,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await refetch();
       },
     };
-  }, [session, ready, actor, error, data, isPending, refetch]);
+  }, [session, ready, actor, error, data, isPending, isFetching, isPaused, refetch, signOutUnconfirmed]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

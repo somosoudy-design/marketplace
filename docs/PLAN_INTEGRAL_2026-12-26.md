@@ -80,9 +80,9 @@ Conservar las reglas de autorización, el cálculo de importes en servidor y las
 | [`/vendedor/reclamos`](../apps/admin/src/app/%28panel%29/vendedor/reclamos/page.tsx) | Reconocer el caso activo y sus acciones | Consultas de permisos compartidas por conversación, bloqueo, borrador y respuesta de tienda sin acceso a cierre. Pruebas de roles y navegación locales. Identificación del control por su texto visible. Desde el resumen a los casos abiertos y escalados. Se puede retomar el conjunto de casos que necesitan respuesta tras el acceso. |
 | [`/vendedor/tienda`](../apps/admin/src/app/%28panel%29/vendedor/tienda/page.tsx) | Identidad, información pública y edición | Perfil con dos tiendas locales, salida, foto temporal, comparación de cambios simultáneos y guardado simulado. Elección de tienda por nombre o enlace en equipos con catálogos amplios. Selector por nombre y enlace con acceso recuperable cuando falta la lista. |
 | [`/vendedor/ventas`](../apps/admin/src/app/%28panel%29/vendedor/ventas/page.tsx) | Leer totales y periodos sin recortes | Búsqueda, cancelación y devolución por separado. Límite visible a 500 filas, grupos de 25 y prueba de búsqueda de la última. |
-| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px. Entrada directa por rol cuando no hay un destino de retorno. Al volver, conserva solo pestañas y filtros propios de cada pantalla. Descarta texto de búsqueda y combinaciones incompatibles. El acceso permanece desactivado si no completó la carga. Aviso de recuperación y control explícito de recarga. |
-| [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local |
-| [`/sin-acceso`](../apps/admin/src/app/sin-acceso/page.tsx) | Explicar permisos y permitir salir o reintentar | Perfil local de comprador sin roles |
+| [`/login`](../apps/admin/src/app/login/page.tsx) | Entrar, mostrar contraseña y recuperar acceso | Acceso público en producción y retorno a pedidos a 390 y 1280 px. Entrada directa por rol cuando no hay un destino de retorno. Al volver, conserva solo pestañas y filtros propios de cada pantalla. Descarta texto de búsqueda y combinaciones incompatibles. El acceso permanece desactivado si no completó la carga. Aviso de recuperación y control explícito de recarga. El formulario avisa si se cerró en el dispositivo y faltó la confirmación del servidor para otros equipos. No guarda el correo para mostrar el aviso. |
+| [`/`](../apps/admin/src/app/page.tsx) | Dirigir al área según sesión y permisos | Redirección de entrada sin sesión y por perfil local. Al recuperar la conexión, comprueba los permisos de la sesión sin reenviar la contraseña. Acción de reintento ante fallos de lectura y enlace roto en español con dos salidas. |
+| [`/sin-acceso`](../apps/admin/src/app/sin-acceso/page.tsx) | Explicar permisos y permitir salir o reintentar | Perfil local de comprador sin roles. El comprador puede ir a su cuenta o cerrar sesión. La falta de permisos se distingue de una lectura fallida. |
 
 ### App y enlaces
 
@@ -552,3 +552,9 @@ El servidor ya descuenta las devoluciones y cancelaciones del total y mantiene e
 - Una sugerencia nula interrumpía toda la página. Ahora se valida la forma de cada dato antes de mostrarlo. Una demora deja disponible la búsqueda completa. Al recuperar la red solo se vuelve a consultar el texto del campo activo.
 - Pasaron 68 verificaciones de búsqueda, 24 recorridos dirigidos de sugerencias, acceso e inicio y las cuatro pruebas de recuperación de la cabecera en ambos tamaños y navegadores.
 - La comprobación local del acceso con Google simuló ocho estados de respuesta, demora y desconexión. No hubo solicitudes a proveedores externos ni credenciales reales.
+
+
+### Recuperación de acceso y salida del panel
+
+- Carga interrumpida, error de una pantalla y enlace inexistente con alternativas claras y sin mensajes internos. Los permisos se leen por sesión y se mantienen las comprobaciones del servidor.
+- Comprobaciones locales de comprador, vendedor y administrador. En 320 y 1280 px se cubrieron enlaces rotos, recuperación de consultas y el resultado ambiguo del cierre de sesión. Pruebas simuladas sin interrumpir sesiones reales.
