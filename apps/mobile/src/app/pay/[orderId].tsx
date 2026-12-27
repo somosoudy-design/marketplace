@@ -464,7 +464,7 @@ function QuotePanel({ quote: q, onRequote, requoting, onChangeMethod, onSubmitte
             <Text variant="label" color="textSecondary">Comprobante {q.method.requires_proof ? '' : '(opcional)'}</Text>
             {proof ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Image source={{ uri: proof.uri }} style={{ width: 56, height: 72, borderRadius: 8 }} contentFit="cover" />
+                <Image accessibilityLabel="Vista previa del comprobante seleccionado" accessible source={{ uri: proof.uri }} style={{ width: 56, height: 72, borderRadius: 8 }} contentFit="cover" />
                 <Text variant="bodySmall" color={proof.path ? 'success' : 'textMuted'} style={{ flex: 1 }}>{proof.uploading ? 'Subiendo…' : 'Comprobante adjunto'}</Text>
                 <Pressable onPress={pickProof} hitSlop={8}><Text variant="label" color="brand">Cambiar</Text></Pressable>
               </View>

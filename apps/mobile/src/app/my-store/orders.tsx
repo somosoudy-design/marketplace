@@ -68,7 +68,7 @@ function StoreOrders() {
         />
         <Button
           title="Cerrados"
-          accessibilityLabel={scope === 'done' ? 'Cerrados, filtro activo' : 'Mostrar entregas cerradas'}
+          accessibilityLabel={scope === 'done' ? 'Cerrados, filtro activo' : 'Mostrar pedidos cerrados'}
           testID="seller-orders-done"
           variant={scope === 'done' ? 'primary' : 'secondary'}
           style={{ flex: 1 }}

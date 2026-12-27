@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Dar contexto a los lectores de pantalla en cuenta, pedidos y catálogo
+
+Ajustes de alternativas y nombres en la app. 234 recorridos aislados, tipos y lint correctos. Las 68 vistas exportadas conservan avisos por coincidencia entre contenido y nombre accesible detallados en el plan. Se preservaron las vistas de oferta privada. Sin cambios de backend, publicación nativa o instalación. Panel 1c1eb29 en validación aislada, tienda ab9439db activa.
+
 ## 26 diciembre 2026 · Comparar costos por variante y mantener a la vista el campo activo
 
 Tienda ab9439db al 100 % el 26 de diciembre a las 20:17 de Venezuela. Favoritos, carrito y preferencias 200 con noindex. Panel a preparar con estimaciones por variante, revisión de importes, foco, contraste y nombres de acciones. Pasaron 380 recorridos Chromium y WebKit, 251 pruebas del panel, 38 utilidades, tipos, lint y compilación. 144 estados de accesibilidad y 16 del editor. Sin cambiar la tasa, el modo de precio ni el inventario de ninguna tienda. Verificar en copia aislada con ofertas y publicar solo panel si sigue 4d699c08.

@@ -63,7 +63,7 @@ function CategoryTile({ category, width }: { category: CategorySummary; width: n
       onPress={() => router.push({ pathname: '/catalog', params: { category: category.slug, title: category.name } })}
       style={{ width, minHeight: 44, borderRadius: 14, overflow: 'hidden', backgroundColor: t.colors.editorialSoft, borderWidth: 1, borderColor: t.colors.border }}>
       {art ? (
-        <Image testID={`category-art-${category.slug}`} source={art} style={{ width: '100%', aspectRatio: 1 }} contentFit="cover" accessible={false} onError={() => setFailedArt(category.slug)} />
+        <Image accessibilityLabel="" testID={`category-art-${category.slug}`} source={art} style={{ width: '100%', aspectRatio: 1 }} contentFit="cover" accessible={false} onError={() => setFailedArt(category.slug)} />
       ) : photo ? <View testID={`category-photo-${category.slug}`}><ProductImage path={photo} tone={category.tone} aspect={1} radius={0} style={{ width: '100%' }} onRemoteError={() => setFailedPhoto(photo)} /></View> : (
         <View testID={`category-fallback-${category.slug}`} style={{ width: '100%', aspectRatio: 1, backgroundColor: t.tone(category.tone).bg, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={category.icon || categorySymbol(null, category.slug)} size={32} color={t.scheme === 'dark' ? t.colors.text : t.tone(category.tone).dark} />

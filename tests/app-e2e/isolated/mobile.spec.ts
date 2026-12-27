@@ -81,6 +81,8 @@ async function visit(page: Page, pages: [string, string | RegExp][]) {
         await expect(page.getByTestId(goal).filter({ visible: true }).first()).toBeVisible();
       else await expect(page.getByText(goal).first()).toBeVisible();
       await checkPage(page);
+      await expect(page.getByRole('main')).toHaveCount(1);
+      await expect(page.locator('img:visible:not([alt]):not([aria-label])')).toHaveCount(0);
     });
   }
 }
@@ -1757,4 +1759,25 @@ test('Carrito app · visita sin cuenta y cantidad local', async ({ page }) => {
   await page.getByTestId('cart-continue').click();
   await expect(page).toHaveURL(/sign-in/);
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/cart');
+});
+
+test('Nombres de acciones y detalle de compra con lector de pantalla', async ({ page }) => {
+  await signIn(page);
+  const tab = page.getByTestId('buyer-tab-cart');
+  await expect(tab).toHaveAccessibleName('Carrito, 1 unidad');
+  await page.goto('/addresses');
+  const address = page.getByTestId('addr-row-' + uuid(770));
+  await expect(address).toHaveAccessibleName(/Casa de prueba Principal.*Valencia.*Cliente de prueba.*Editar dirección/);
+  await page.getByTestId('address-add').click();
+  await expect(page.getByTestId('addr-region')).toHaveAccessibleName('Elige el estado');
+  const toggle = page.getByRole('switch', { name: 'Usar como dirección principal' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.goto('/orders');
+  const order = page.getByTestId('order-PR-1024');
+  await expect(order).toHaveAccessibleName(/PR-1024.*33,90.*USD.*Audífonos.*1 unidad.*Recibido.*Pendiente de pago/);
+  await order.click();
+  await expect(page.getByRole('link', { name: /Ver Audífonos.*Nuevo.*Verde.*1 × .*29,90/ })).toBeVisible();
+  await checkPage(page);
 });

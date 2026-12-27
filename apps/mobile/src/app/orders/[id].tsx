@@ -574,11 +574,31 @@ function FulfillmentCard({
       <Divider />
       {items.map((it) => {
         const review = reviews.find((r) => r.order_item_id === it.id);
+        const variant = variantDisplayTitle(it.variant_title);
+        const condition = productConditionLabel(it.product_condition);
+        const line = (variant ? variant + ' · ' : '') + it.quantity + ' × ' + formatOfferPrice(it.unit_price_usd);
+        const refund =
+          it.refunded_qty > 0
+            ? voided
+              ? 'Cancelado'
+              : `Reembolsado: ${it.refunded_qty} (${formatOfferPrice(it.refunded_usd)})`
+            : undefined;
+        const reviewState = review ? (review.status === 'hidden' ? 'Oculta por moderación' : 'Tu opinión') : undefined;
         return (
           <View key={it.id} style={{ gap: 8, padding: 14 }}>
             <ScalePressable
               accessibilityRole="link"
-              accessibilityLabel={`Ver ${it.title}`}
+              accessibilityLabel={[
+                'Ver',
+                it.title,
+                condition,
+                line,
+                refund,
+                reviewState,
+                review && review.rating + ' de 5',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               onPress={() =>
                 router.push({
                   pathname: '/product/[id]',
@@ -599,23 +619,20 @@ function FulfillmentCard({
                 <Text variant="bodySmall" numberOfLines={2}>
                   {it.title}
                 </Text>
-                {productConditionLabel(it.product_condition) ? (
-                  <Text variant="caption">{productConditionLabel(it.product_condition)}</Text>
-                ) : null}
+                {condition ? <Text variant="caption">{condition}</Text> : null}
                 <Text variant="caption" color="textMuted">
-                  {variantDisplayTitle(it.variant_title) ? `${variantDisplayTitle(it.variant_title)} · ` : ''}
-                  {it.quantity} × {formatOfferPrice(it.unit_price_usd)}
+                  {line}
                 </Text>
-                {it.refunded_qty > 0 ? (
+                {refund ? (
                   <Text variant="caption" color={voided ? 'textMuted' : 'info'}>
-                    {voided ? 'Cancelado' : `Reembolsado: ${it.refunded_qty} (${formatOfferPrice(it.refunded_usd)})`}
+                    {refund}
                   </Text>
                 ) : null}
                 {review ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Stars value={review.rating} size={12} />
                     <Text variant="caption" color="textMuted">
-                      {review.status === 'hidden' ? 'Oculta por moderación' : 'Tu opinión'}
+                      {reviewState}
                     </Text>
                   </View>
                 ) : null}

@@ -42,14 +42,14 @@ const TabButton = forwardRef<RNView, TabTriggerSlotProps & { name: string; icon:
       aria-selected={!!isFocused}
       accessibilityLabel={countLabel}
       onPress={(event) => { if (!isFocused) haptics.select(); onPress?.(event); }}
-      style={[{ flexBasis: 0, flexGrow:1, minWidth: 44, minHeight: fontScale>1.3?70:52, borderRadius: 20, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap:2, paddingHorizontal: 4, paddingVertical:4 }, button]}
+      style={[{ flexBasis: 0, flexGrow:1, minWidth: 44, minHeight: fontScale>1.3?70:52, borderRadius: 20, flexDirection: 'column-reverse', alignItems: 'center', justifyContent: 'center', gap:2, paddingHorizontal: 4, paddingVertical:4 }, button]}
     >
+      <View testID={`buyer-tab-caption-${name}`} style={{alignSelf:'stretch'}} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text testID={isFocused ? 'active-tab-label' : undefined} variant="caption" align="center" style={{ color, fontFamily: isFocused?'PlusJakartaSans_700Bold':'PlusJakartaSans_600SemiBold', fontSize: 12 }}>{label}</Text>
+      </View>
       <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={23} color={color} strokeWidth={isFocused ? 2.2 : 1.8} />
         <CountBadge count={badge} testID="tab-cart-count" />
-      </View>
-      <View testID={`buyer-tab-caption-${name}`} style={{alignSelf:'stretch'}} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text testID={isFocused ? 'active-tab-label' : undefined} variant="caption" align="center" style={{ color, fontFamily: isFocused?'PlusJakartaSans_700Bold':'PlusJakartaSans_600SemiBold', fontSize: 12 }}>{label}</Text>
       </View>
     </AnimatedPressable>
   );

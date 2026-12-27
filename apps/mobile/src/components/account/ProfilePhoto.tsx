@@ -61,6 +61,8 @@ export function Avatar({
       {src ? (
         <Image
           testID="avatar-photo"
+          accessibilityLabel=""
+          accessible={false}
           cachePolicy="memory"
           onError={() => setBroken(source)}
           source={uri ? { uri } : { uri: src, cacheKey: path ?? undefined }}
@@ -69,7 +71,12 @@ export function Avatar({
           transition={150}
         />
       ) : letters ? (
-        <Text variant={size >= 96 ? 'displayL' : 'title'} style={{ color: t.colors.onBrand }}>
+        <Text
+          accessibilityRole="image"
+          accessibilityLabel="Iniciales del perfil"
+          variant={size >= 96 ? 'displayL' : 'title'}
+          style={{ color: t.colors.onBrand }}
+        >
           {letters}
         </Text>
       ) : (

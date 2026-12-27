@@ -440,7 +440,7 @@ export function Catalog({
   return (
     <View
       style={{ flex: 1 }}
-      {...(Platform.OS === 'web' ? ({ role: 'main', 'aria-label': 'Catálogo de productos' } as object) : {})}
+      {...(Platform.OS === 'web' ? ({ role: 'region', 'aria-label': 'Catálogo de productos' } as object) : {})}
     >
       {pinnedControls ? (
         <View style={{ paddingTop: topInset, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' }}>

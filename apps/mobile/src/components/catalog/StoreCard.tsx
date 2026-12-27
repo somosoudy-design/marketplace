@@ -29,7 +29,7 @@ export function StoreCard({ store, width }: { store: StoreSummary; width: number
       style={{ width, backgroundColor: t.colors.surface, borderRadius: t.radii.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.colors.border }}
     >
       <View style={{ aspectRatio: store.cover_path ? 16 / 9 : 3, backgroundColor: accent }}>
-        {store.cover_path ? <Image source={{ uri: storeImage(store.cover_path) ?? undefined }} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}
+        {store.cover_path ? <Image accessibilityLabel="" accessible={false} source={{ uri: storeImage(store.cover_path) ?? undefined }} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}
       </View>
       <View style={{ padding: 12, paddingTop: 30, gap: 4 }}>
         <View style={{ position: 'absolute', top: -26, left: 12, width: 52, height: 52, borderRadius: 16, backgroundColor: t.colors.surface, padding: 3, ...t.elevation.low }}>

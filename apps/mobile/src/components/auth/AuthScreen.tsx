@@ -35,7 +35,7 @@ export function AuthScreen({ title, description, children, footer, onBack, testI
         contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 18), paddingTop: wide ? top : 0 }]}>
         <View style={{ overflow: 'hidden', borderRadius: wide ? 24 : 0, backgroundColor: colors.surface }}>
           <View style={[styles.hero, { paddingTop: wide ? 0 : top, height: (wide ? 0 : top) + (small ? 104 : 160) }]}>
-            <Image accessible={false} style={StyleSheet.absoluteFill} contentFit="cover" source={require('../../../assets/images/auth/compras-violeta.webp')} />
+            <Image accessibilityLabel="" accessible={false} style={StyleSheet.absoluteFill} contentFit="cover" source={require('../../../assets/images/auth/compras-violeta.webp')} />
             <LinearGradient pointerEvents="none" colors={['rgba(32,5,75,0.05)', 'rgba(32,5,75,0.40)']} style={StyleSheet.absoluteFill} />
             <View style={styles.nav}>
               <ScalePressable testID="auth-back" accessibilityRole="button" accessibilityLabel="Volver" onPress={goBack} style={styles.back}>

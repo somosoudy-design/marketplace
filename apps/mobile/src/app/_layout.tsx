@@ -108,7 +108,7 @@ function RootStack() {
 export default function RootLayout() {
   if (!isConfigured) return <ConfigMissing />;
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} role={Platform.OS === 'web' ? 'main' : undefined}>
       <SafeAreaProvider>
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <ThemeProvider>

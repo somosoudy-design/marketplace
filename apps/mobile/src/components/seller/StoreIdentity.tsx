@@ -142,7 +142,7 @@ export function Identity({
           {(['logo', 'cover'] as const).map((key) => (
             <Button
               key={key}
-              title={labels[key]}
+              title={key === 'logo' ? 'Logotipo' : labels[key]}
               icon="image"
               accessibilityLabel={key === 'logo' ? 'Cambiar logotipo' : 'Cambiar portada'}
               testID={'store-pick-' + key}

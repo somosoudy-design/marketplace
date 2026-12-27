@@ -211,6 +211,8 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
       <View style={{ height: coverHeight, backgroundColor: accent, overflow: 'hidden' }}>
         {s?.cover_path && s.cover_path !== badCover ? (
           <Image
+            accessibilityLabel=""
+            accessible={false}
             onError={() => failCover(s.cover_path)}
             source={{ uri: storeImage(s.cover_path) ?? undefined }}
             style={{ flex: 1 }}

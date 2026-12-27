@@ -33,7 +33,7 @@ export default function AddressesScreen() {
           testID={`addr-row-${a.id}`}
           scaleTo={0.99}
           accessibilityRole="button"
-          accessibilityLabel={`${a.label}${a.is_default ? ', principal' : ''}. ${a.line1}, ${a.city}. Editar`}
+          accessibilityLabel={`${a.label}${a.is_default ? ' Principal' : ''} ${a.line1}, ${a.city} ${a.recipient} · ${a.phone}. Editar dirección`}
           onPress={() => router.push({ pathname: '/addresses/edit', params: { id: a.id } })}
           style={{
             flexDirection: 'row',

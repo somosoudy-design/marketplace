@@ -427,7 +427,7 @@ function LineRow({
       <ScalePressable
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}
         accessibilityRole="link"
-        accessibilityLabel={[l.title, detail].filter(Boolean).join(', ')}
+        accessibilityLabel={[l.title, detail].filter(Boolean).join(' ')}
         onPress={() => router.push({ pathname: '/product/[id]', params: { id: l.product_id, variant: l.variant_id } })}
       >
         <ProductImage

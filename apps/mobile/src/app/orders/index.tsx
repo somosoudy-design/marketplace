@@ -96,14 +96,14 @@ export default function OrdersScreen() {
             accessibilityRole="link"
             accessibilityLabel={[
               `Pedido ${o.number}`,
+              formatOfferPrice(o.total_usd),
               summary.preview,
-              summary.units,
+              shortDate(o.placed_at) + ' · ' + summary.units,
               summary.status,
               summary.payment,
-              formatOfferPrice(o.total_usd),
             ]
               .filter(Boolean)
-              .join(', ')}
+              .join(' ')}
             onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })}
             style={{
               flexDirection: 'row',

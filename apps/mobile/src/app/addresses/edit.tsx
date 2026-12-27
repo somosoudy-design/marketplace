@@ -281,7 +281,7 @@ function AddressForm({
               disabled={!canSave || busy}
               scaleTo={0.99}
               accessibilityRole="button"
-              accessibilityLabel={region ? `Estado: ${region.name}. Cambiar` : 'Elegir estado'}
+              accessibilityLabel={region ? `Estado: ${region.name}. Cambiar` : 'Elige el estado'}
               onPress={() => setRegionSheet(true)}
               style={{
                 minHeight: 50,
@@ -461,6 +461,7 @@ function AddressForm({
               </View>
               <Switch
                 testID="addr-default"
+                accessibilityLabel="Usar como dirección principal"
                 value={f.is_default}
                 onValueChange={(v) => setF((x) => ({ ...x, is_default: v }))}
                 trackColor={{ true: t.colors.brand, false: t.colors.borderStrong }}

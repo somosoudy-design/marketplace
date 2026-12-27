@@ -266,6 +266,7 @@ function SellerItem({ item: p, canEdit }: { item: SellerProduct; canEdit: boolea
         >
           {valid ? (
             <Image
+              accessibilityLabel=""
               source={{ uri: source }}
               onError={() => fail(source)}
               style={{ width: 70, height: 70 }}
