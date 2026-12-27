@@ -14,3 +14,7 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
   Content-Type: text/plain; charset=utf-8
+
+/mayami-sw.js
+  Cache-Control: no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow

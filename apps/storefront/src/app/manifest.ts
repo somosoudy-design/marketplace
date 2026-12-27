@@ -9,6 +9,13 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
+    description: 'Explora el catálogo de MAYAMI, guarda tus favoritos y sigue tus pedidos.',
+    shortcuts: [
+      { name: 'Buscar productos', short_name: 'Buscar', url: '/buscar' },
+      { name: 'Favoritos', url: '/favoritos' },
+      { name: 'Carrito', url: '/carrito' },
+      { name: 'Mis pedidos', short_name: 'Pedidos', url: '/pedidos' },
+    ],
     theme_color: '#5700d9',
     background_color: '#5700d9',
     icons: [

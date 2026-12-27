@@ -275,3 +275,10 @@
     width: 0; margin: 0; visibility: hidden; overflow: hidden;
   }
 }
+
+.header .store-offline {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px;
+  font-size: 13px; line-height: 1.4; font-weight: 600;
+  background: var(--brand-soft); color: var(--brand-pressed);
+}
+.store-offline svg { flex: none; }

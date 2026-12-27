@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Facilitar el regreso al catálogo tras un corte de conexión
+
+Trabajo en curso. S15 quedó publicada y comprobada en mayami.app (b7457f8, b907a4da-fac8-4d81-a5fd-b6363c50886b, 290 recorridos, 40 respuestas y 46 comprobaciones visuales). S16 añade los accesos de la tienda instalada, aviso de conexión y recuperación restringida de documentos sin almacenar ni repetir acciones. Pasaron las pruebas locales y los recorridos de desconexión en ambos motores.
+
+Próxima acción. Validar S16 con las ofertas privadas fuera de Git. Revisar los controles de comunidad del comprador en la web y la aplicación. Se comprobó que la política pública está habilitada. Mantener datos reales y configuración sin cambios.
+
 ## 26 diciembre 2026 · Mantener el catálogo visible y los controles al alcance en el inicio
 
 Trabajo en curso. 328751a publicado y revisado (40 respuestas y 46 pantallas en la repetición). 270 recorridos de la app de prueba completados. El inicio conserva los enlaces y productos que siguen disponibles si falla otra fuente. Se ampliaron el campo al escribir y los accesos móviles, se ajustó el encuadre y se corrigió el filtro rápido. Pasaron 314 pruebas de tienda, tipos, lint, 26 recorridos dirigidos, 12 fallos simulados y 40 revisiones de accesibilidad en dos motores.

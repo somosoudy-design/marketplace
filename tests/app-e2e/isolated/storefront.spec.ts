@@ -2072,3 +2072,46 @@ test.describe('Inicio compacto', () => {
       await fits(page);
     });
 });
+
+test.describe('Tienda instalada', () => {
+  test.use({ serviceWorkers: 'allow', hasTouch: true });
+  test('retomar la categoría después de abrir sin conexión', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    const target = '/buscar?category=audio&sort=price_desc';
+    await open(page, target);
+    await expect(page.getByTestId('product-card').first()).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const ready = await navigator.serviceWorker.getRegistration('/');
+            return ready?.active?.state;
+          }),
+        { timeout: 9000 },
+      )
+      .toBe('activated');
+    const before = await page.evaluate(async () => caches.keys());
+    await context.setOffline(true);
+    try {
+      await expect(page.getByText(/Revisa los precios al volver/)).toBeVisible();
+      const res = await page.reload({ waitUntil: 'domcontentloaded' });
+      expect(res?.status()).toBe(503);
+      expect(res?.headers()['cache-control']).toContain('no-store');
+      await expect(page.getByRole('heading', { name: 'No pudimos conectar' })).toBeVisible();
+      await expect(page).toHaveURL(shop + target);
+      await expect(page.locator('body')).not.toContainText('Audio');
+      await expect(page.getByTestId('product-card')).toHaveCount(0);
+      await fits(page);
+      await page.setViewportSize({ width: 568, height: 320 });
+      await expect(page.getByRole('link', { name: 'Volver a intentar' })).toBeInViewport();
+      await fits(page);
+    } finally {
+      await context.setOffline(false);
+    }
+    await page.getByRole('link', { name: 'Volver a intentar' }).tap();
+    await expect(page).toHaveURL(shop + target);
+    await expect(page.getByTestId('product-card').first()).toBeVisible();
+    await expect(page.getByLabel('Ordenar por', { exact: true })).toHaveValue('price_desc');
+    expect(await page.evaluate(async () => caches.keys())).toEqual(before);
+  });
+});

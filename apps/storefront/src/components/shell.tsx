@@ -1,4 +1,5 @@
 'use client';
+import { StoreConnection } from './store-connection';
 import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { SearchSuggestions } from './search-suggestions';
@@ -135,6 +136,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
         <BrowseNavigation pathname={pathname} hidden={focused} />
+        <StoreConnection pathname={pathname} />
       </header>
       <main id="contenido" tabIndex={-1}>
         {/^\/(?:carrito|checkout|pagar|cuenta|favoritos|direcciones|pedidos|registro|recuperar|notificaciones)(?:\/|$)/.test(pathname) && (
