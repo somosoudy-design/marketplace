@@ -35,13 +35,11 @@ import { useAccount } from '@/lib/providers';
 import { money } from '@/lib/format';
 import { catalogText, catalogSample, localExhibition, photo } from '@/lib/photos';
 import { isRedundantSingleOption, previousPrice, reviewedSelectionInput } from '@/lib/catalog-selection';
-import { addReviewedCart } from '@/lib/cart-intents';
-import { guestCart } from '@/lib/guest-storage';
+import { addCatalogSelection } from '@/lib/cart-intents';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { storefrontDispatch } from '@/lib/dispatch';
 import { encodeProductId, productSharePath, requestedProductVariant } from '@/lib/product-link';
 import { publicRating } from '@/lib/catalog-copy';
-import { guestError } from '@/lib/guest-errors';
 type DetailProps = {
   product: Product;
   metadata: CatalogMetadata;
@@ -197,41 +195,11 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   };
   const add = useMutation({
     networkMode: session ? 'online' : 'always',
-    mutationFn: async (selection: { variantId: string; quantity: number }) => {
-      const choice = resolveProductSelection(input, selection.variantId);
-      const details = metadata.variants.find((v) => v.variant_id === selection.variantId);
-      if (
-        !choice.canBuy ||
-        !choice.variant ||
-        !details ||
-        selection.quantity < 1 ||
-        selection.quantity > choice.maxQuantity
-      )
-        throw new Error('Revisa la opción y la cantidad antes de agregar.');
-      if (session)
-        return addReviewedCart(session.user.id, selection.variantId, selection.quantity, () =>
-          qc.invalidateQueries({ queryKey: ['cart', session.user.id] }),
-        );
-      try {
-        await guestCart.add({
-          product_id: p.id,
-          variant_id: selection.variantId,
-          quantity: selection.quantity,
-          title: p.title,
-          variant_title: details.title,
-          image_path:
-            choice.cover?.path ??
-            (metadata.variants.length === 1 ? (metadata.general_images?.[0]?.path ?? null) : null),
-          price_usd: choice.price_usd!,
-          availability: p.availability,
-          product_condition: choice.condition,
-        });
-      } catch (error) {
-        throw guestError(error);
-      }
-      // A sign-in may finish while this local write is waiting for another tab's storage lock.
-      retryCartSync();
-    },
+    mutationFn: (selection: { variantId: string; quantity: number }) =>
+      addCatalogSelection(
+        p, metadata, selection, session?.user.id,
+        () => qc.invalidateQueries({ queryKey: ['cart', session?.user.id] }), retryCartSync,
+      ),
   });
   const canBuy = resolved.canBuy && availability.purchasable && quantity <= max;
   // Both range and price belong to the same commercial product response. Missing offers never authorize a plan.
@@ -591,10 +559,12 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 <div className="purchase-feedback">
                   {add.isError && (
                     <p role="alert" className="error">
-                      {add.error.message} Puedes volver a intentarlo.
+                      {add.error.message} <Link prefetch={false} href="/carrito">Revisar carrito</Link>
                     </p>
                   )}
-                  <span className="sr-only" role="status">{added ? 'Agregado al carrito' : ''}</span>
+                  {added && add.data && (add.data.quantity !== quantity || add.data.replayed)
+                    ? <p role="status">{add.data.replayed ? 'Se recuperó la confirmación. ' : ''}El carrito registró {add.data.quantity} {add.data.quantity === 1 ? 'unidad' : 'unidades'} de esta opción.</p>
+                    : <span className="sr-only" role="status">{added ? 'Agregado al carrito' : ''}</span>}
                 </div>
               </div>
             </div>

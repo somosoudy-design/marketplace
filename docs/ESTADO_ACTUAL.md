@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Elegir variante y agregar desde el catálogo sin perder la búsqueda
+
+Conserva la selección y el historial. Se volvió a consultar la oferta antes de habilitar la compra rápida y se compartió el alta con la ficha. Compilación, tipos, lint, 301 pruebas y 222 recorridos en Chromium y WebKit en verde. Siguiente paso, contrastar con el parche privado de ofertas y verificar publicación exclusiva de tienda. En paralelo continúan las comprobaciones de usuarios y tiendas del panel.
+
 ## 26 diciembre 2026 · Respetar las unidades ya guardadas y validar el recibo al agregar al carrito
 
 La app y la biblioteca de invitados conservan el subtotal y muestran el límite al repetir la misma selección. La API comprueba el recibo del servidor. Tipos, 219 pruebas de core, 239 de API, 261 de app y 70 recorridos de compra de Expo web en verde. El panel de costos se comprobó y publicó por separado. Queda completar la vista rápida de la tienda y revisar cuentas y tiendas con usuarios ficticios. Sin operaciones ni cambios de permisos reales.

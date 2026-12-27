@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Providers } from '@/lib/providers';
+import { QuickChoice } from '@/components/quick-choice';
 import { Shell } from '@/components/shell';
 import { brand } from '@/lib/format';
 import './globals.css';
 import '@/components/commerce.css';
 import '@/components/information.css';
+import '@/components/quick-choice.css';
 const jakarta = localFont({
   variable: '--font-jakarta',
   display: 'swap',
@@ -36,7 +38,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html data-scroll-behavior="smooth" lang="es-VE" className={jakarta.variable}>
       <body>
         <Providers>
-          <Shell>{children}</Shell>
+          <Shell>{children}<QuickChoice /></Shell>
         </Providers>
       </body>
     </html>

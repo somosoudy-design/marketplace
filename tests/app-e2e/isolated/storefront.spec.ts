@@ -120,7 +120,7 @@ test('una vista previa fallida no bloquea la búsqueda completa', async ({ page 
   await expect(page.getByText('Sin conexión a las sugerencias')).toBeVisible();
   await search.press('Enter');
   await expect(page).toHaveURL(/buscar\?q=USB-C/);
-  await expect(page.getByRole('link', { name: 'Cable USB-C de carga rápida de 100 W' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Cable USB-C de carga rápida de 100 W', exact: true })).toBeVisible();
 });
 
 const pages = [
@@ -1471,3 +1471,207 @@ for (const [index, kind] of cartCases.entries())
     await fits(page);
     expect(errors).toEqual([]);
   });
+
+// Local commercial detail and fictional cart only. No real API can be reached by this suite.
+const quickPath = '/buscar?category=audio';
+const quickApi = api + '/rest/v1/rpc/';
+const quickDialog = (p: Page) => p.getByRole('dialog', { name: 'Compra rápida' });
+const quickButton = (p: Page) => p.getByRole('link', { name: 'Elegir opciones de ' + title, exact: true });
+async function showChoice(p: Page) {
+  await quickButton(p).click();
+  const modal = quickDialog(p);
+  await expect(modal).toBeVisible();
+  await expect(modal.getByTestId('quick-add')).toBeVisible();
+  return modal;
+}
+for (const width of [320, 390, 1280])
+  test('Compra rápida · variante, subtotal, límite y una sola incorporación a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 810 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
+    const requests: string[] = [];
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && req.url().startsWith(quickApi)) requests.push(req.url().slice(quickApi.length));
+    });
+    await open(page, quickPath);
+    expect(requests).not.toContain('product_detail_commercial');
+    const dlg = await showChoice(page);
+    await expect(dlg.getByRole('button', { name: 'Azul · Agotado' })).toBeDisabled();
+    await expect(dlg.getByRole('button', { name: 'Verde' })).toHaveAttribute('aria-pressed', 'true');
+    const add = dlg.getByTestId('quick-add');
+    const plus = dlg.getByRole('button', { name: /Aumentar cantidad/ });
+    await expect(plus).toBeInViewport({ ratio: 0.99 });
+    await expect(add).toBeInViewport({ ratio: 0.99 });
+    await plus.click();
+    await expect(dlg).toContainText('Subtotal $59,80 USD');
+    await dlg.getByRole('button', { name: 'Blanco' }).click();
+    await expect(dlg.getByLabel('Cantidad', { exact: true })).toHaveText('1');
+    await expect(dlg).toContainText('Sin foto de esta opción');
+    await expect(dlg).toContainText('37,50');
+    await expect(dlg.locator('img')).toHaveCount(0);
+    await plus.click();
+    await plus.click();
+    await expect(plus).toBeDisabled();
+    await expect(dlg).toContainText('Subtotal $112,50 USD');
+    await fits(page);
+    await add.evaluate((b) => {
+      (b as HTMLButtonElement).click();
+      (b as HTMLButtonElement).click();
+    });
+    await expect(dlg).toContainText('Blanco · 3 unidades en el carrito');
+    await expect(dlg.getByRole('status').filter({ hasText: 'Carrito actualizado' })).toBeFocused();
+    await fits(page);
+    await dlg.getByRole('button', { name: 'Seguir viendo' }).click();
+    await expect(dlg).toHaveCount(0);
+    await expect(quickButton(page)).toBeFocused();
+    await expect(page).toHaveURL(shop + quickPath);
+    await expect.poll(() => page.evaluate(() => !!history.state?.mayamiChoice)).toBe(false);
+    await showChoice(page);
+    await dlg.getByRole('button', { name: 'Blanco' }).click();
+    await expect(dlg).toContainText('Ya tienes 3 unidades');
+    await expect(add).toHaveCount(0);
+    expect(requests).not.toContain('cart_add_intent');
+    expect(requests.filter((r) => r === 'product_detail_commercial')).toHaveLength(2);
+    await dlg.getByRole('link', { name: 'Ver carrito' }).click();
+    await expect(page).toHaveURL(shop + '/carrito');
+    await expect(page.locator('main')).toContainText('Blanco');
+    await expect(page.locator('main')).toContainText('112,50');
+    await page.goBack();
+    await expect(page).toHaveURL(shop + quickPath);
+    await expect(dlg).toHaveCount(0);
+  });
+test('Compra rápida · teclado, atrás y ficha conservan el listado y la opción', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await open(page, quickPath);
+  const trigger = page.locator('.quick-trigger').nth(2);
+  await trigger.focus();
+  const before = await page.evaluate(() => scrollY);
+  await page.keyboard.press('Enter');
+  const dlg = quickDialog(page);
+  await expect(dlg.getByRole('button', { name: 'Cerrar compra rápida' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect.poll(() => page.evaluate(() => !!history.state?.mayamiChoice)).toBe(false);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+  await trigger.click();
+  await expect(dlg.getByTestId('quick-add')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(shop + quickPath);
+  await expect(dlg).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await showChoice(page);
+  await dlg.getByRole('button', { name: 'Blanco' }).click();
+  await dlg.getByRole('link', { name: 'Ver ficha completa' }).click();
+  await expect(page).toHaveURL(/\/p\/i\/[^?]+\?v=/);
+  await expect(page.getByRole('button', { name: 'Color Blanco' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(shop + quickPath);
+  await expect(dlg).toHaveCount(0);
+});
+
+for (const event of ['stock', 'precio', 'retirado', 'tienda', 'sin internet'] as const)
+  test('Compra rápida · al abrir vuelve a comprobar ' + event, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, quickPath);
+    let calls = 0;
+    await page.route(quickApi + 'product_detail_commercial', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.continue();
+      calls++;
+      if (event === 'sin internet' && calls === 1) return route.abort();
+      const result = await route.fetch();
+      const json = await result.json();
+      const v = json.catalog_metadata.variants[0];
+      if (event === 'stock') v.stock = 0;
+      if (event === 'precio') v.price_usd = 35;
+      if (event === 'retirado') json.catalog_metadata.variants.shift();
+      if (event === 'tienda') json.store_id = 'different';
+      return route.fulfill({ response: result, json });
+    });
+    await quickButton(page).click();
+    const dlg = quickDialog(page),
+      add = dlg.getByTestId('quick-add');
+    if (event === 'stock' || event === 'retirado') {
+      await expect(dlg).toContainText('Elige otra para continuar');
+      await expect(add).toHaveCount(0);
+      await dlg.getByRole('button', { name: 'Blanco' }).click();
+      await expect(dlg).toContainText('37,50');
+      await expect(add).toBeEnabled();
+    } else if (event === 'precio') {
+      await expect(dlg).toContainText('El precio cambió');
+      await expect(dlg).toContainText('29,90');
+      await expect(dlg.locator('.quick-price')).toContainText('35,00');
+      await expect(dlg.locator('del')).toHaveCount(0);
+    } else if (event === 'tienda') {
+      await expect(dlg).toContainText('Esta publicación cambió');
+      await expect(add).toHaveCount(0);
+    } else {
+      await expect(dlg).toContainText('No pudimos comprobar');
+      await expect(add).toHaveCount(0);
+      await dlg.getByRole('button', { name: 'Reintentar' }).click();
+      await expect(add).toBeEnabled();
+      expect(calls).toBe(2);
+    }
+    await fits(page);
+    await dlg.getByRole('button', { name: 'Cerrar compra rápida' }).click();
+    await expect(page).toHaveURL(shop + quickPath);
+  });
+for (const response of ['confirmada', 'perdida', 'otra opción'] as const)
+  test('Compra rápida · cuenta con respuesta ' + response, async ({ page }) => {
+    await signIn(page);
+    await open(page, quickPath);
+    const requests: { p_variant_id: string; p_quantity: number; p_idempotency_key: string }[] = [];
+    const headers = {
+      'access-control-allow-origin': shop,
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': 'POST,OPTIONS',
+    };
+    await page.route(quickApi + 'cart_add_intent', (route) => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      expect(req.headers().authorization).toBe('Bearer local-test-buyer');
+      requests.push(req.postDataJSON());
+      if (response === 'perdida' && requests.length === 1) return route.abort();
+      const variant_id = response === 'otra opción' && requests.length === 1 ? 'unexpected' : variantId;
+      return route.fulfill({ headers, json: { variant_id, quantity: 2, replayed: requests.length > 1 } });
+    });
+    const dlg = await showChoice(page);
+    const add = dlg.getByTestId('quick-add');
+    await add.evaluate((node) => {
+      (node as HTMLButtonElement).click();
+      (node as HTMLButtonElement).click();
+    });
+    if (response !== 'confirmada') {
+      await expect(dlg.getByRole('alert')).toBeVisible();
+      await expect(dlg.getByText('Carrito actualizado', { exact: true })).toHaveCount(0);
+      await expect(add).toBeEnabled();
+      expect(requests).toHaveLength(1);
+      await add.click();
+      await expect(dlg).toContainText('Confirmación recuperada');
+      expect(requests).toHaveLength(2);
+      expect(requests[0]).toEqual(requests[1]);
+    } else {
+      await expect(dlg).toContainText('Carrito actualizado');
+      expect(requests).toHaveLength(1);
+    }
+    expect(requests[0]).toMatchObject({ p_variant_id: variantId, p_quantity: 1 });
+    expect(requests[0]!.p_idempotency_key).toHaveLength(36);
+    await expect(dlg).toContainText(
+      response === 'confirmada' ? '2 unidades en el carrito' : 'Se registraron 2 unidades',
+    );
+    await expect(add).toHaveCount(0);
+  });
+test('Carrito de invitado · la ficha y la compra rápida comparten el límite', async ({ page }) => {
+  await open(page, quickPath);
+  const dlg = await showChoice(page);
+  await dlg.getByRole('button', { name: /Aumentar cantidad/ }).click();
+  await dlg.getByTestId('quick-add').click();
+  await expect(dlg).toContainText('2 unidades en el carrito');
+  await dlg.getByRole('link', { name: 'Ver ficha completa' }).click();
+  await expect(page).toHaveURL(/\/p\/i\//);
+  await page.getByRole('button', { name: /Aumentar cantidad/ }).click();
+  await page.getByRole('button', { name: 'Agregar al carrito', exact: true }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('Ya tienes 2 unidades');
+  await page.getByRole('link', { name: 'Revisar carrito', exact: true }).click();
+  await expect(page).toHaveURL(shop + '/carrito');
+  await expect(page.locator('main')).toContainText('59,80');
+});

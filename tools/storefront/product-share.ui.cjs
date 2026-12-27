@@ -11,7 +11,7 @@ const stubs = {
   './photo': 'export const ProductPhoto=()=>null;', './favorite': 'export const Favorite=()=>null;', './product-card': 'export const ProductGrid=()=>null;',
   '@/lib/providers': 'export const useAccount=()=>({session:null,ready:true,retryCartSync(){}});',
   '@/lib/photos': 'export const catalogText=x=>x,catalogSample=()=>false,localExhibition=false,photo=()=>null;',
-  '@/lib/cart-intents': 'export const addReviewedCart=()=>{throw Error("network forbidden")};',
+  '@/lib/cart-intents': 'export const addCatalogSelection=()=>{throw Error("network forbidden")};',
   '@/lib/guest-storage': 'export const guestCart={add(){throw Error("purchase outside test")}};',
   '@/lib/guest-hooks': 'export const useGuestCartState=()=>({ready:true});',
   '@/lib/guest-errors': 'export const guestError=e=>e;',
