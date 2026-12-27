@@ -1812,7 +1812,72 @@ for (const scenario of transfers)
   });
 
 for (const scenario of interruptions)
-  test('Cambio interrumpido · ' + scenario, async ({page})=>{
-    await page.setViewportSize({width:scenario==='sin guardar'?390:320,height:650});
-    await verifyInterruption(page,'app',scenario,signIn,checkPage);
+  test('Cambio interrumpido · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: scenario === 'sin guardar' ? 390 : 320, height: 650 });
+    await verifyInterruption(page, 'app', scenario, signIn, checkPage);
   });
+
+for (const section of ['/cart', '/explore', '/favorites', '/'])
+  test('Opciones en carga · ' + section, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 790 });
+    if (section === '/favorites') {
+      await savedItems(page, [1, 2, 3, 4], 'mobile');
+      await signIn(page);
+    }
+    let release!: () => void;
+    const wait = new Promise<void>((r) => {
+      release = r;
+    });
+    const endpoint = api + '/rest/v1/rpc/catalog_metadata';
+    await page.route(endpoint, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await wait;
+      return route.continue();
+    });
+    try {
+      await page.goto(section);
+      const item = page.locator('[data-testid^="product-pending-"]').first();
+      await expect(item).toBeVisible();
+      await expect(item).toContainText('Cargando opciones');
+      await expect(item).not.toContainText(/No disponible|Agotado|Por encargo|Quedan|USD/);
+      await expect(item.getByRole('link')).toBeEnabled();
+      const id = (await item.getAttribute('data-testid'))!.slice('product-pending-'.length);
+      if (section === '/cart') {
+        await expect(page.getByTestId('cart-empty-picks')).not.toContainText('No disponible');
+        await item.getByTestId('card-favorite-' + id).click();
+        await expect(item.getByTestId('card-favorite-' + id)).toHaveAttribute('aria-pressed', 'true');
+      }
+      release();
+      const card = page.getByTestId('product-surface-' + id).first();
+      await expect(card).toBeVisible();
+      await expect(card).toContainText('USD');
+      if (section === '/cart') {
+        await expect(page.getByTestId('cart-empty-picks')).toContainText('Por encargo');
+        await expect(card.getByTestId('card-favorite-' + id)).toHaveAttribute('aria-pressed', 'true');
+      }
+      await checkPage(page);
+    } finally {
+      release();
+    }
+  });
+
+test('Opciones en carga · el fallo de conexión permite volver a pedir la opción sin mostrarla agotada', async ({
+  page,
+}) => {
+  let cut = true;
+  await page.route(api + '/rest/v1/rpc/catalog_metadata', (r) =>
+    cut && r.request().method() === 'POST' ? r.abort() : r.continue(),
+  );
+  await page.goto('/cart');
+  const title = 'audifonos-in-ear-estuche';
+  const pending = page.getByTestId('product-pending-' + title);
+  const retry = pending.getByRole('button', { name: /Reintentar opciones/ });
+  await expect(retry).toBeVisible({ timeout: 16000 });
+  await expect(pending).not.toContainText(/No disponible|Agotado|USD/);
+  cut = false;
+  await retry.click();
+  const good = page.getByTestId('product-surface-' + title);
+  await expect(good).toContainText('Por encargo');
+  await expect(good).toContainText('USD');
+  await checkPage(page);
+});

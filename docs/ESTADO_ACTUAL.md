@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Distinguir una carga lenta de una opción agotada en la app
+
+Trabajo en curso. Corregidos los avisos prematuros de indisponibilidad en cuadrículas y recomendaciones. 10 recorridos dirigidos de espera, selección de favoritos y error de red, así como tipos y lint de la app. En la tienda, 32 comprobaciones de accesibilidad de la recuperación de carrito y 40 de respuesta en la copia preparada.
+
+Próxima acción. Completar las pruebas con ofertas de 328751a, comprobar la tienda publicada y revisar inicio y filtros con el catálogo real. App sin distribución.
+
 ## 26 diciembre 2026 · Recuperar el carrito desde la tienda y la app sin duplicar productos
 
 Trabajo en curso. Panel a95c7a2 publicado y verificado (562 recorridos locales, 8 controles de ofertas, 42 comprobaciones públicas, 74 de presentación y 16 enlaces con filtros). Recuperación voluntaria del carrito, separación entre cuentas y lectura por grupos de entrega. Preferencias se suma a las páginas privadas y se conserva la identidad de la tienda sin repetir propiedades. Verificaciones dirigidas con datos locales en ambos motores (26 tienda, 24 app), 341 pruebas API, 303 de tienda sin el ajuste privado, tipos y lint. Sin alterar datos ni permisos.

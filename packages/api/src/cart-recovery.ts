@@ -164,7 +164,7 @@ export function pendingAdditionDescription(
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
-    hourCycle:'h23',
+    hourCycle: 'h23',
     minute: '2-digit',
   });
   const units = row.quantity === 1 ? '1 unidad' : row.quantity + ' unidades';
