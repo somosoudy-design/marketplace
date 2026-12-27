@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Comprueba el acceso completo antes de mostrar el saldo de una tienda
+
+Trabajo en curso. La tienda 0a1723c está activa al 100 % en la versión 8f0757fa-56be-4174-82b1-fa4f6881bc78. Se verificaron las 40 respuestas y las 46 pantallas de producción. La prueba de accesos inconsistentes del panel esperaba el aviso genérico anterior. Ahora exige la pantalla de recuperación de acceso, verifica que no hay resumen ni navegación parciales y comprueba el regreso a la misma sección tras leer de nuevo la lista completa de 251 tiendas. Pasó en ambos motores con datos simulados.
+
+Próxima acción. Repetir toda la validación del panel con las ofertas privadas antes de la publicación.
+
 ## 27 diciembre 2026 · Panel con recuperación de acceso y resultado de cierre de sesión
 
 Trabajo en curso. Los enlaces inexistentes y los fallos de carga muestran rutas de salida en español. La consulta de roles distingue una interrupción de una respuesta sin permisos. La salida mantiene la protección de borradores e informa si solo se confirmó el cierre local. Sin cambios de permisos ni datos. Pasaron 14 recorridos de acceso, 292 pruebas del panel, 41 de herramientas, tipos y lint. La tienda en 0a1723c superó 336 recorridos y la lectura aislada de 173 URL.
