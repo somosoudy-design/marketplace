@@ -121,3 +121,31 @@ test('Acceso · reanuda la lectura de permisos tras recuperar la conexión sin r
   expect(checked).toBeGreaterThan(0);
   expect(submitted).toBe(1);
 });
+
+for (const width of [320, 1280]) {
+  test('Acceso · abre el editor de vendedor solo cuando se pide a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 742 });
+    const premature: string[] = [];
+    const issues: string[] = [];
+    page.on('pageerror', (e) => issues.push(e.message));
+    page.on('request', (r) => {
+      const url = new URL(r.url());
+      if (r.headers()['next-router-prefetch'] && /^\/(vendedor\/productos\/nuevo\/)?__next\./.test(url.pathname))
+        premature.push(url.pathname);
+    });
+    await start(page, '/vendedor', 'seller');
+    const open = page.getByRole('link', { name: 'Nuevo producto', exact: true });
+    await expect(open).toBeVisible();
+    await expect(open).toHaveAttribute('href', '/vendedor/productos/nuevo');
+    await page.waitForLoadState('networkidle');
+    expect(premature).toEqual([]);
+    await open.click();
+    await expect(page).toHaveURL(/\/vendedor\/productos\/nuevo$/);
+    await expect(page.locator('#panel-main h1').first()).toBeVisible();
+    await fits(page);
+    await page.goBack();
+    await expect(open).toBeVisible();
+    await expect(page).toHaveURL(/\/vendedor$/);
+    expect(issues).toEqual([]);
+  });
+}

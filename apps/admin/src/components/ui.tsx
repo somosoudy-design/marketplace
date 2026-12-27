@@ -76,7 +76,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ 
 /** A navigation link that looks like a button (never a button inside a link). */
 export function LinkButton({ href, variant = 'primary', size = 'md', icon: I, className, children }: { href: string; variant?: BtnVariant; size?: 'sm' | 'md'; icon?: LucideIcon; className?: string; children: ReactNode }) {
   return (
-    <Link href={href} className={buttonClass(variant, size, className)}>
+    <Link href={href} prefetch={false} className={buttonClass(variant, size, className)}>
       {I ? <I size={16} /> : null}
       {children}
     </Link>

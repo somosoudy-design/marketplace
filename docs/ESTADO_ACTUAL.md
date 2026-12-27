@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Carga el editor cuando lo elige el vendedor
+
+Trabajo en curso. Se eliminó la descarga anticipada de las pantallas enlazadas desde el logo, el cambio de área y las acciones principales del panel. En los resúmenes de 320 y 1280 px bajó de 5 peticiones a 0 en ventas y de 3 a 0 en administración. Pasaron las pruebas dirigidas de navegación, 292 del panel, 41 de herramientas, tipos y lint. Confirmadas en producción las 173 páginas de la tienda, con 152 fichas, 318 ofertas, 32 grupos, marca publicada en 71 fichas y 0 errores en la última lectura.
+
+Próxima acción. Probar el panel completo con ofertas en la copia de publicación. Continúan en paralelo las pruebas de desconexión y acceso de la app.
+
 ## 27 diciembre 2026 · Comprueba el acceso completo antes de mostrar el saldo de una tienda
 
 Trabajo en curso. La tienda 0a1723c está activa al 100 % en la versión 8f0757fa-56be-4174-82b1-fa4f6881bc78. Se verificaron las 40 respuestas y las 46 pantallas de producción. La prueba de accesos inconsistentes del panel esperaba el aviso genérico anterior. Ahora exige la pantalla de recuperación de acceso, verifica que no hay resumen ni navegación parciales y comprueba el regreso a la misma sección tras leer de nuevo la lista completa de 251 tiendas. Pasó en ambos motores con datos simulados.
