@@ -5,6 +5,16 @@ import { pathToFileURL } from 'node:url';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const now = new Date().toISOString();
+// Keep a stable price snapshot across preview and confirmation. A reused
+// fixture server may run all day. Expiry scenarios provide their own clock.
+let simulatedRateAt = Date.now();
+function activeSnapshotTime() {
+  if (Date.now() - simulatedRateAt > 3600_000) simulatedRateAt = Date.now();
+  return {
+    taken_at: new Date(simulatedRateAt).toISOString(),
+    valid_until: new Date(simulatedRateAt + 7200_000).toISOString(),
+  };
+}
 const samplePayments = ['pending_verification', 'processing', 'pending_verification', 'confirmed', 'rejected'].map(
   (status, i) => ({
     id: '10000000-0000-4000-8000-00000000005' + i,
@@ -942,8 +952,7 @@ export function fixture() {
           usd_usdt_rate: 1,
           bcv_source: 'bcv_official',
           usdt_source: 'binance_p2p',
-          taken_at: now,
-          valid_until: new Date(Date.parse(now) + 7200_000).toISOString(),
+          ...activeSnapshotTime(),
           gap_pct: 1.5,
         },
       ],

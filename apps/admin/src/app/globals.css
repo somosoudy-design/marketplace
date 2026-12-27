@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './product-editor.css';
+@import './costs.css';
 @import './store-profile.css';
 
 @theme inline {

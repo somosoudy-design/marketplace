@@ -199,12 +199,11 @@ function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
                       <button
                         type="button"
                         onClick={() => setOpened(c)}
-                        aria-label={'Abrir reclamo ' + c.number}
                         className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-[16px] p-4 text-left [overflow-wrap:anywhere] transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none md:grid-cols-[minmax(170px,1.1fr)_minmax(120px,1fr)_minmax(132px,auto)_auto] md:gap-x-4 md:px-5"
                       >
                         <span className="flex min-w-0 flex-col gap-1">
                           <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink-3">
-                            <span className="font-bold text-ink">{c.number}</span>
+                            <span className="font-bold text-ink"><span className="sr-only">Abrir reclamo </span>{c.number}</span>
                             {c.orders?.number ? <span>Pedido {c.orders.number}</span> : null}
                           </span>
                           <span className="text-[15px] font-semibold">

@@ -25,7 +25,6 @@ import {
   Tabs,
   Textarea,
   Toggle,
-  cx,
 } from '@/components/ui';
 import { integrationTone, money } from '@/lib/format';
 import { useCategoriesIndex, useStoresIndex } from '@/lib/hooks';
@@ -317,7 +316,7 @@ function PaymentMethods() {
           const manualBlocked = m.kind === 'manual' && !!methodDataError(instructionRows(m), true);
           const blocked = !m.enabled && (automatedBlocked || manualBlocked);
           return (
-            <Card key={m.code} className={cx(!m.enabled && 'opacity-80')}>
+            <Card key={m.code} className={!m.enabled ? 'border-dashed' : undefined}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-xl font-semibold [overflow-wrap:anywhere]">{m.name}</p>

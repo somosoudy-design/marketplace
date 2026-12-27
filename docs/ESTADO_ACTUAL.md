@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Comparar costos por variante y mantener a la vista el campo activo
+
+Tienda ab9439db al 100 % el 26 de diciembre a las 20:17 de Venezuela. Favoritos, carrito y preferencias 200 con noindex. Panel a preparar con estimaciones por variante, revisión de importes, foco, contraste y nombres de acciones. Pasaron 380 recorridos Chromium y WebKit, 251 pruebas del panel, 38 utilidades, tipos, lint y compilación. 144 estados de accesibilidad y 16 del editor. Sin cambiar la tasa, el modo de precio ni el inventario de ninguna tienda. Verificar en copia aislada con ofertas y publicar solo panel si sigue 4d699c08.
+
 ## 26 diciembre 2026 · Precisar el aviso de eliminación y comprobar las fotos en Windows
 
 La confirmación móvil distingue solicitud pendiente y borrado de datos. El control del catálogo usa la ruta nativa en Windows y macOS. Pasan las 12 comprobaciones de privacidad y catálogo, incluidos 53 archivos y 92 asociaciones. En Windows, 4 pruebas adicionales de enlaces simbólicos requieren un permiso del sistema que no se modifica. Verificarlas en Mac. Sin cambios al catálogo, las operaciones ni la aplicación publicada.

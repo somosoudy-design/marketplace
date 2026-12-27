@@ -68,6 +68,65 @@ export function ProductToolbar({
     });
     return () => cancelAnimationFrame(raf);
   }, [jumping, variantIssue]);
+  // The sticky bar can grow when an error appears. Keep the active field and
+  // its label reachable after a keyboard opens or the two-column editor reflows.
+  // Ordinary scrolling never moves the user back to a previously focused field.
+  useEffect(() => {
+    const toolbar = bar.current;
+    if (!toolbar) return;
+    let frame = 0;
+    let newFocus = false;
+    let layoutWidth = window.innerWidth;
+    const adjust = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const focused = newFocus;
+        const reflow = layoutWidth !== window.innerWidth;
+        newFocus = false;
+        layoutWidth = window.innerWidth;
+        const el = document.activeElement;
+        if (
+          !(el instanceof HTMLElement) ||
+          !el.closest('section[id^="product-"]') ||
+          !el.matches('input, textarea, select, button:focus-visible, summary:focus-visible')
+        )
+          return;
+        const viewport = window.visualViewport;
+        const bounds = el.getBoundingClientRect();
+        const offset = viewport?.offsetTop ?? 0;
+        const bottom = offset + (viewport?.height ?? window.innerHeight) - 12;
+        const header = toolbar.getBoundingClientRect();
+        const top = Math.max(offset, header.bottom) + 10;
+        if (!focused && !reflow && (bounds.bottom < 0 || bounds.top > window.innerHeight)) return;
+        const slack = bottom - top - bounds.height;
+        if (slack < 0) {
+          if (focused) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+          return;
+        }
+        // Recenter on orientation/column changes to keep the surrounding
+        // labels in view. Do not realign the page on every keystroke.
+        if (reflow || bounds.top < top || bounds.bottom > bottom) {
+          window.scrollBy({ top: bounds.top - top - slack / 2, behavior: 'instant' });
+        }
+      });
+    };
+    const focus = () => {
+      newFocus = true;
+      adjust();
+    };
+    const observer = new ResizeObserver(adjust);
+    observer.observe(toolbar);
+    document.addEventListener('focusin', focus);
+    window.addEventListener('resize', adjust);
+    window.visualViewport?.addEventListener('resize', adjust);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('focusin', focus);
+      window.removeEventListener('resize', adjust);
+      window.visualViewport?.removeEventListener('resize', adjust);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   useEffect(() => {
     const update = () => {
       if (!bar.current) return;

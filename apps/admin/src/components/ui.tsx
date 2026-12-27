@@ -204,7 +204,7 @@ export function Notice({ tone = 'info', title, children }: { tone?: Tone; title?
   return (
     <div role={tone === 'danger' ? 'alert' : undefined} className={cx('rounded-[14px] px-4 py-3 text-sm', toneClass[tone])}>
       {title ? <p className="font-bold">{title}</p> : null}
-      {children ? <div className={cx(title && 'mt-0.5', 'opacity-90')}>{children}</div> : null}
+      {children ? <div className={cx(title && 'mt-0.5')}>{children}</div> : null}
     </div>
   );
 }
@@ -334,7 +334,7 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
           <thead role={rows ? 'rowgroup' : undefined}>
             <tr role={rows ? 'row' : undefined} className="border-b border-line text-[12px] uppercase tracking-wide text-ink-3">
               {head.map((h, i) => (
-                <th key={i} role={rows ? 'columnheader' : undefined} scope="col" className="whitespace-nowrap px-4 py-2.5 font-bold first:pl-5 last:pr-5">{h}</th>
+                <th key={i} role={rows ? 'columnheader' : undefined} scope="col" className="whitespace-nowrap px-4 py-2.5 font-bold first:pl-5 last:pr-5">{typeof h === 'string' && !h.trim() ? <span className="sr-only">Acciones</span>:h}</th>
               ))}
             </tr>
           </thead>

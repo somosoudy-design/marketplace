@@ -233,7 +233,7 @@ function PanelContent({area, children}: ShellProps) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
       <a className="panel-skip sr-only" href="#panel-main" hidden={open}>Ir al contenido</a>
-      <aside ref={sidebar} id="panel-navigation" role={open ? 'dialog' : undefined} aria-modal={open || undefined} aria-label={open ? 'Menú de navegación' : undefined} className={cx('fixed inset-y-0 left-0 z-40 flex w-[min(272px,calc(100vw_-_44px))] flex-col border-r border-line bg-surface px-3 py-5 transition-transform motion-reduce:transition-none lg:visible lg:sticky lg:top-0 lg:h-dvh lg:w-[264px] lg:translate-x-0', open ? 'translate-x-0' : 'invisible -translate-x-full')}>
+      <aside ref={sidebar} id="panel-navigation" role={open ? 'dialog' : undefined} aria-modal={open || undefined} aria-label={open ? 'Menú de navegación' : 'Panel de navegación'} className={cx('fixed inset-y-0 left-0 z-40 flex w-[min(272px,calc(100vw_-_44px))] flex-col border-r border-line bg-surface px-3 py-5 transition-transform motion-reduce:transition-none lg:visible lg:sticky lg:top-0 lg:h-dvh lg:w-[264px] lg:translate-x-0', open ? 'translate-x-0' : 'invisible -translate-x-full')}>
         <div className="mb-3 flex items-center justify-between gap-1">
           <Link href="/" onClick={() => { if (open) closeMenu(); }} className="flex min-h-[44px] min-w-0 items-center gap-2.5 px-3">
             <span className="flex min-w-0 flex-col items-start gap-0.5">
@@ -296,7 +296,7 @@ function PanelContent({area, children}: ShellProps) {
       </aside>
       {open ? <button type="button" aria-label="Cerrar menú" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-30 bg-[var(--overlay)] lg:hidden" onClick={() => closeMenu()} /> : null}
       <div className="min-w-0" inert={open}>
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur lg:hidden">
+        <header aria-label="Controles del panel" className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur lg:hidden">
           <button ref={menuButton} type="button" aria-expanded={open} aria-controls="panel-navigation" onClick={() => { opener.current = menuButton.current; setOpen(true); }} className="min-h-[44px] min-w-[44px] rounded-[10px] border border-line-strong px-3 py-1.5 text-sm font-semibold">Menú</button>
           <BrandMark />
           <button ref={searchButton} type="button" aria-label="Buscar una sección" aria-controls="panel-navigation" aria-expanded={open}
@@ -304,7 +304,7 @@ function PanelContent({area, children}: ShellProps) {
             onClick={() => { opener.current = searchButton.current; focusSearch.current = true; setOpen(true); }}>
             <Search size={20} aria-hidden />
           </button>
-        </div>
+        </header>
         <main id="panel-main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] px-4 py-5 sm:px-8 sm:py-7">{children}</main>
       </div>
     </div>
