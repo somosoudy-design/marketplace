@@ -212,3 +212,33 @@ function DescriptionLines({ lines, specifications }: { lines: string[]; specific
     );
   });
 }
+
+/** Keep long option lists keyboard and touch accessible with the platform picker. */
+export function OptionList({ heading, selected, choices, disabled, onPick }: {
+  heading: string;
+  selected: string;
+  choices: { id: string; label: string; disabled?: boolean }[];
+  disabled: boolean;
+  onPick: (id: string) => void;
+}) {
+  const current = choices.find((v) => v.id === selected);
+  return (
+    <label className="variant-list">
+      <span aria-hidden="true">{current?.label ?? 'Elige una opción'}</span>
+      <select
+        aria-label={heading}
+        disabled={disabled}
+        value={current?.id ?? ''}
+        onChange={(event) => {
+          const next = choices.find((v) => v.id === event.currentTarget.value);
+          if (next && !next.disabled && !disabled) onPick(next.id);
+        }}
+      >
+        {!current && <option disabled value="">Elige una opción</option>}
+        {choices.map((v) => (
+          <option key={v.id} value={v.id} disabled={v.disabled}>{v.label}</option>
+        ))}
+      </select>
+    </label>
+  );
+}

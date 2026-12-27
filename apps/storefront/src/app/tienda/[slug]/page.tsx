@@ -26,7 +26,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     const canonical = listing.alternates?.canonical?.toString();
     const logo = store.id === MAYAMI_STORE_ID && (!store.logo_path || store.logo_path === 'demo/kora-logo.webp')
       ? '/brand/pwa/icon-512.png' : publicImageUrl(env.url, 'stores', store.logo_path);
-    const images = logo ? [{ url: logo, alt: name }] : undefined;
+    const images = logo?.startsWith('https://') || logo === '/brand/pwa/icon-512.png'
+      ? [{ url: logo, alt: name }]
+      : Array.isArray(listing.openGraph?.images) && listing.openGraph.images.length
+        ? listing.openGraph.images : [{ url: '/brand/pwa/icon-512.png', alt: 'MAYAMI' }];
     return {
       title: store.id === MAYAMI_STORE_ID ? { absolute: title } : title, description,
       alternates: listing.alternates, robots: listing.robots,

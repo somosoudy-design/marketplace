@@ -82,3 +82,37 @@ export function publicRating(item: Pick<ProductDetail, 'rating_avg' | 'rating_co
   if (!Number.isInteger(count) || count <= 0 || score == null || !Number.isFinite(score) || score < 1 || score > 5) return null;
   return { ratingValue: Number(score.toFixed(1)), ratingCount: count };
 }
+
+type DescribedItem = Pick<ProductDetail, 'description' | 'highlights'>;
+function declaredLines(item: DescribedItem) {
+  return [item.description ?? '', ...(item.highlights ?? [])]
+    .flatMap((value) => value.split(/\r?\n/))
+    .map((line) => clean(line.replace(/^[\s*•–-]+/u, '').replace(/\*\*/g, '')));
+}
+
+/** Use only an unambiguous manufacturer field already shown on the item.
+ * Shop names, compatibility text, titles and "Marca y modelo" are not brand fields. */
+export function publishedBrand(item: DescribedItem & Pick<ProductDetail, 'brand_name'>) {
+  const names = declaredLines(item)
+    .map((row) => row.match(/^marca\s*:\s*(.+)$/iu)?.[1]?.trim())
+    .filter((v): v is string => !!v);
+  const field = clean(item.brand_name);
+  if (field) names.unshift(field);
+  if (!names.length || new Set(names.map((n) => n.toLowerCase())).size !== 1) return;
+  const name = names[0]!;
+  if (
+    name.length > 65 ||
+    !/^[\p{L}\p{N}][\p{L}\p{N} .+'\u2019&®()_-]*$/u.test(name) ||
+    /^(?:sin marca|gen[eé]ric[oa]|s[ /]?m|no (?:aplica|disponible|indicad[ao]|especificad[ao]|confirmad[ao])|desconocid[ao]|varias?|ningun[ao]|n[ /]?a|otros?|unbranded|marca blanca|por confirmar)\b/iu.test(
+      name,
+    )
+  )
+    return;
+  return name;
+}
+
+export function publishedShades(item: DescribedItem, count: number) {
+  if (count < 2) return false;
+  const rows = declaredLines(item).filter((s) => /^tonos\s*:/iu.test(s));
+  return rows.length === 1 && rows[0]?.match(/^tonos\s*:\s*(\d+) a elegir\.?$/iu)?.[1] === String(count);
+}

@@ -133,7 +133,16 @@ const twins = [
     store_name: soundVendor.name,
   },
 ];
-const samplesById = [...cards, ...twins];
+// Direct links only. These choices must never change pagination or catalog totals.
+const examples = [
+  { ...cards[0], id: id(961), slug: 'tallas', title: 'Franelas en tres colores',
+    labels: ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((size) => 'Mix negro/gris/blanco / Talla ' + size) },
+  { ...cards[0], id: id(962), slug: 'modelos', title: 'Forro para celular',
+    labels: [11, 12, 13, 14, 15, 16].flatMap((n) => ['', ' Pro', ' Pro Max'].map((suffix) => 'iPhone ' + n + suffix)) },
+  { ...cards[0], id: id(963), slug: 'iniciales', title: 'Cadena con inicial',
+    labels: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((value) => 'Letra ' + value) },
+];
+const samplesById = [...cards, ...twins, ...examples];
 function detail(card) {
   if (!card) return null;
   const num = samplesById.indexOf(card) + 1;
@@ -141,11 +150,11 @@ function detail(card) {
     ? [{ id: id(400 + num), path: card.image_path, width: 1024, height: 1024, sort: 0, alt: card.title }]
     : [];
   const colors = num === 1 || card.id === twins[0].id ? ['Verde', 'Blanco', 'Azul'] : [];
-  const variants = (colors.length ? colors : [null]).map((color, i) => ({
-    id: id(num * 10 + i + 100),
-    variant_id: id(num * 10 + i + 100),
+  const variants = (card.labels?.map(() => null) ?? (colors.length ? colors : [null])).map((color, i) => ({
+    id: id((card.labels ? num * 100 : num * 10) + i + 100),
+    variant_id: id((card.labels ? num * 100 : num * 10) + i + 100),
     sku: 'TEST-' + num + '-' + i,
-    title: color ?? 'Única',
+    title: card.labels?.[i] ?? color ?? 'Única',
     options: color ? { Color: color } : {},
     price_usd: i === 1 ? 37.5 : card.price_usd,
     stock: i === 2 ? 0 : card.stock_total,

@@ -54,3 +54,81 @@ export function isRedundantSingleOption(variants: readonly { id: string; title: 
     && Object.keys(only.options ?? {}).length === 0
     && !only.color?.trim();
 }
+
+type WrittenOption = { title: string; options?: Record<string, string> | null; color?: string | null };
+function stated(option: WrittenOption, match: RegExp) {
+  const values = Object.entries(option.options ?? {})
+    .filter(([k, v]) => match.test(k.trim()) && typeof v === 'string' && v.trim())
+    .map(([, v]) => v.trim());
+  return new Set(values).size > 1 ? null : values[0];
+}
+
+/** Losslessly read explicit attributes used in older titles. Nothing here
+ * selects an item or changes its id, eligibility, price, ordering or images. */
+export function printedOption(option: WrittenOption, shades = false) {
+  const name = option.title?.trim() ?? '';
+  const part = name.match(/^(?:(.+?)\s+\/\s+)?talla\s+((?:petite\s+)?(?:[2-9]?X{0,4}[SL]|M|\d{1,3}(?:[,.]\d)?))$/iu);
+  const size = stated(option, /^(?:talla|tamaño|size)$/i);
+  const color = stated(option, /^(?:color|colour|tono)$/i);
+  const sizeText = part?.[2];
+  const prefix = part?.[1]?.trim() ?? '';
+  const consistent = size === undefined || (!!size && sizeText?.toLowerCase() === size.toLowerCase());
+  const tone = /^tono\s+\S/i.test(name);
+  return {
+    size: size === null || (sizeText && !consistent) ? undefined : (size ?? sizeText),
+    ambiguousColor: color === null,
+    sizePart: consistent ? sizeText : undefined,
+    prefix,
+    letter: name.match(/^letra\s+([A-ZÑ])$/iu)?.[1],
+    model: /^iPhone (?:\d{1,2}[A-Za-z]?|Air)(?: (?:Plus|Pro(?: Max)?|mini|Max|Air))?$/i.test(name),
+    tone,
+    color:
+      color === null
+        ? undefined
+        : (color ??
+          (option.color?.trim() || ((tone || shades) && name && !/^[uú]nica$/iu.test(name) ? name : undefined))),
+    material: stated(option, /^material$/i) ?? undefined,
+  };
+}
+
+export function optionPresentation(
+  variants: readonly (WrittenOption & { id: string })[],
+  declared: string,
+  shades = false,
+) {
+  const facts = variants.map((v) => printedOption(v, shades));
+  const distinct = (values: (string | undefined)[]) =>
+    values.length > 1 && values.every(Boolean) && new Set(values.map((s) => s?.toLowerCase())).size === values.length;
+  const uniform = new Set(facts.map((f) => f.prefix)).size === 1;
+  const simple = variants.every(
+    (v) =>
+      !v.color?.trim() &&
+      !Object.entries(v.options ?? {}).some(([k, val]) => val?.trim() && !/^(?:talla|size|tamaño)$/i.test(k.trim())),
+  );
+  const sizes = simple && uniform && distinct(facts.map((f) => f.sizePart)) && /^(?:opciones|talla)$/i.test(declared);
+  const letters =
+    variants.every((v) => !v.color?.trim() && !Object.values(v.options ?? {}).some((val) => val?.trim())) &&
+    distinct(facts.map((f) => f.letter)) &&
+    /^(?:opciones|letra)$/i.test(declared);
+  const compact = sizes || letters;
+  const many = variants.length >= 8 && !compact;
+  const heading = sizes
+    ? 'Talla'
+    : letters
+      ? 'Letra'
+      : declared !== 'Opciones'
+        ? declared
+        : facts.length && (shades || facts.every((f) => f.tone))
+          ? 'Tono'
+          : facts.length && facts.every((f) => f.model)
+            ? 'Modelo de iPhone'
+            : 'Opciones';
+  const short = new Map<string, string>();
+  if (compact) variants.forEach((v, i) => short.set(v.id, sizes ? facts[i]!.sizePart! : facts[i]!.letter!));
+  return {
+    heading,
+    prefix: sizes ? facts[0]!.prefix : '',
+    mode: sizes ? 'sizes' : letters ? 'letters' : many ? 'list' : 'choices',
+    short,
+  };
+}

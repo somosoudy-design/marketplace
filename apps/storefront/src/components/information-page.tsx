@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { ComponentType, ReactNode } from 'react';
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, List, Mail } from 'lucide-react';
 import Link from 'next/link';
@@ -9,6 +10,17 @@ export function information(slug: InformationSlug) {
   if (!page) throw new Error('Information page unavailable');
   return page;
 }
+export function informationMetadata(slug: Exclude<InformationSlug, 'eliminar-cuenta'>): Metadata {
+  const { title, lead: description } = information(slug);
+  const url = '/' + slug;
+  const images = [{ url: '/brand/pwa/icon-512.png', alt: 'MAYAMI' }];
+  return {
+    title, description, alternates: { canonical: url },
+    openGraph: { type: 'website', siteName: 'MAYAMI', locale: 'es_VE', url, title, description, images },
+    twitter: { card: 'summary', title, description, images },
+  };
+}
+
 function StandardIntro({ children }: { children: ReactNode }) {
   return (
     <>

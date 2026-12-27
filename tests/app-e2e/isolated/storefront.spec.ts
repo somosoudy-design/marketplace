@@ -2370,3 +2370,122 @@ test('Cambio de versión de la tienda · imagen interrumpida', async ({ page }) 
   await expect(page.getByRole('button', { name: /Filtros/ }).first()).toBeVisible();
   await ignorePhotoFailure(page);
 });
+
+const threeChoices = [
+  '/p/i/oKAAAAAAQACAAAAAAAAJYQ',
+  '/p/i/oKAAAAAAQACAAAAAAAAJYg',
+  '/p/i/oKAAAAAAQACAAAAAAAAJYw',
+] as const;
+
+test('Opciones extensas · la talla y la inicial siguen a la vista al cambiar y volver', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, threeChoices[0]);
+  const picker = page.locator('#product-options');
+  await expect(picker.locator('.variant-context')).toHaveText('Mix negro/gris/blanco');
+  const button = picker.getByRole('button', { name: 'Talla XXL', exact: true });
+  await expect(button).toHaveText('XXL');
+  await expect(picker.getByRole('button', { name: 'Talla M · Agotado' })).toBeVisible();
+  await page
+    .locator('.purchase-quantity')
+    .getByRole('button', { name: /Aumentar cantidad/ })
+    .click();
+  await button.click();
+  await expect(page.locator('.purchase-option-label')).toHaveText('Talla XXL');
+  await expect(page.locator('.purchase-quantity output')).toHaveText('1');
+  await expect(page).toHaveURL(/\?v=/);
+  await page.reload();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.purchase-option').click();
+  await expect(button).toBeFocused();
+  await fits(page);
+  await open(page, threeChoices[2]);
+  await expect(picker.getByRole('button')).toHaveCount(26);
+  await picker.getByRole('button', { name: 'Letra Z' }).click();
+  await expect(page.locator('.purchase-option-label')).toHaveText('Letra Z');
+  await fits(page);
+});
+
+test('Opciones extensas · modelo agotado, cambio, enlace y regreso a la lista', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, threeChoices[1]);
+  const picker = page.locator('#product-options');
+  const list = picker.getByRole('combobox', { name: 'Modelo de iPhone' });
+  await expect(list.locator('option')).toHaveCount(18);
+  await expect(picker.locator('.variant-context')).toHaveText('18 opciones');
+  expect(await picker.evaluate((el) => el.clientHeight)).toBeLessThan(145);
+  await list.selectOption({ label: 'iPhone 11 Pro Max · Agotado' });
+  await expect(page.locator('.purchase-option-label')).toHaveText('iPhone 11 Pro Max');
+  await expect(page.getByRole('button', { name: 'Agregar al carrito', exact: true })).toHaveCount(0);
+  await page.locator('.purchase-option').click();
+  await expect(list).toBeFocused();
+  await list.selectOption({ label: 'iPhone 16 Pro Max' });
+  await expect(page.locator('.purchase-option-label')).toHaveText('iPhone 16 Pro Max');
+  await expect(page.getByRole('button', { name: 'Agregar al carrito', exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/\?v=/);
+  const id = await list.inputValue();
+  await page.reload();
+  await expect(list).toHaveValue(id);
+  await expect(picker.locator('.variant-list > span')).toHaveText('iPhone 16 Pro Max');
+  await fits(page);
+});
+
+test('Opciones extensas · compra rápida respeta el modelo y sus existencias', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, quickPath);
+  await page.route(quickApi + 'product_detail_commercial', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.continue();
+    const result = await route.fetch();
+    const json = await result.json();
+    const first = json.catalog_metadata.variants[0];
+    json.option_names = [];
+    json.catalog_metadata.variants = json.variants = Array.from({ length: 9 }, (_, i) => ({
+      ...first,
+      id: i ? example.slice(0, -1) + i : first.variant_id,
+      variant_id: i ? example.slice(0, -1) + i : first.variant_id,
+      options: {},
+      color: null,
+      stock: i === 2 ? 0 : 3,
+      title: 'iPhone ' + (i + 9),
+      price_usd: i ? 12 + i : first.price_usd,
+      images: i ? [] : first.images,
+    }));
+    await route.fulfill({ response: result, json });
+  });
+  const modal = await showChoice(page);
+  const select = modal.getByRole('combobox', { name: 'Modelo de iPhone' });
+  await expect(select.locator('option').nth(2)).toHaveText('iPhone 11 · Agotado');
+  const sold = select.locator('option').nth(2);
+  await expect(sold).toHaveJSProperty('disabled', true);
+  const original = await select.inputValue();
+  await select.evaluate((node: HTMLSelectElement) => {
+    node.selectedIndex = 2;
+    node.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(select).toHaveValue(original);
+  await modal.getByRole('button', { name: /Aumentar cantidad/ }).click();
+  await select.selectOption({ label: 'iPhone 17' });
+  await expect(modal.getByLabel('Cantidad', { exact: true })).toHaveText('1');
+  await expect(modal).toContainText('$20,00 USD');
+  await modal.getByRole('button', { name: /Aumentar cantidad/ }).click();
+  await expect(modal).toContainText('Subtotal $40,00 USD');
+  await expect(modal.getByRole('link', { name: 'Ver ficha completa' })).toHaveAttribute('href', /\?v=/);
+  await fits(page);
+});
+
+test('Opciones extensas · los enlaces permiten cambiar de modelo sin JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 568 } });
+  try {
+    await context.route('**/*', (r) =>
+      [shop, api].includes(new URL(r.request().url()).origin) ? r.continue() : r.abort(),
+    );
+    const page = await context.newPage();
+    await page.goto(shop + threeChoices[1]);
+    await expect(page.locator('#product-options select')).toBeHidden();
+    const link = page.locator('.plain-options').getByRole('link', { name: 'iPhone 16 Pro Max' });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'true');
+    await expect(page).toHaveURL(/\?v=/);
+  } finally {
+    await context.close();
+  }
+});

@@ -138,6 +138,7 @@ export default async function Home() {
   return (
     <div className="market-home" id="explorar">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: identity }} />
+      <h1 className="sr-only">{title}</h1>
       <div className="wrap">
         <HomeCampaigns categories={categories} tabletHref={tabletHref} />
         <div className="home-categories">

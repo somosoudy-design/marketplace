@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, Package, ShoppingBag } from 'lucide-react';
 import { addCatalogSelection } from '@/lib/cart-intents';
 import { useAccount } from '@/lib/providers';
 import { useGuestCartState } from '@/lib/guest-hooks';
-import { reviewedSelectionInput, previousPrice, isRedundantSingleOption } from '@/lib/catalog-selection';
+import { reviewedSelectionInput, previousPrice, isRedundantSingleOption, optionPresentation } from '@/lib/catalog-selection';
 import { catalogText, catalogSample } from '@/lib/photos';
 import { productSharePath } from '@/lib/product-link';
 import { storefrontDispatch } from '@/lib/dispatch';
@@ -18,7 +18,8 @@ import { ProductPhoto } from './photo';
 import { QuantityControl } from './quantity-control';
 import { ColorDot, optionColorLabel } from './color-dot';
 import { CatalogPrice } from './catalog-price';
-import { OfferStatus } from './offer';
+import { OfferStatus, OptionList } from './offer';
+import { publishedShades } from '@/lib/catalog-copy';
 
 function units(n: number) {
   return n === 1 ? '1 unidad' : n + ' unidades';
@@ -72,6 +73,10 @@ export function QuickDetail({
   const detail = productSharePath(p.slug, current?.id, p.id);
   const stage = canBuy ? storefrontDispatch(p.availability, p.lead_min_days, p.lead_max_days) : null;
   const options = variants.length > 0 && !isRedundantSingleOption(variants, current?.id);
+  const declared = variantAttributeLabel(p.option_names, variants);
+  const attribute = declared === 'Opciones' && variants.length && variants.every((v) => optionColorLabel(v))
+    ? 'Color' : declared;
+  const presentation = optionPresentation(variants, attribute, publishedShades(p, variants.length));
   const mutationKey = ['cart-write', session?.user.id ?? 'guest'];
   const add = useMutation({
     networkMode: 'always',
@@ -112,6 +117,12 @@ export function QuickDetail({
     if (adding.current || confirmed || !allowed) return;
     adding.current = true;
     add.mutate({ variantId: selected, quantity });
+  }
+  function choose(id: string) {
+    if (adding.current || selected === id || !resolveProductSelection(input, id).canBuy) return;
+    select(id);
+    change(1);
+    add.reset();
   }
   const selectedLabel = current ? variantDisplayTitle(current.title, current.options) : null;
   return (
@@ -163,8 +174,27 @@ export function QuickDetail({
             )}
             {options && (
               <fieldset className="quick-options" disabled={busy}>
-                <legend>{variantAttributeLabel(p.option_names, variants)}</legend>
-                <div>
+                <legend>{presentation.heading}
+                  {presentation.prefix && <span className="variant-context">{presentation.prefix}</span>}
+                  {presentation.mode === 'list' && <span className="variant-context">{variants.length} opciones</span>}
+                </legend>
+                {presentation.mode === 'list' ? (
+                  <OptionList
+                    heading={presentation.heading}
+                    selected={selected}
+                    disabled={busy}
+                    onPick={choose}
+                    choices={variants.map((v, i) => {
+                      const sold = !resolveProductSelection(input, v.id).canBuy;
+                      return {
+                        id: v.id,
+                        label: (variantDisplayTitle(v.title, v.options) ?? 'Opción ' + (i + 1)) +
+                          (sold ? (v.stock === 0 ? ' · Agotado' : ' · No disponible') : ''),
+                        disabled: sold,
+                      };
+                    })}
+                  />
+                ) : <div data-options={presentation.mode}>
                   {variants.map((v, i) => {
                     const option = resolveProductSelection(input, v.id);
                     const name = variantDisplayTitle(v.title, v.options) ?? 'Opción ' + (i + 1);
@@ -175,23 +205,19 @@ export function QuickDetail({
                         type="button"
                         key={v.id}
                         disabled={sold}
+                        data-unavailable={sold || undefined}
                         aria-pressed={selected === v.id}
-                        onClick={() => {
-                          if (adding.current || selected === v.id) return;
-                          select(v.id);
-                          change(1);
-                          add.reset();
-                        }}
+                        onClick={() => choose(v.id)}
                       >
                         {color ? <ColorDot label={color} /> : null}
                         <span>
-                          {name}
+                          {presentation.short.get(v.id) ?? name}
                           {sold ? ' · ' + (v.stock === 0 ? 'Agotado' : 'No disponible') : ''}
                         </span>
                       </button>
                     );
                   })}
-                </div>
+                </div>}
               </fieldset>
             )}
             {notice && <p className="quick-note">{notice}</p>}

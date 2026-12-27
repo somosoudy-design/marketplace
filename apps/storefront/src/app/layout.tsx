@@ -47,7 +47,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           .app-shell .product-share-trigger, .app-shell .store-share-trigger,
           .app-shell .card-purchase > .quick-trigger, .app-shell .product-auxiliary,
           .app-shell .gallery-open, .app-shell .gallery-choices, .app-shell .product-gallery-pagination,
-          .app-shell .product-gallery .thumbnails, .app-shell .variant-picker button,
+          .app-shell .product-gallery .thumbnails, .app-shell .variant-picker button, .app-shell .variant-picker .variant-list,
           .app-shell .product-page .purchase-action, .app-shell .mobile-limit, .app-shell .detail-installment-action,
           .app-shell .product-reviews, .app-shell .product-questions,
           .app-shell .product-rating-link, .app-shell .seller-question { display:none; }

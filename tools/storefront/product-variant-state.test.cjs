@@ -272,3 +272,21 @@ test('historical exact color labels get a swatch without treating kits or confli
   assert.equal(optionColorLabel({ title: 'Borgoña', options: { Color: 'Negro', color: 'Blanco' } }), null);
   assert.equal(optionColorLabel({ title: 'Negro', options: { Color: 'Borgoña' } }), 'Borgoña');
 });
+
+test('compact labels never merge distinct combinations or hide a declared difference', () => {
+  const examples = (labels, more = {}, attr = 'Opciones') =>
+    selection.optionPresentation(labels.map((title, i) => ({ title, id: String(i), ...more })), attr);
+  const pack = examples(['Negro/azul / Talla S', 'Negro/azul / Talla M']);
+  assert.equal(pack.heading, 'Talla');
+  assert.equal(pack.prefix, 'Negro/azul');
+  assert.equal(pack.short.get('1'), 'M');
+  assert.equal(examples(['Letra A', 'Letra B']).short.get('0'), 'A');
+  for (const sample of [
+    examples(['Talla XS', 'Talla XS']), examples(['Letra A', 'Letra A']),
+    examples(['Negro / Talla XS', 'Rosa / Talla XL']),
+    examples(['Letra A', 'Letra B'], { options: { Material: 'Latón' } }),
+    examples(['Talla XS', 'Talla S'], { color: 'Azul' }), examples(['Talla XS', 'Talla S'], {}, 'Capacidad'),
+  ]) assert.equal(sample.short.size, 0);
+  assert.equal(selection.printedOption({ title: 'Talla XS', options: { Talla: 'L' } }).size, undefined);
+  assert.equal(selection.printedOption({ title: 'Verde', options: { Color: 'Rojo', color: 'Negro' } }).ambiguousColor, true);
+});

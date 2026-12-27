@@ -14,7 +14,7 @@ export function HomeCampaigns({ categories, tabletHref }: { categories: Readonly
       <div className={tabletHref ? "campaign-lead campaign-tablet-feature" : "campaign-lead"}>
         <div className="campaign-copy">
           <span className="campaign-label">{tabletHref ? 'Tecnología' : 'Catálogo'}</span>
-          <h1>{tabletHref ? <>Tablet <span>YQ10S MAX</span></> : <>Lo nuevo<br />en MAYAMI</>}</h1>
+          <h2>{tabletHref ? <>Tablet <span>YQ10S MAX</span></> : <>Lo nuevo<br />en MAYAMI</>}</h2>
           <p>{tabletHref ? '128 GB con teclado, mouse, lápiz y funda.' : 'Tecnología, belleza y mucho más.'}</p>
           <Link href={tabletHref ?? '/buscar?sort=newest'} prefetch={false} className="campaign-button">
             {tabletHref ? 'Ver tablet' : 'Explorar'} <ArrowRight size={19} aria-hidden="true" /><LinkProgress />

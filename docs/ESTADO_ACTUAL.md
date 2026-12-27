@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Simplificar tallas y modelos y completar datos visibles de producto para buscadores
+
+Trabajo en curso. Las fichas y la compra rápida pasan 36 recorridos dirigidos y 54 casos de selección y datos para buscadores. Se conservan los comandos del carrito, opciones y enlaces originales. Se mantiene la revisión privada de precios fuera de Git.
+
+En producción. La tienda publicada desde 18ebf03 conserva la posición de los precios con la tasa, también en las tarjetas con descuento. Se completaron 40 comprobaciones de respuesta, 46 pantallas, 26 mediciones sin desplazamiento y 4 recorridos de la PWA. El panel desde 9ef73a6 superó 570 recorridos, 8 controles de oferta y 4 cambios de versión en local. La comprobación pública del panel y la validación integral en una copia limpia de la tienda son el siguiente paso.
+
 ## 27 diciembre 2026 · Comprobar por separado las dos protecciones del acceso al panel
 
 Trabajo en curso. La prueba antigua esperaba poder rellenar un acceso incompleto. Ahora exige los controles desactivados y conserva, en una segunda comprobación local, el envío nativo por POST sin credenciales en la dirección. Pasaron cuatro comprobaciones dirigidas en dos navegadores con el panel local. Las primeras cuatro simulaciones de actualización recuperan los dos archivos que faltaban en el panel.

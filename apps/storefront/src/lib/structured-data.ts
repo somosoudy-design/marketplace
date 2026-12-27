@@ -1,10 +1,10 @@
 import { publicImageUrl, type ProductDetail } from '@kora/api';
-import { MAYAMI_STORE_ID, publicStorePath, resolveProductSelection, variantDisplayTitle } from '@kora/core';
-import { reviewedSelectionInput } from './catalog-selection';
+import { MAYAMI_STORE_ID, publicStorePath, resolveProductSelection, variantDisplayTitle, variantSwatchLabel } from '@kora/core';
+import { printedOption, reviewedSelectionInput } from './catalog-selection';
 import { productSharePath } from './product-link';
 import { categoryPath, indexableProduct, siteOrigin } from './site-index';
 import { storeDisplayName } from './store-presentation';
-import { productIntro, publicRating } from './catalog-copy';
+import { productIntro, publicRating, publishedBrand, publishedShades } from './catalog-copy';
 
 // JSON-LD is embedded in HTML. Seller copy must never close the script element.
 export function jsonLd(value: unknown) {
@@ -21,13 +21,15 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
     '@id': p.store_id === MAYAMI_STORE_ID ? siteOrigin + '/#tienda' : undefined,
     url: p.store_slug ? siteOrigin + publicStorePath({ id: p.store_id, slug: p.store_slug }) : undefined,
   };
+  const brand = publishedBrand(p);
   const common = {
     name: p.title,
     description: productIntro(p) || p.title,
-    brand: p.brand_name?.trim() ? { '@type': 'Brand', name: p.brand_name.trim() } : undefined,
+    brand: brand ? { '@type': 'Brand', name: brand } : undefined,
     category: p.category_name || undefined,
   };
   const variants = data.variants.filter(v => v.active);
+  const shades = publishedShades(p, variants.length);
   const rating = publicRating(p);
   const aggregateRating = rating ? { '@type': 'AggregateRating', ...rating } : undefined;
   const options = variants.flatMap(v => {
@@ -42,7 +44,7 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
     if (!image.length) return [];
     const url = variants.length === 1 ? canonical : siteOrigin + productSharePath(p.slug, v.variant_id, p.id);
     const label = variants.length === 1 ? null : variantDisplayTitle(v.title, v.options);
-    const attribute = (key: RegExp) => Object.entries(v.options ?? {}).find(([name]) => key.test(name.trim()))?.[1]?.trim() || undefined;
+    const facts = printedOption(v, shades);
     const availability = !selected.canBuy ? 'OutOfStock' : p.availability === 'available' ? 'InStock'
       : p.availability === 'reservable' ? 'PreOrder' : 'BackOrder';
     return [{
@@ -53,9 +55,9 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
       image,
       url,
       sku: v.sku?.trim() || v.variant_id,
-      color: attribute(/^color$/i) ?? (v.color?.trim() || undefined),
-      size: attribute(/^(talla|tamaño|size)$/i),
-      material: attribute(/^material$/i),
+      color: facts.ambiguousColor ? undefined : facts.color ?? variantSwatchLabel(v) ?? undefined,
+      size: facts.size,
+      material: facts.material,
       offers: {
         '@type': 'Offer',
         priceCurrency: 'USD',
@@ -69,10 +71,12 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
     }];
   });
   if (!options.length) return null;
-  const variesBy = (['color', 'size', 'material'] as const)
-    .filter(key => new Set(options.map(v => v[key]).filter(Boolean)).size > 1)
-    .map(key => 'https://schema.org/' + key);
-  const products = options.length > 1 && variesBy.length ? [{
+  // Group only when every published option can be distinguished by the stated attributes.
+  const attributes = (['color', 'size', 'material'] as const).filter(key =>
+    options.every(v => v[key]) && new Set(options.map(v => v[key]?.toLowerCase())).size > 1);
+  const distinct = new Set(options.map(v => JSON.stringify(attributes.map(key => v[key]?.toLowerCase()))));
+  const variesBy = attributes.map(key => 'https://schema.org/' + key);
+  const products = options.length > 1 && distinct.size === options.length ? [{
     '@type': 'ProductGroup', ...common, url: canonical, productGroupID: p.id, variesBy, hasVariant: options, aggregateRating,
   }] : options;
   const trail = [{ name: 'Inicio', item: siteOrigin + '/' }];

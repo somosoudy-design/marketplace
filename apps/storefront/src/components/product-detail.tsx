@@ -29,17 +29,17 @@ import { ProductReviews } from './product-reviews';
 import { ProductQuestions } from './product-questions';
 import './product-questions.css';
 import { QuantityControl } from './quantity-control';
-import { OfferStatus, SellerLink, DeliveryStage, PurchaseHelp, ProductContent } from './offer';
+import { OfferStatus, OptionList, SellerLink, DeliveryStage, PurchaseHelp, ProductContent } from './offer';
 import { ProductGrid } from './product-card';
 import { useAccount } from '@/lib/providers';
 import { money } from '@/lib/format';
 import { catalogText, catalogSample, localExhibition, photo } from '@/lib/photos';
-import { isRedundantSingleOption, previousPrice, reviewedSelectionInput } from '@/lib/catalog-selection';
+import { isRedundantSingleOption, optionPresentation, previousPrice, reviewedSelectionInput } from '@/lib/catalog-selection';
 import { addCatalogSelection } from '@/lib/cart-intents';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { storefrontDispatch } from '@/lib/dispatch';
 import { encodeProductId, productSharePath, requestedProductVariant } from '@/lib/product-link';
-import { publicRating } from '@/lib/catalog-copy';
+import { publicRating, publishedShades } from '@/lib/catalog-copy';
 type DetailProps = {
   product: Product;
   metadata: CatalogMetadata;
@@ -156,6 +156,9 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     : variants.every(v => optionColorLabel(v)) ? 'Color'
     : variants.every(v => /^tono\s+\S/i.test(v.title.trim())) ? 'Tono'
     : declaredAttribute;
+  const presentation = optionPresentation(variants, attribute, publishedShades(p, variants.length));
+  const compact = presentation.short.get(selected);
+  const optionSummary = compact ? presentation.heading + ' ' + compact : optionName;
   const singleOption = variants.length === 1 && variants[0]?.id === selected && resolved.canBuy && availability.purchasable
     ? variants[0] : null;
   const singleColor = singleOption ? optionColorLabel(singleOption) : null;
@@ -166,7 +169,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
   function focusVariant() {
     const group = picker.current;
     if (!group) return;
-    const button = group.querySelector<HTMLButtonElement>('[data-available-option]') ??
+    const button = group.querySelector('select') ?? group.querySelector<HTMLButtonElement>('[data-available-option]') ??
       group.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? group.querySelector('button');
     button?.focus({ preventScroll: true });
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -440,15 +443,32 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     <strong>{singleColor && <ColorDot label={singleColor} />}{optionName}</strong>
                   </div>
                 ) : <div className="variant-picker" ref={picker} id="product-options">
-                  <h2>{attribute}</h2>
-                  <div role="group" aria-label={attribute}>
+                  <h2>{presentation.heading}
+                    {presentation.prefix && <span className="variant-context">{presentation.prefix}</span>}
+                    {presentation.mode === 'list' && <span className="variant-context">{variants.length} opciones</span>}
+                  </h2>
+                  {presentation.mode === 'list' ? (
+                    <OptionList
+                      heading={presentation.heading}
+                      selected={selected}
+                      disabled={add.isPending}
+                      onPick={selectVariant}
+                      choices={variants.map((v, i) => ({
+                        id: v.id,
+                        label: (variantDisplayTitle(v.title, v.options) ?? 'Opción ' + (i + 1)) +
+                          (v.stock != null && v.stock <= 0 ? ' · Agotado' : ''),
+                      }))}
+                    />
+                  ) : <div role="group" aria-label={presentation.heading} data-options={presentation.mode}>
                     {variants.map((v) => (
                       <button
                         type="button"
                         key={v.id}
                         aria-pressed={v.id === selected}
                         aria-label={
-                          optionColorLabel(v)
+                          presentation.short.has(v.id)
+                            ? `${presentation.heading} ${presentation.short.get(v.id)}${v.stock != null && v.stock <= 0 ? ' · Agotado' : ''}`
+                            : optionColorLabel(v)
                             ? `Color ${variantDisplayTitle(v.title, v.options) ?? 'Opción'}${v.stock != null && v.stock <= 0 ? ' · Agotado' : ''}`
                             : undefined
                         }
@@ -460,13 +480,13 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                         }}
                       >
                         {optionColorLabel(v) ? <ColorDot label={optionColorLabel(v)!} /> : null}
-                        {variantDisplayTitle(v.title, v.options) ?? 'Opción'}{optionColorLabel(v) && v.stock != null && v.stock <= 0 ? ' ' : null}
+                        {presentation.short.get(v.id) ?? variantDisplayTitle(v.title, v.options) ?? 'Opción'}{optionColorLabel(v) && v.stock != null && v.stock <= 0 ? ' ' : null}
                         {v.stock != null && v.stock <= 0 && <span className="variant-stock-label">Agotado</span>}
                       </button>
                     ))}
-                  </div>
+                  </div>}
                   <noscript>
-                    <nav className="plain-options" aria-label={attribute}>
+                    <nav className="plain-options" aria-label={presentation.heading}>
                       {variants.map(v => (
                         <a key={v.id} href={productSharePath(p.slug, v.id, p.id)}
                           aria-current={v.id === selected ? 'true' : undefined}>
@@ -533,7 +553,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                       <button type="button" className="purchase-option" disabled={add.isPending}
                         aria-controls="product-options" onClick={focusVariant}
                         aria-label={optionName ? `Cambiar opción, seleccionada: ${optionName}, ${statusName}` : `Elegir opción, ${statusName}`}>
-                        <span className="purchase-option-label"><span>{optionName || 'Elegir opción'}</span></span>{' '}
+                        <span className="purchase-option-label"><span>{optionSummary || 'Elegir opción'}</span></span>{' '}
                         {status}
                       </button>
                     ) : status}

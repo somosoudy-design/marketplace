@@ -21,7 +21,7 @@ function load(file) {
   } });
   return output;
 }
-bindings['@kora/core'] = Object.assign({}, ...['store-link', 'product-selection', 'commerce-presentation']
+bindings['@kora/core'] = Object.assign({}, ...['store-link', 'product-selection', 'commerce-presentation', 'option-swatch']
   .map(name => load(root + '/packages/core/src/' + name + '.ts')));
 bindings['@kora/core/store-link'] = bindings['@kora/core'];
 bindings['@kora/core/catalog-terms'] = load(root + '/packages/core/src/catalog-terms.ts');
@@ -352,4 +352,42 @@ test('preferences stay private on a cold visit, a HEAD request and route transit
   assert.equal(await res.text(),'');
   const auth=new Request(url,{headers:{authorization:'Bearer fixture'}});
   assert.equal(await staticPage(auth,url,assets,'unit'),null);
+});
+
+test('only publish a single explicit, visible brand and ignore generic or ambiguous labels', () => {
+  const copy = load(src + 'lib/catalog-copy.ts');
+  const wrap = fields => graph({ ...product, ...fields })['@graph'][0];
+  assert.equal(wrap({ description: 'Detalles\n• Marca: Salomé\nModelo: Dúo' }).brand.name, 'Salomé');
+  assert.equal(wrap({ highlights: ['Marca: SHEIN'] }).brand.name, 'SHEIN');
+  assert.equal(wrap({ description: '**Marca:** Casa Azul', brand_name: 'CASA AZUL' }).brand.name, 'CASA AZUL');
+  for (const description of ['Compatible con marca: Apple', 'Marca y modelo: ABC', 'Marca: No aplica',
+    'Marca: Genérica', 'Marca: ACME / ABC', 'Marca: </script>', 'Marca: ACME\nMarca: ABC']) {
+    assert.equal(wrap({ title: 'X para teléfonos', description }).brand, undefined);
+  }
+  assert.equal(copy.publishedBrand({ brand_name: 'Marca A', highlights: ['Marca: B'] }), undefined);
+});
+
+test('legacy sizes, numbered shades and colors have distinct offers and keep the canonical parent', () => {
+  const sample = (labels, extra = {}) => graph({ ...product, ...extra, catalog_metadata: { ...metadata,
+    variants: labels.map((title, i) => ({ ...variant, title, price_usd: 10+i, variant_id: variant.variant_id.slice(0,-1)+i })) } })['@graph'];
+  for (const [labels, axis, expected, fields] of [
+    [['Mix gris/blanco / Talla Petite XS', 'Mix gris/blanco / Talla S'], 'size', 'Petite XS'],
+    [['Tono 02 – beige', 'Tono 03 – marfil'], 'color', 'Tono 02 – beige'],
+    [['Negro', 'Gris'], 'color', 'Negro'],
+    [['Fair', 'Nude'], 'color', 'Fair', { description: 'Tonos: 2 a elegir.' }],
+  ]) {
+    const group = sample(labels, fields)[0];
+    assert.equal(group['@type'], 'ProductGroup');
+    assert.equal(group.url, 'https://mayami.app' + canonical);
+    assert.equal(group.variesBy.join(','), 'https://schema.org/' + axis);
+    assert.equal(group.hasVariant[0][axis], expected);
+    assert.equal(group.hasVariant[1].offers.price, 11);
+    assert.equal(group.hasVariant[1].url, group.hasVariant[1].offers.url);
+    assert.notEqual(group.hasVariant[0].url, group.hasVariant[1].url);
+  }
+  for (const labels of [['iPhone 12', 'iPhone 13'], ['Letra A', 'Letra B'], ['Fair', 'Nude'],
+    ['Talla M', 'Talla S', 'Pack mixto'], ['Talla M', 'Talla S', 'Rojo / Talla S']]) {
+    const nodes = sample(labels, { description: 'Tonos: 9 a elegir.' });
+    assert.equal(nodes.filter(v => v['@type'] === 'Product').length, labels.length);
+  }
 });
