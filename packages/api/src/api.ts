@@ -1,5 +1,6 @@
 // Typed, error-normalized access to the marketplace backend. Shared by the Expo app and the web panel.
 import {cartAdditionReceipt} from './cart-quantity';
+import {cartMergeReceipt, cartCancellationReceipt, favoritesMergeReceipt} from './guest-receipts';
 import {favoriteEntries,type FavoriteEntry} from './favorite-state';
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
 // shapes requests and turns database hints into friendly errors (AppError from @kora/core).
@@ -244,13 +245,15 @@ export function createApi(client: KoraClient) {
     summaryReviewed: (addressId?: string | null) => run<CheckoutSummary>(rpc('cart_summary_reviewed', { p_address_id: addressId ?? null })),
     /** Terminal server cancellation; never discard a local reservation before this is confirmed. */
     cancelIntent: (intent: CartCancelInput, idempotencyKey: string) =>
-      run<CartIntentCancellation>(rpc('cart_cancel_intent', { p_operation: intent.operation, p_payload: intent.payload, p_idempotency_key: idempotencyKey })),
+      run<CartIntentCancellation>(rpc('cart_cancel_intent', { p_operation: intent.operation, p_payload: intent.payload, p_idempotency_key: idempotencyKey }))
+        .then(receipt => cartCancellationReceipt(intent, receipt)),
     addWithIntent: (variantId: string, quantity: number, idempotencyKey: string) =>
       run<CartIntentResult>(
         rpc('cart_add_intent', { p_variant_id: variantId, p_quantity: quantity, p_idempotency_key: idempotencyKey }),
       ).then(receipt => cartAdditionReceipt(variantId, receipt)),
     mergeWithIntent: (lines: { variant_id: string; quantity: number }[], idempotencyKey: string) =>
-      run<CartMergeIntentResult>(rpc('cart_merge_intent', { p_lines: lines, p_idempotency_key: idempotencyKey })),
+      run<CartMergeIntentResult>(rpc('cart_merge_intent', { p_lines: lines, p_idempotency_key: idempotencyKey }))
+        .then(receipt => cartMergeReceipt(lines.length, receipt)),
     add: (variantId: string, quantity = 1) => run<unknown>(rpc('cart_add', { p_variant_id: variantId, p_quantity: quantity })),
     setQuantity: (variantId: string, quantity: number) =>
       run<unknown>(rpc('cart_set_quantity', { p_variant_id: variantId, p_quantity: quantity })),
@@ -519,7 +522,8 @@ export function createApi(client: KoraClient) {
     favoriteProductsForBuyer: async (userId: string) => favoriteCards(await account.favoritesForBuyer(userId)),
     /** A durable receipt prevents an uncertain guest import from reapplying after a later unfavorite. */
     mergeFavoritesWithIntent: (productIds: string[], idempotencyKey: string) =>
-      run<FavoriteMergeIntentResult>(rpc('favorites_merge_intent', { p_product_ids: productIds, p_idempotency_key: idempotencyKey })),
+      run<FavoriteMergeIntentResult>(rpc('favorites_merge_intent', { p_product_ids: productIds, p_idempotency_key: idempotencyKey }))
+        .then(receipt => favoritesMergeReceipt(productIds, receipt)),
     setFavorite: async (userId: string, productId: string, on: boolean) => {
       if (on) await run(from('favorites').upsert({ user_id: userId, product_id: productId }, { ignoreDuplicates: true }));
       else await run(from('favorites').delete().eq('user_id', userId).eq('product_id', productId));

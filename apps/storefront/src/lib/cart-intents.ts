@@ -3,6 +3,7 @@ import { canonicalIntentPayload, createPersistentIntentStore, PendingIntentError
 import type { CartIntentResult, ProductDetail, CatalogMetadata } from '@kora/api';
 import { resolveProductSelection } from '@kora/core';
 import { captureBuyerApi } from './actor-api';
+import { browser } from './browser';
 import { reviewedSelectionInput } from './catalog-selection';
 import { guestError } from './guest-errors';
 import { guestCart } from './guest-storage';
@@ -96,6 +97,8 @@ export async function addCatalogSelection(
   }
   if (buyerId) return addReviewedCart(buyerId, variantId, quantity, refresh);
   try {
+    const { data, error } = await browser().client.auth.getSession();
+    if (error || data.session) throw new Error('Tu sesión cambió. Revisa el carrito antes de agregar más.');
     const receipt = await guestCart.add(
       {
         product_id: product.id,

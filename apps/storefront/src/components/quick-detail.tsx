@@ -39,7 +39,7 @@ export function QuickDetail({
   leave: () => void;
   dismiss: () => void;
 }) {
-  const { session, ready, retryCartSync, cartSyncing } = useAccount();
+  const { session, ready, retryCartSync, cartSyncing, cartSyncError } = useAccount();
   const guest = useGuestCartState();
   const qc = useQueryClient();
   const [selected, select] = useState(preview.variant);
@@ -72,12 +72,15 @@ export function QuickDetail({
   const detail = productSharePath(p.slug, current?.id, p.id);
   const stage = canBuy ? storefrontDispatch(p.availability, p.lead_min_days, p.lead_max_days) : null;
   const options = variants.length > 0 && !isRedundantSingleOption(variants, current?.id);
+  const mutationKey = ['cart-write', session?.user.id ?? 'guest'];
   const add = useMutation({
     networkMode: 'always',
     retry: false,
-    mutationKey: ['cart-write', session?.user.id ?? 'guest'],
+    mutationKey,
     mutationFn: async (value: { quantity: number; variantId: string }) => {
       if (session && !navigator.onLine) throw new Error('Sin conexión. Vuelve a conectarte para agregar el producto.');
+      if (qc.isMutating({ mutationKey }) > 1)
+        throw new Error('Estamos actualizando el carrito. Inténtalo de nuevo en un momento.');
       return addCatalogSelection(
         p,
         metadata,
@@ -99,7 +102,12 @@ export function QuickDetail({
     receipt.current.focus({ preventScroll: true });
     receipt.current.scrollIntoView({ block: 'nearest' });
   }, [confirmed]);
-  const allowed = ready && (session ? !cartSyncing : guest.ready && !guest.error) && canBuy && !busy && quantity <= max;
+  const allowed =
+    ready &&
+    (session ? !cartSyncing && !cartSyncError : guest.ready && !guest.error) &&
+    canBuy &&
+    !busy &&
+    quantity <= max;
   function submit() {
     if (adding.current || confirmed || !allowed) return;
     adding.current = true;
@@ -223,9 +231,9 @@ export function QuickDetail({
         </Link>
       </div>
       <div className="quick-footer">
-        {add.isError && (
+        {(cartSyncError || add.isError) && (
           <p className="quick-warning" role="alert">
-            {add.error.message}{' '}
+            {cartSyncError ? 'Hay productos por guardar.' : add.error?.message}{' '}
             <Link href="/carrito" prefetch={false} replace={replace} onNavigate={leave}>
               Revisar carrito
             </Link>

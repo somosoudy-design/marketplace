@@ -1,3 +1,4 @@
+import { transfers, verifyTransfer } from './guest-transfer';
 import { cartCases, quantityDemo, variantId } from './cart-quantity';
 import { savedItems } from './saved-items';
 import { sellerCatalog, storeEditor } from './store-editor';
@@ -1802,3 +1803,9 @@ test('Carrito app · repetir la misma opción respeta el máximo y conserva el s
   await expect(page.getByTestId('cart-subtotal')).toContainText('89,70');
   await expect(page.getByTestId('cart-deliveries')).toContainText('3 unidades');
 });
+
+for (const scenario of transfers)
+  test('Visitante a cuenta · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 620 });
+    await verifyTransfer(page, 'app', scenario, signIn, checkPage);
+  });

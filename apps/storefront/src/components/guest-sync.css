@@ -1,0 +1,199 @@
+.sync-area {
+  padding-top: 16px;
+}
+.sync-card,
+.sync-confirmed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sync-area .sync-card {
+  max-width: 860px;
+  margin-inline: auto;
+}
+.sync-card .sync-heading {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.sync-heading svg {
+  color: var(--warning);
+  flex: none;
+}
+.sync-card .sync-content p,
+.sync-confirm p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.52;
+}
+.sync-card .sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.sync-card button,
+.sync-card .sync-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.sync-card .sync-actions .button,
+.sync-card > .button {
+  background: var(--brand);
+  color: var(--on-brand);
+  border: 1px solid transparent;
+}
+.sync-card .sync-actions .button:hover,
+.sync-card > .button:hover {
+  background: var(--brand-pressed);
+}
+.sync-card .sync-disclosure,
+.sync-remove,
+.sync-confirm button {
+  border: 0;
+  color: var(--brand-pressed);
+  background: transparent;
+}
+.sync-card .sync-disclosure {
+  padding-inline: 6px;
+}
+.sync-disclosure[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.sync-card .sync-lines {
+  grid-column: 1/-1;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: min(430px, 46dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px;
+}
+.sync-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.sync-line {
+  display: grid;
+  gap: 3px;
+  line-height: 1.45;
+}
+.sync-line span {
+  font-size: 14px;
+  font-weight: 650;
+}
+.sync-line small {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.sync-card .sync-remove {
+  min-width: 44px;
+  color: var(--text-secondary);
+  padding: 0;
+}
+.sync-remove:hover,
+.sync-confirm button:hover,
+.sync-disclosure:hover {
+  background: var(--surface-sunken);
+}
+.sync-card .sync-confirm {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  background: var(--surface-sunken);
+  border-radius: 12px;
+  padding: 10px;
+  justify-content: flex-end;
+}
+.sync-card .sync-confirm p {
+  width: 100%;
+  margin: 0;
+}
+.sync-card .sync-confirm .error {
+  color: var(--danger);
+}
+.sync-card .sync-confirm button:last-child {
+  background: var(--surface);
+  color: var(--danger);
+}
+.sync-card .sync-back {
+  grid-column: 1/-1;
+  justify-self: start;
+  padding-inline: 0;
+}
+.sync-card :is(a, button):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: -3px;
+}
+.sync-card button.button:focus-visible {
+  outline-color: var(--on-brand);
+  outline-offset: -5px;
+}
+.sync-confirmed {
+  display: block;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 14px;
+}
+@media (max-width: 740px) {
+  .sync-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+  .sync-card .sync-actions {
+    gap: 4px 8px;
+  }
+  .sync-card .sync-actions button {
+    flex: 1 0 auto;
+  }
+  .sync-card .sync-disclosure {
+    padding-inline: 2px;
+    font-size: 13px;
+    gap: 2px;
+  }
+  .sync-card .sync-actions .button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sync-card button,
+  .sync-disclosure svg {
+    transition:
+      background-color 140ms ease,
+      transform 140ms ease;
+  }
+  .sync-card button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}

@@ -1,3 +1,4 @@
+import { transfers, verifyTransfer } from './guest-transfer';
 import { cartCases, quantityDemo, variantId } from './cart-quantity';
 import { savedItems } from './saved-items';
 import { buyerPreferences } from './buyer-preferences';
@@ -1952,3 +1953,9 @@ test.describe('Catálogo sin JavaScript', () => {
     await expect(page.locator('main h1').first()).toBeVisible();
   });
 });
+
+for (const scenario of transfers)
+  test('Visitante a cuenta · ' + scenario, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 620 });
+    await verifyTransfer(page, 'web', scenario, signIn, fits);
+  });

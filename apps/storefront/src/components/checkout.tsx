@@ -368,7 +368,7 @@ export function Checkout({ buyerId }: { buyerId: string }) {
     );
   // Existing persisted attempts remain recoverable above, even while a new guest merge needs attention.
   if (cartSyncing) return <section className="state" role="status">Incorporando tus productos…</section>;
-  if (cartSyncError) return <PendingCartMerge />;
+  if (cartSyncError) return <PendingCartMerge key={buyerId} atCheckout />;
   const s = preview.data?.summary ?? snapshot;
   const displayedPayments = s && preview.data?.code ? presentServerSchedule(s.schedule) : null;
   const dueToday = displayedPayments?.singlePaymentDueToday;

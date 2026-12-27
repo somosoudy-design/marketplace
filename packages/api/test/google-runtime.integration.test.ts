@@ -86,7 +86,9 @@ async function fixture(enabled = true, synchronous = true) {
         assert.match(String(data.p_idempotency_key), /^[a-f0-9-]{36}$/i);
         if (url.pathname.endsWith('/cart_merge_intent')) assert.deepEqual(data.p_lines, [{ variant_id: VARIANT, quantity: 1 }]);
         else assert.deepEqual(data.p_product_ids, [PRODUCT]);
-        reply(200, { replayed: false, applied: true, merged_lines: 1, merged_products: 1 }); return;
+        reply(200, url.pathname.endsWith('/cart_merge_intent')
+          ? { accepted: 1, replayed: false }
+          : { accepted: 1, inserted: 1, product_ids: [PRODUCT], replayed: false }); return;
       }
       violations.push(method + ' ' + url.pathname); reply(403, { message: 'Fixture route forbidden' });
     } catch {

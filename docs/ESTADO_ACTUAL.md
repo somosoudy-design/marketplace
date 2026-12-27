@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Conservar el carrito y los favoritos hasta confirmar el acceso
+
+Trabajo en curso. La tienda y la app verifican recibos al iniciar sesión y permiten recuperar listas pendientes sin duplicar artículos. Aviso compacto, detalle de cantidades y confirmación por artículo. Se cubrieron respuestas de otra operación y confirmaciones recuperadas. Pasaron 291 pruebas de API, 313 en la batería de acceso, 302 de tienda, verificaciones de tipos y lint y 30 recorridos de traspaso en dos navegadores con datos ficticios. El panel 892a815 está activo. Se prepararon y verificaron por separado las versiones de búsqueda y resúmenes.
+
+Próxima acción. Terminar la comprobación pública de búsqueda y panel, mejorar los retornos después del acceso y revisar carritos que quedaron pendientes tras una desconexión individual. Comprobar de nuevo todos los recorridos y las exportaciones nativas.
+
 ## 26 diciembre 2026 · Abrir las tareas pendientes desde los resúmenes de administración y vendedor
 
 Trabajo en curso. Los resúmenes muestran pendientes, accesos con filtros, periodo, hora de consulta, recarga y resultados parciales. Se ajustaron importes, fechas y la exportación de fragmentos al compilar en Windows. La matriz recoge las rutas y los estados revisados. En Windows pasaron 546 recorridos aislados en dos navegadores, 267 pruebas del panel, 41 de herramientas, tipado, lint y 80 comprobaciones de accesibilidad. Sin operaciones reales.

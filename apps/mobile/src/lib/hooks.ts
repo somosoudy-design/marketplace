@@ -98,12 +98,22 @@ export function useCartCount(): number {
 }
 
 export function useAddToCart() {
-  const { user } = useAuth();
+  const { user, ready, cartSyncing, cartSyncError, retryCartSync } = useAuth();
   const qc = useQueryClient();
+  const actor = user?.id;
+  const mutationKey = ['cart-write', actor ?? 'guest'];
   return useMutation({
-    ...(!user ? { networkMode: 'always' as const } : {}),
+    mutationKey,
+    retry: false,
+    networkMode: 'always',
     mutationFn: async ({ product, variant, quantity }: { product: ProductDetail; variant: ProductVariant; quantity: number }) => {
-      if (!user) {
+      // Use the normal mutation error path so the product screen always settles its action.
+      if (!ready || cartSyncing || qc.isMutating({ mutationKey }) > 1)
+        throw new Error('Estamos actualizando el carrito. Inténtalo de nuevo en un momento.');
+      if (cartSyncError) throw new Error('Revisa tus productos pendientes en el carrito antes de agregar más.');
+      if (!actor) {
+        const auth = await supabase.auth.getSession();
+        if (auth.error || auth.data.session) throw new ActorChangedError();
         const selection=resolveProductSelection(product,variant.id);
         if (!selection.canBuy || selection.price_usd == null) throw new Error('Esta opción ya no está disponible.');
         await guestCart.add({
@@ -117,9 +127,11 @@ export function useAddToCart() {
           price_usd: Number(selection.price_usd),
           availability: product.availability,
         }, selection.maxQuantity);
+        // Sign-in can finish while native storage is writing the guest line.
+        retryCartSync();
         return;
       }
-      await addAccountCart(user.id, variant.id, quantity, product.id, () => qc.invalidateQueries({ queryKey: ['cart'] }));
+      await addAccountCart(actor, variant.id, quantity, product.id, () => qc.invalidateQueries({ queryKey: ['cart', actor] }));
     },
   });
 }

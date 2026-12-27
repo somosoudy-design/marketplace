@@ -63,7 +63,7 @@ export function ProductDetail({ product, metadata, relatedMetadata, initialVaria
   );
 }
 function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId, routePath, alternative }: DetailProps) {
-  const { session, ready, retryCartSync } = useAccount();
+  const { session, ready, retryCartSync, cartSyncing, cartSyncError } = useAccount();
   const guest = useGuestCartState();
   const qc = useQueryClient();
   const router = useRouter();
@@ -193,13 +193,19 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     url.searchParams.set(code ? 'v' : 'variant', code ?? id);
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   };
+  const mutationKey = ['cart-write', session?.user.id ?? 'guest'];
   const add = useMutation({
-    networkMode: session ? 'online' : 'always',
-    mutationFn: (selection: { variantId: string; quantity: number }) =>
-      addCatalogSelection(
+    mutationKey,
+    networkMode: 'always',
+    retry: false,
+    mutationFn: async (selection: { variantId: string; quantity: number }) => {
+      if (session && !navigator.onLine) throw new Error('Sin conexión. Vuelve a conectarte para agregar el producto.');
+      if (qc.isMutating({ mutationKey }) > 1) throw new Error('Estamos actualizando el carrito. Inténtalo de nuevo en un momento.');
+      return addCatalogSelection(
         p, metadata, selection, session?.user.id,
         () => qc.invalidateQueries({ queryKey: ['cart', session?.user.id] }), retryCartSync,
-      ),
+      );
+    },
   });
   const canBuy = resolved.canBuy && availability.purchasable && quantity <= max;
   // Both range and price belong to the same commercial product response. Missing offers never authorize a plan.
@@ -509,7 +515,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     type="button"
                     className="button secondary"
                     data-testid="product-buy-three-parts"
-                    disabled={!ready || (!session && !guest.ready) || !canBuy || add.isPending}
+                    disabled={!ready || (session ? cartSyncing || !!cartSyncError : !guest.ready || !!guest.error) || !canBuy || add.isPending}
                     onClick={() => addSelection('three_parts')}
                   >
                     {add.isPending ? 'Agregando…' : 'Comprar en 3 pagos'} <ArrowRight size={16} />
@@ -564,15 +570,21 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     className="button"
                     data-added={added || undefined}
                     aria-busy={add.isPending}
-                    disabled={!added && (!ready || (!session && !guest.ready) || !canBuy || add.isPending)}
+                    disabled={!added && (!ready || (session ? cartSyncing || !!cartSyncError : !guest.ready || !!guest.error) || !canBuy || add.isPending)}
                     onClick={() => addSelection()}
                   >
                     {added ? <Check size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" />}
-                    {added ? 'Ver carrito' : add.isPending ? 'Agregando…' : canBuy ? 'Agregar al carrito' : 'No disponible'}
+                    {added ? 'Ver carrito' : add.isPending ? 'Agregando…' : cartSyncing ? 'Actualizando carrito…' : canBuy ? 'Agregar al carrito' : 'No disponible'}
                   </button>
                 </div>}
                 <div className="purchase-feedback">
-                  {add.isError && (
+                  {session && cartSyncError && (
+                    <p role="alert" className="error">
+                      Hay productos por guardar. <Link prefetch={false} href="/carrito">Revisar carrito</Link>
+                    </p>
+                  )}
+                  {!session && guest.error && <p role="alert" className="error">{guest.error.message}</p>}
+                  {add.isError && !cartSyncError && (
                     <p role="alert" className="error">
                       {add.error.message} <Link prefetch={false} href="/carrito">Revisar carrito</Link>
                     </p>

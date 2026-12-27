@@ -335,10 +335,10 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
       </> : null}
     </ScrollView>;
   }
-  if (cartSyncError) return <View testID="checkout-cart-sync-pending" style={{ flex: 1, padding: 24, gap: 16, backgroundColor: t.colors.background }}>
+  if (cartSyncError) return <ScrollView testID="checkout-cart-sync-pending" style={{ flex: 1, backgroundColor: t.colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16, maxWidth: 680, width: '100%', alignSelf: 'center' }}>
     <PendingCartMerge />
-    <Button title="Revisar carrito" variant="secondary" onPress={() => router.replace('/cart')} />
-  </View>;
+    <Button title="Volver al carrito" variant="secondary" onPress={() => router.replace('/cart')} />
+  </ScrollView>;
   if (addresses.isError) return <ErrorState error={addresses.error} onRetry={() => addresses.refetch()} />;
   if (preview.isError && !s) return <ErrorState error={preview.error} onRetry={() => preview.refetch()} />;
   if (!s) return <View style={{ padding: 16, gap: 14, backgroundColor: t.colors.background, flex: 1 }}><Skeleton height={65} /><Skeleton height={200} radius={t.radii.lg} /></View>;
