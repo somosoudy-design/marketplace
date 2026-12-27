@@ -44,7 +44,8 @@ export default function OrdersPage() {
         'id, number, buyer_id, status, payment_status, total_usd, paid_usd, refunded_usd, plan_code, placed_at, is_demo, ship_to',
       );
       if (term) r = r.ilike('number', `%${term}%`);
-      if (status) r = r.eq('status', status);
+      if (status === 'activos') r = r.in('status', ['placed', 'in_progress']);
+      else if (status) r = r.eq('status', status);
       if (pay) r = r.eq('payment_status', pay);
       return run<Row[]>(
         r
@@ -88,6 +89,7 @@ export default function OrdersPage() {
         <div id="order-filters" data-open={expanded}>
           <Select aria-label="Estado" value={status} onChange={(e) => change({ status: e.target.value })}>
             <option value="">Todos los estados</option>
+            <option value="activos">En curso</option>
             {Object.entries(ORDER_STATUS_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -106,7 +108,7 @@ export default function OrdersPage() {
         {(count > 0 || term) && (
           <div className="order-filter-summary">
             <span className="text-sm text-ink-2" role="status">
-              {status && ORDER_STATUS_LABEL[status]}
+              {status === 'activos' ? 'En curso' : status && ORDER_STATUS_LABEL[status]}
               {status && pay ? ' · ' : ''}
               {pay && PAYMENT_STATUS_LABEL[pay]}
               {q.data && !q.isError && !q.isFetching && term === query.trim()

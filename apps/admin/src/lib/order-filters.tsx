@@ -1,4 +1,6 @@
 'use client';
+import { useSearchParams } from 'next/navigation';
+import { clearLandingFilter } from './panel-filters';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 // Keep the search only while moving between the list and its detail. Do not put customer searches
@@ -10,14 +12,22 @@ const Context = createContext<{ filters: Filters; change: (v: Partial<Filters>) 
 );
 
 export function OrderFilters({ children }: { children: ReactNode }) {
-  const [filters, set] = useState(initial);
-  return (
-    <Context.Provider
-      value={{ filters, change: (v) => set((prev) => ({ ...prev, page: 0, ...v })), reset: () => set(initial) }}
-    >
-      {children}
-    </Context.Provider>
-  );
+  const params = useSearchParams();
+  const [filters, set] = useState(() => ({
+    ...initial,
+    status: params.get('estado') === 'activos' ? 'activos' : '',
+    pay: params.get('pago') === 'refund_due' ? 'refund_due' : '',
+  }));
+  const change = (v: Partial<Filters>) => {
+    if (v.status !== undefined) clearLandingFilter('estado');
+    if (v.pay !== undefined) clearLandingFilter('pago');
+    set((prev) => ({ ...prev, page: 0, ...v }));
+  };
+  const reset = () => {
+    clearLandingFilter('estado', 'pago');
+    set(initial);
+  };
+  return <Context.Provider value={{ filters, change, reset }}>{children}</Context.Provider>;
 }
 
 export function useOrderFilters() {

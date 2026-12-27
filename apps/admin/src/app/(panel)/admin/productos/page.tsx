@@ -33,7 +33,8 @@ const SELECT =
   'id, slug, title, subtitle, description, highlights, base_price_usd, compare_at_usd, availability, moderation_status, moderation_note, is_demo, source_url, source_provider, origin, updated_at, store_id, category_id, product_images(path, sort), product_variants(id, title, sku, price_usd, stock, active)';
 
 export default function ProductsPage() {
-  const [status, setStatus] = usePanelTab(STATUSES);
+  const [status, setStatus] = usePanelTab([...STATUSES, 'revision'] as const);
+  const combined = status === 'revision';
   const {
     filters: { query, storeId, page },
     change,
@@ -65,12 +66,13 @@ export default function ProductsPage() {
   const list = useQuery({
     queryKey: ['admin-products', status, term, storeId, page],
     queryFn: () => {
-      let q = db('products').select(SELECT).eq('moderation_status', status);
+      const base = db('products').select(SELECT);
+      let q = combined ? base.in('moderation_status', ['pending', 'in_review']) : base.eq('moderation_status', status);
       if (term) q = q.ilike('title', nameFilter(term));
       if (storeId) q = q.eq('store_id', storeId);
       return run<ProductRow[]>(
         q
-          .order('updated_at', { ascending: status === 'pending' })
+          .order('updated_at', { ascending: combined || status === 'pending' })
           .order('id')
           .range(page * catalogPageSize, (page + 1) * catalogPageSize),
       );
@@ -93,20 +95,40 @@ export default function ProductsPage() {
           </button>
         </p>
       )}
-      <div className="moderation-tabs">
-        <Tabs
-          value={status}
-          onChange={(next) => {
-            change({ page: 0 });
-            setStatus(next);
-          }}
-          items={STATUSES.map((s) => ({
-            value: s,
-            label: MODERATION_LABEL[s]!,
-            count: counts.isError ? undefined : counts.data?.[s],
-          }))}
-        />
-      </div>
+      {combined ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface p-3">
+          <div className="min-w-0">
+            <h2 className="font-bold text-[15px]">Por moderar</h2>
+            <p className="text-sm text-ink-2">Pendientes y en revisión, los más antiguos primero.</p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              change({ page: 0 });
+              setStatus('pending');
+            }}
+          >
+            Ver por estado
+          </Button>
+        </div>
+      ) : (
+        <div className="moderation-tabs">
+          <Tabs
+            value={status}
+            onChange={(next) => {
+              change({ page: 0 });
+              setStatus(next);
+            }}
+            items={STATUSES.map((s) => ({
+              value: s,
+              label: MODERATION_LABEL[s]!,
+              count: counts.isError ? undefined : counts.data?.[s],
+            }))}
+          />
+        </div>
+      )}
       <div className="product-filters" ref={top} tabIndex={-1}>
         <div className="relative min-w-0">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" />
@@ -140,9 +162,11 @@ export default function ProductsPage() {
                 ? 'No quedan productos en esta página'
                 : term || storeId
                   ? 'Sin coincidencias'
-                  : status === 'pending'
+                  : combined
                     ? 'Nada por moderar'
-                    : 'Sin productos en este estado'
+                    : status === 'pending'
+                      ? 'Sin productos pendientes'
+                      : 'Sin productos en este estado'
             }
             action={
               term || storeId ? (

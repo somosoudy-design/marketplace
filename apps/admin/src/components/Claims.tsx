@@ -7,7 +7,7 @@ import { UgcActorChangedError, type Claim } from '@kora/api';
 import { useUgc } from '@/lib/ugc';
 import { useAuth } from '@/lib/auth';
 import { activeClaims, claimLookup, closedClaims } from '@/lib/claim-inbox';
-import { useListQuery } from '@/lib/panel-filters';
+import { useListQuery, usePanelTab } from '@/lib/panel-filters';
 import { ClaimReportsBoard } from './ClaimSafety';
 import { ClaimDialog } from './ClaimDialog';
 import { Pagination } from './Pagination';
@@ -38,7 +38,12 @@ export function ClaimsBoard(props: BoardProps) {
 function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
   const ugc = useUgc();
   const [tab, setTab] = useState<'open' | 'closed'>('open');
-  const [status, setStatus] = useState<Claim['status'] | ''>('');
+  const group = tab === 'open' ? activeClaims : closedClaims;
+  const showPending = role === 'seller' && tab === 'open';
+  const [status, setStatus] = usePanelTab<Claim['status'] | '' | 'pendientes'>(
+    ['', ...group, ...(showPending ? ['pendientes' as const] : [])],
+    'estado',
+  );
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [opened, setOpened] = useState<ClaimRow | null>(null);
@@ -46,7 +51,6 @@ function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
   const settled = useListQuery(search);
   const typing = settled !== search.trim();
   const { term, byOrder, invalid } = claimLookup(settled);
-  const group = tab === 'open' ? activeClaims : closedClaims;
   const q = useQuery({
     queryKey: ['claims', ugc.actorId, role, storeId, tab, status, page, byOrder, term, ugc.ownerRevision],
     enabled: ugc.actorReady && !!ugc.actorId && (role === 'admin' || !!storeId) && !invalid && !typing,
@@ -59,7 +63,7 @@ function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
       let query = bound.client
         .from('claims')
         .select(byOrder ? fields + ',orders!inner(number)' : fields + ',orders(number)')
-        .in('status', status ? [status] : group)
+        .in('status', status === 'pendientes' ? ['open', 'escalated'] : status ? [status] : group)
         .order(tab === 'open' ? 'created_at' : 'updated_at', { ascending: tab === 'open' })
         .order('id');
       if (storeId) query = query.eq('store_id', storeId);
@@ -140,6 +144,7 @@ function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
               }}
             >
               <option value="">Todos los estados</option>
+              {showPending && <option value="pendientes">Por atender</option>}
               {group.map((key) => (
                 <option key={key} value={key}>
                   {key === 'seller_responded'
@@ -203,7 +208,10 @@ function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
                       >
                         <span className="flex min-w-0 flex-col gap-1">
                           <span className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink-3">
-                            <span className="font-bold text-ink"><span className="sr-only">Abrir reclamo </span>{c.number}</span>
+                            <span className="font-bold text-ink">
+                              <span className="sr-only">Abrir reclamo </span>
+                              {c.number}
+                            </span>
                             {c.orders?.number ? <span>Pedido {c.orders.number}</span> : null}
                           </span>
                           <span className="text-[15px] font-semibold">

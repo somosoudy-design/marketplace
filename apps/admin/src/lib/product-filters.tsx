@@ -1,4 +1,7 @@
 'use client';
+import { MODERATION_LABEL } from '@kora/core';
+import { useSearchParams } from 'next/navigation';
+import { clearLandingFilter } from './panel-filters';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
@@ -9,14 +12,20 @@ const Context = createContext<{ filters: Values; change: (x: Partial<Values>) =>
   null,
 );
 /** Kept only between the list and the product editor, isolated by account and shop. */
-function Provider({ children }: { children: ReactNode }) {
-  const [filters, set] = useState(initial);
+function Provider({ children, state = '' }: { children: ReactNode; state?: string }) {
+  const [filters, set] = useState({ ...initial, state });
   return (
     <Context.Provider
       value={{
         filters,
-        change: (value) => set((previous) => ({ ...previous, page: 0, ...value })),
-        reset: () => set(initial),
+        change: (value) => {
+          if (value.state !== undefined) clearLandingFilter('estado');
+          set((previous) => ({ ...previous, page: 0, ...value }));
+        },
+        reset: () => {
+          clearLandingFilter('estado');
+          set(initial);
+        },
       }}
     >
       {children}
@@ -30,7 +39,12 @@ export function AdminCatalogLayout({ children }: { children: ReactNode }) {
 export function SellerCatalogLayout({ children }: { children: ReactNode }) {
   const { userId } = useAuth(),
     { store } = useStore();
-  return <Provider key={userId + '/' + store?.id}>{children}</Provider>;
+  const state = useSearchParams().get('estado') ?? '';
+  return (
+    <Provider key={userId + '/' + store?.id} state={Object.hasOwn(MODERATION_LABEL, state) ? state : ''}>
+      {children}
+    </Provider>
+  );
 }
 export function useProductFilters() {
   const state = useContext(Context);

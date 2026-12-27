@@ -21,6 +21,7 @@ function run(cwd, ...args) {
   if (child.status !== 0) process.exit(child.status ?? 1);
 }
 run('apps/admin', 'node_modules/next/dist/bin/next', 'build');
+run('apps/admin', '../../tools/panel/export-segments.mjs');
 run(
   'tests/app-e2e',
   'node_modules/@playwright/test/cli.js',

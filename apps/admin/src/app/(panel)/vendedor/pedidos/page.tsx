@@ -3,7 +3,8 @@ import { D, matchesDelivery, variantDisplayTitle } from '@kora/core';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Pagination } from '@/components/Pagination';
-import { usePanelTab } from '@/lib/panel-filters';
+import { usePanelTab, clearLandingFilter } from '@/lib/panel-filters';
+import { inQueue } from '@/lib/overview';
 import { Suspense, useState } from 'react';
 import { FulfillmentCard, type FulfillmentRow } from '@/components/Fulfillment';
 import {
@@ -15,6 +16,7 @@ import {
   ErrorBox,
   Loading,
   PageHeader,
+  Select,
   Tabs,
   Thumb,
   type Tone,
@@ -63,7 +65,12 @@ function SellerList({ id, name }: { id: string; name: string }) {
       <PageHeader eyebrow={name} title="Pedidos y envíos" description="Prepara cada entrega al confirmar el pago." />
       <Tabs
         value={scope}
-        onChange={setScope}
+        onChange={(v) => {
+          if (v !== scope) {
+            clearLandingFilter('etapa');
+            setScope(v);
+          }
+        }}
         items={[
           { value: 'open', label: 'En curso' },
           { value: 'done', label: 'Cerrados' },
@@ -75,6 +82,8 @@ function SellerList({ id, name }: { id: string; name: string }) {
 }
 function DeliveryList({ storeId, scope }: { storeId: string; scope: 'open' | 'done' }) {
   const [search, setSearch] = useState('');
+  const [selection, selectQueue] = usePanelTab(['', 'prepare', 'transit'] as const, 'etapa');
+  const queue = scope === 'open' ? selection : '';
   const [page, setPage] = useState(0);
   const size = 12;
   const q = useQuery({
@@ -84,11 +93,41 @@ function DeliveryList({ storeId, scope }: { storeId: string; scope: 'open' | 'do
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const rows = q.data.filter((f) => f.store_id === storeId);
-  const matches = rows.filter((f) => matchesDelivery(f, search));
+  const matches = rows.filter((f) => inQueue(f.status, queue) && matchesDelivery(f, search));
   const selected = Math.min(page, Math.max(0, Math.ceil(matches.length / size) - 1));
   const list = matches.slice(selected * size, (selected + 1) * size);
   return (
     <>
+      {scope === 'open' && (!!rows.length || queue) && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Select
+            className="max-w-full sm:max-w-[260px]"
+            aria-label="Etapa de entrega"
+            value={queue}
+            onChange={(e) => {
+              selectQueue(e.target.value as typeof queue);
+              setPage(0);
+            }}
+          >
+            <option value="">Todas las etapas</option>
+            <option value="prepare">Por preparar</option>
+            <option value="transit">En camino</option>
+          </Select>
+          {queue && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                selectQueue('');
+                setPage(0);
+              }}
+            >
+              Ver todas las etapas
+            </Button>
+          )}
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="mb-4 flex min-w-0 items-center gap-2">
           <Input
@@ -104,10 +143,12 @@ function DeliveryList({ storeId, scope }: { storeId: string; scope: 'open' | 'do
               setPage(0);
             }}
           />
-          <span role="status" className="max-sm:sr-only text-sm text-ink-2">
-            {search.trim() ? matches.length + ' de ' : ''}
-            {rows.length} {rows.length === 1 ? 'entrega' : 'entregas'}
-          </span>
+          {!queue && (
+            <span role="status" className="max-sm:sr-only text-sm text-ink-2">
+              {search.trim() ? matches.length + ' de ' : ''}
+              {rows.length} {rows.length === 1 ? 'entrega' : 'entregas'}
+            </span>
+          )}
           <Button
             size="sm"
             title="Actualizar entregas"
@@ -122,6 +163,13 @@ function DeliveryList({ storeId, scope }: { storeId: string; scope: 'open' | 'do
           </Button>
         </div>
       )}
+      {scope === 'open' && queue && (
+        <p role="status" className="mb-4 text-[13px] text-ink-2">
+          {matches.length} {matches.length === 1 ? 'entrega' : 'entregas'}{' '}
+          {queue === 'prepare' ? 'por preparar' : 'en camino'}
+          {search.trim() ? ' con esta búsqueda' : ''}
+        </p>
+      )}
       {(scope === 'done' || rows.length === 200) && (
         <p className="mb-4 text-sm text-ink-2">
           {scope === 'done' ? 'Entregas completadas o canceladas de los últimos 180 días. ' : ''}
@@ -134,16 +182,20 @@ function DeliveryList({ storeId, scope }: { storeId: string; scope: 'open' | 'do
             title={
               search.trim()
                 ? 'Sin coincidencias'
-                : scope === 'open'
-                  ? 'No hay entregas pendientes'
-                  : 'Sin entregas cerradas'
+                : queue
+                  ? 'Sin entregas en esta etapa'
+                  : scope === 'open'
+                    ? 'No hay entregas pendientes'
+                    : 'Sin entregas cerradas'
             }
             body={
               search.trim()
                 ? 'Prueba con otra palabra o revisa la otra pestaña.'
-                : scope === 'open'
-                  ? 'Cuando un cliente compre en tu tienda, la entrega aparecerá aquí.'
-                  : undefined
+                : queue
+                  ? 'Consulta las demás etapas para ver otras entregas.'
+                  : scope === 'open'
+                    ? 'Cuando un cliente compre en tu tienda, la entrega aparecerá aquí.'
+                    : undefined
             }
             action={
               search.trim() ? (

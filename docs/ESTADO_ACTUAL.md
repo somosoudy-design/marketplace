@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Abrir las tareas pendientes desde los resúmenes de administración y vendedor
+
+Trabajo en curso. Los resúmenes muestran pendientes, accesos con filtros, periodo, hora de consulta, recarga y resultados parciales. Se ajustaron importes, fechas y la exportación de fragmentos al compilar en Windows. La matriz recoge las rutas y los estados revisados. En Windows pasaron 546 recorridos aislados en dos navegadores, 267 pruebas del panel, 41 de herramientas, tipado, lint y 80 comprobaciones de accesibilidad. Sin operaciones reales.
+
+Próxima acción. Verificar la versión de publicación de cada portal en carpetas independientes, contrastar las rutas públicas y revisar la recuperación de carritos al cambiar de sesión.
+
 ## 26 diciembre 2026 · Consultar saldos por tienda y recuperar accesos sin mezclar vendedores
 
 Trabajo en curso. Directorio paginado en liquidaciones, resumen a petición, historial por vendedor y consultas cancelables. Con 34 vendedores se pasó de 34 solicitudes de saldo simultáneas a 12 lecturas iniciales con un máximo de cuatro simultáneas. Accesos de más de mil tiendas en lotes pequeños, estado de lista vacía con reintento y rechazo de listas parciales. No hay cambios en datos, reglas de cálculo, permisos ni servicios.

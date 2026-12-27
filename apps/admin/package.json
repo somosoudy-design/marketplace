@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3100",
-    "build": "next build",
+    "build": "next build && node ../../tools/panel/export-segments.mjs",
     "start": "next start -p 3100",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
