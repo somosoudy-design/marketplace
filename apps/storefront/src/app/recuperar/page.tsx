@@ -100,7 +100,7 @@ function RecoveryForm() {
           </Link>
         </section>
       ) : (
-        <form ref={attempt.form} method="post"
+        <form id={attempt.formId} method="post"
           className="buyer-access-form"
           onSubmit={(e) => {
             e.preventDefault();

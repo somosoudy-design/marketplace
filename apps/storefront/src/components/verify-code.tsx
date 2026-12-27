@@ -86,7 +86,7 @@ export function VerifyCode({
     : again.isError ? 'No pudimos reenviar el código. Espera un momento e intenta de nuevo.' : '';
   const notice = pasteError ? '' : attempt.notice || (again.isSuccess ? 'Te enviamos otro código. Revisa tu correo.' : '');
   return (
-    <form ref={attempt.form} method="post"
+    <form id={attempt.formId} method="post"
       className="buyer-access-form access-verification"
       onSubmit={(e) => {
         e.preventDefault();

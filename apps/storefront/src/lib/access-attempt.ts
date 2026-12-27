@@ -1,16 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useId, useEffect, useRef, useState } from 'react';
 
 /** Never queue a sign-in, password, registration or verification code for replay.
  * The only value kept by the offline state is the visible name of the control. */
 export function useAccessAttempt() {
   const active = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
+  const formId = useId();
   const revealAction = () => requestAnimationFrame(() => {
     // A status row can push the primary action under the PWA navigation.
     // Scroll only as far as needed, without moving focus or opening a keyboard.
-    form.current?.querySelector<HTMLElement>(':scope > .button')?.scrollIntoView({
+    document.getElementById(formId)?.querySelector<HTMLElement>(':scope > .button')?.scrollIntoView({
       block: 'nearest',
       behavior: 'instant',
     });
@@ -41,7 +41,7 @@ export function useAccessAttempt() {
     send();
   }
   return {
-    form,
+    formId,
     run,
     notice: blocked
       ? back

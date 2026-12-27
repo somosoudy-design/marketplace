@@ -1028,3 +1028,15 @@ test('una oferta reserva exactamente sus dólares sin duplicar texto ni calcular
     assert.doesNotMatch(markup({ usd: 343, compareAt: 342 }), /data-space-for|<del>/);
   }
 });
+
+test('malformed previews never replace the full search or break the surrounding page', () => {
+  const { previewRows } = load('lib/search-suggestions.ts', {});
+  assert.equal(previewRows([]).length, 0);
+  for (const invalid of [null, false, {}, [null], [{ title: 6, slug: true }], [{ title: 'Oferta', slug: ' .. ' }],
+    [{ title: 'Oferta', slug: '\ud800' }]]) {
+    assert.throws(() => previewRows(invalid), /suggestions/);
+  }
+  const result = previewRows([null, { title: 'Cable', slug: 'cable', seller: 9, category: {}, code: 77, mode: 'bad' }]);
+  assert.equal(JSON.stringify(result), JSON.stringify([{ title: 'Cable', slug: 'cable' }]));
+  assert.equal(suggestionItems('USB', result)[1].href, '/p/cable');
+});

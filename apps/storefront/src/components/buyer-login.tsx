@@ -55,7 +55,7 @@ export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
     <BuyerAccess>
       <AccessHeading title={title ?? context.title}>{context.login}</AccessHeading>
       <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy}>
-        <form ref={attempt.form} method="post" className="buyer-access-form" onSubmit={(event) => {
+        <form id={attempt.formId} method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
           if (!login.isPending && !googleBusy) attempt.run('Ingresar', () => login.mutate());
         }}>

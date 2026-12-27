@@ -121,7 +121,7 @@ test('una vista previa fallida no bloquea la búsqueda completa', async ({ page 
   await open(page, '/');
   const search = page.getByRole('combobox', { name: 'Buscar productos' });
   await search.fill('USB-C');
-  await expect(page.getByText('Sin conexión a las sugerencias')).toBeVisible();
+  await expect(page.getByText('Sugerencias no disponibles. Puedes buscar igual.')).toBeVisible();
   await search.press('Enter');
   await expect(page).toHaveURL(/buscar\?q=USB-C/);
   await expect(page.getByRole('link', { name: 'Cable USB-C de carga rápida de 100 W', exact: true })).toBeVisible();
@@ -2616,5 +2616,130 @@ test('Acceso sin conexión · pegar y reenviar un código nunca lo usa automáti
   await expect(page.locator('.access-verification').getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Reenviar código en/ })).toBeDisabled();
   expect(calls).toEqual(['recover', 'verify', 'recover']);
+  await fits(page);
+});
+
+test('Sugerencias · una fila incompleta no bloquea la tienda y conserva los resultados válidos', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/api/suggestions', (r) =>
+    r.fulfill({
+      json:
+        r.request().postDataJSON().term === 'Mixto'
+          ? [
+              null,
+              { title: 34, slug: 'ninguno' },
+              { title: 'Producto válido', slug: 'producto', category: { name: 3, slug: 'todoooo' } },
+            ]
+          : [false, null, { slug: 'a' }],
+    }),
+  );
+  await open(page, '/');
+  const field = page.getByRole('combobox', { name: 'Buscar productos' });
+  await field.fill('Mixto');
+  await expect(page.getByRole('option', { name: 'Producto válido' })).toBeVisible();
+  await expect(page.getByRole('listbox', { name: 'Sugerencias' }).getByRole('option')).toHaveCount(2);
+  await field.fill('USB-C');
+  await expect(page.getByText(/Sugerencias no disponibles/)).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  await expect(page).toHaveURL(/buscar\?q=USB-C/);
+  await expect(page.getByRole('link', { name: 'Cable USB-C de carga rápida de 100 W', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Sugerencias · interrumpe la espera y descarta la respuesta anterior', async ({ page }) => {
+  let finish!: () => void;
+  const wait = new Promise<void>((r) => {
+    finish = r;
+  });
+  await page.route('**/api/suggestions', async (r) => {
+    const term = r.request().postDataJSON().term;
+    if (term === 'Cable') await wait;
+    return r.fulfill({ json: [{ title: term + ' de prueba', slug: 'muestra' }] }).catch(() => {});
+  });
+  await open(page, '/');
+  try {
+    const field = page.getByRole('combobox', { name: 'Buscar productos' });
+    await field.fill('Cable');
+    await expect(page.getByText(/Las sugerencias tardan/)).toBeVisible({ timeout: 7200 });
+    await expect(page.getByRole('option', { name: 'Buscar “Cable”' })).toBeVisible();
+    await field.fill('Audio');
+    await expect(page.getByRole('option', { name: 'Audio de prueba' })).toBeVisible();
+    finish();
+    await field.press('ArrowDown');
+    await field.press('ArrowDown');
+    await expect(page.getByRole('option', { selected: true })).toHaveText('Audio de prueba');
+    await expect(page.getByRole('option', { name: 'Cable de prueba' })).toHaveCount(0);
+    await field.press('Escape');
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+    await expect(field).toBeFocused();
+  } finally {
+    finish();
+  }
+});
+
+test('Sugerencias · al reconectar solo se actualiza el texto visible en el campo activo', async ({ page, context }) => {
+  const sent: string[] = [];
+  await page.route('**/api/suggestions', (r) => {
+    const term = r.request().postDataJSON().term;
+    sent.push(term);
+    return r.fulfill({ json: [{ title: term + ' de prueba', slug: 'muestra' }] });
+  });
+  await open(page, '/');
+  const field = page.getByRole('combobox', { name: 'Buscar productos' });
+  await field.fill('Cable');
+  await expect(page.getByRole('option', { name: 'Cable de prueba' })).toBeVisible();
+  await field.press('ArrowUp');
+  await context.setOffline(true);
+  try {
+    await expect(page.getByText(/Sin conexión. Puedes seguir/)).toBeVisible();
+    await expect(field).not.toHaveAttribute('aria-activedescendant', /.+/);
+    await field.fill('Audio');
+    await expect(page.getByText(/Sin conexión. Puedes seguir/)).toBeVisible();
+    expect(sent).toEqual(['Cable']);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.getByRole('option', { name: 'Audio de prueba' })).toBeVisible();
+  await expect(field).toHaveValue('Audio');
+  await expect(field).toBeFocused();
+  await expect(page).toHaveURL(shop + '/');
+  await context.setOffline(true);
+  try {
+    await field.fill('Tienda');
+    await expect(page.getByText(/Sin conexión. Puedes seguir/)).toBeVisible();
+    await field.press('Escape');
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('listbox', { name: 'Sugerencias' })).toHaveCount(0);
+  expect(sent).toEqual(['Cable', 'Audio']);
+});
+
+test('Recuperación de la tienda · si falla la cabecera se puede volver al mismo listado', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    const observe = ResizeObserver.prototype.observe;
+    ResizeObserver.prototype.observe = function (el, options) {
+      if (el.classList.contains('header') && !sessionStorage.getItem('test-header-error')) {
+        sessionStorage.setItem('test-header-error', '1');
+        throw new Error('Fallo de prueba en la cabecera');
+      }
+      return observe.call(this, el, options);
+    };
+  });
+  await page.goto(quickPath);
+  await expect(page.getByRole('heading', { name: 'No pudimos cargar la tienda' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es-VE');
+  await expect(page.getByText('Fallo de prueba en la cabecera')).toHaveCount(0);
+  const logo = page.locator('main img');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((el) => el.clientWidth)).toBeLessThanOrEqual(150);
+  await page.getByRole('button', { name: 'Volver a cargar' }).click();
+  await expect(page).toHaveURL(shop + quickPath);
+  await expect(page.getByRole('heading', { level: 1, name: 'Audio', exact: true })).toBeVisible();
   await fits(page);
 });

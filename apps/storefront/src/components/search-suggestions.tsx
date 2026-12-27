@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUpRight, BatteryCharging, Cable, Camera, Gamepad2, Headphones, Heart, House, Keyboard, Laptop, LayoutGrid, Mic, PackageCheck, Search, ShoppingBag, Smartphone, Sparkles, Speaker, Watch, type LucideIcon } from 'lucide-react';
 import { presentAvailability } from '@kora/core';
 import { configured } from '@/lib/env';
-import { canSuggest, highlightedParts, suggestionItems, type Match } from '@/lib/search-suggestions';
+import { canSuggest, highlightedParts, previewRows, suggestionItems, type Match } from '@/lib/search-suggestions';
 import { HeaderSearchInput } from './header-search-input';
 
 const productSymbols: [RegExp, LucideIcon][] = [
@@ -37,7 +37,7 @@ export function SearchSuggestions() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [selection, select] = useState(-1);
-  const [matches, setMatches] = useState<{ term: string; rows: Match[]; failed?: boolean }>();
+  const [matches, setMatches] = useState<{ term: string; rows: Match[]; failed?: 'offline' | 'slow' | 'error' }>();
   const list = useRef<HTMLUListElement>(null);
   const term = text.trim();
   const lookup = open && configured && canSuggest(term);
@@ -64,9 +64,35 @@ export function SearchSuggestions() {
 
   useEffect(() => {
     if (!lookup) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const timer = setTimeout(async () => {
+    const form = document.getElementById('header-search');
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    let controller = new AbortController();
+    let reconnect = false;
+    let left = false;
+
+    function stop() {
+      clearTimeout(timer);
+      clearTimeout(deadline);
+      controller.abort();
+    }
+    function offline() {
+      if (left) return;
+      stop();
+      reconnect = true;
+      select(-1);
+      setMatches({ term, rows: [], failed: 'offline' });
+    }
+    async function read() {
+      if (left) return;
+      if (navigator.onLine === false) { offline(); return; }
+      if (controller.signal.aborted) controller = new AbortController();
+      const active = controller;
+      const { signal } = active;
+      deadline = setTimeout(() => {
+        if (signal.aborted) return;
+        active.abort();
+        setMatches({ term, rows: [], failed: 'slow' });
+      }, 3500);
       try {
         const response = await fetch('/api/suggestions', {
           method: 'POST', credentials: 'omit', signal,
@@ -74,18 +100,27 @@ export function SearchSuggestions() {
           body: JSON.stringify({ term }),
         });
         if (!response.ok) throw new Error('suggestions');
-        const rows: Match[] = await response.json();
-        if (!Array.isArray(rows)) throw new Error('suggestions');
+        const rows = previewRows(await response.json());
         if (!signal.aborted) setMatches({ term, rows });
       } catch {
-        // A failed preview must never block submitting the full search.
-        if (!signal.aborted) setMatches({ term, rows: [], failed: true });
+        if (signal.aborted) return;
+        if (!navigator.onLine) offline();
+        else setMatches({ term, rows: [], failed: 'error' });
+      } finally {
+        if (active === controller) clearTimeout(deadline);
       }
-    }, 280);
-    // A native GET can unload WebKit before React runs effect cleanup.
-    const form = document.getElementById('header-search');
+    }
+    function online() {
+      // Only repeat the visible, open, anonymous lookup. Never navigate on reconnect.
+      const input = form?.querySelector<HTMLInputElement>('input[type="search"]');
+      if (left || !reconnect || !input || document.activeElement !== input || input.value.trim() !== term) return;
+      reconnect = false;
+      setMatches(undefined);
+      void read();
+    }
+    const timer = setTimeout(read, 280);
     const navigation = (window as Window & { navigation?: EventTarget }).navigation;
-    const cancel = () => { clearTimeout(timer); controller.abort(); };
+    const cancel = () => { left = true; stop(); };
     const onNavigate = (event: Event) => {
       if ('navigationType' in event && event.navigationType === 'traverse') {
         cancel();
@@ -95,22 +130,31 @@ export function SearchSuggestions() {
     };
     form?.addEventListener('submit', cancel);
     navigation?.addEventListener('navigate', onNavigate);
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', online);
     window.addEventListener('pagehide', cancel);
     return () => {
       form?.removeEventListener('submit', cancel);
       navigation?.removeEventListener('navigate', onNavigate);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', online);
       window.removeEventListener('pagehide', cancel);
       cancel();
     };
   }, [lookup, term]);
 
   function refresh(value: string) {
+    if (!open || value.trim() !== term) {
+      setMatches(undefined);
+      if (list.current) list.current.scrollTop = 0;
+    }
     setText(value);
     select(-1);
     setOpen(true);
   }
   function dismiss() {
     setOpen(false);
+    setMatches(undefined);
     select(-1);
   }
   function choose(index: number) {
@@ -157,7 +201,13 @@ export function SearchSuggestions() {
     />
     {open && <div className="search-preview">
       <div className="preview-label" role="status">
-        {!term ? 'Accesos rápidos' : pending ? 'Buscando productos…' : matches?.term === term && matches.failed ? 'Sin conexión a las sugerencias' : items.some(item => item.category) ? 'Categoría y productos' : items.length > 1 ? 'Productos sugeridos' : 'Buscar en el catálogo'}
+        {!term ? 'Accesos rápidos'
+          : pending ? 'Buscando productos…'
+          : matches?.term === term && matches.failed === 'offline' ? 'Sin conexión. Puedes seguir escribiendo.'
+          : matches?.term === term && matches.failed === 'slow' ? 'Las sugerencias tardan. Busca en el catálogo.'
+          : matches?.term === term && matches.failed ? 'Sugerencias no disponibles. Puedes buscar igual.'
+          : items.some(item => item.category) ? 'Categoría y productos'
+          : items.length > 1 ? 'Productos sugeridos' : 'Buscar en el catálogo'}
       </div>
       <ul ref={list} id="search-options" role="listbox" aria-label="Sugerencias">
         {items.map((item, i) => {

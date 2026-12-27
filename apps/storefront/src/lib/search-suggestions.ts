@@ -58,3 +58,28 @@ export function highlightedParts(title: string, query: string) {
     return { text, match: words.some(word => tokens.some(token => word.startsWith(token))) };
   });
 }
+
+/** A damaged preview row must not throw inside the header, which surrounds every route.
+ * Keep the full search action even when none of the suggested products are usable. */
+export function previewRows(payload: unknown): Match[] {
+  if (!Array.isArray(payload)) throw new Error('suggestions');
+  const validText = (value: unknown, limit: number): value is string => {
+    if (typeof value !== 'string' || !value.trim() || value.length > limit) return false;
+    try { encodeURIComponent(value); return true; } catch { return false; }
+  };
+  const rows: Match[] = [];
+  for (const item of payload.slice(0, 6)) {
+    if (!item || typeof item !== 'object' || !validText(item.slug, 256) || !validText(item.title, 400)) continue;
+    if (item.slug.trim() === '.' || item.slug.trim() === '..') continue;
+    const row: Match = { title: item.title.trim(), slug: item.slug.trim() };
+    if (validText(item.seller, 180)) row.seller = item.seller.trim();
+    if (validText(item.code, 22) && /^[A-Za-z0-9_-]{21}[AQgw]$/.test(item.code)) row.code = item.code;
+    if (['on_order', 'in_transit', 'reservable', 'sold_out', 'unavailable'].includes(item.mode)) row.mode = item.mode;
+    if (validText(item.category?.name, 120) && validText(item.category?.slug, 140)) {
+      row.category = { name: item.category.name.trim(), slug: item.category.slug };
+    }
+    rows.push(row);
+  }
+  if (payload.length && !rows.length) throw new Error('suggestions');
+  return rows;
+}

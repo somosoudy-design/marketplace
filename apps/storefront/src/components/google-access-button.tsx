@@ -17,6 +17,8 @@ interface Props {
   onBusyChange(busy: boolean): void;
 }
 
+const noConnection = 'Necesitas conexión para abrir Google.';
+
 export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, children }: Props) {
   const { ready, session } = useAccount();
   const emailId = useId();
@@ -43,8 +45,14 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
         onBusyChange(false);
       }
     };
+    const backOnline = () => setError(value => value === noConnection ? '' : value);
     window.addEventListener('pageshow', restore);
-    return () => { mounted.current = false; window.removeEventListener('pageshow', restore); };
+    window.addEventListener('online', backOnline);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('online', backOnline);
+    };
   }, [onBusyChange]);
   // Reserve the provider row while availability resolves so the email form stays still.
   const checking = !ready || (eligible && availability.isLoading);
@@ -54,8 +62,8 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
 
   async function start() {
     if (checking || !eligible || !availability.data || inFlight.current || disabled) return;
-    if (!navigator.onLine) {
-      setError('Necesitas conexión para abrir Google. Inténtalo de nuevo cuando tengas internet.');
+    if (navigator.onLine === false) {
+      setError(noConnection);
       return;
     }
     inFlight.current = true;
@@ -91,13 +99,14 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
         {error && <p className="error" role="alert">{error}</p>}
       </div>}
       {failed && <p className="provider-notice" role="status">
-        Google no está disponible en este momento.{' '}
-        <button type="button" className="text-button" disabled={availability.fetchStatus !== 'idle'}
+        <span>{availability.fetchStatus === 'paused' ? 'Sin conexión a Google.' : 'Google no está disponible.'}</span>
+        <button type="button" className="text-button" disabled={disabled || availability.fetchStatus !== 'idle'}
           onClick={() => void availability.refetch()}>Reintentar</button>
       </p>}
       {hasGoogle && <button type="button" className="email-option" aria-expanded={expanded}
         aria-controls={emailId} disabled={busy || disabled} onClick={() => {
           setEmailOpen(!emailOpen);
+          setError('');
           if (!emailOpen) requestAnimationFrame(() => {
             document.getElementById(emailId)?.querySelector('input')?.focus();
           });

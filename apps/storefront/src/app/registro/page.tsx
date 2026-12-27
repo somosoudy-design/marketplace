@@ -64,7 +64,7 @@ function Registration() {
     <BuyerAccess>
       <AccessHeading title="Crear cuenta">{accessContext(back).register}</AccessHeading>
       <GoogleAccessButton purpose="register" returnTo={back} disabled={signup.isPending} onBusyChange={setGoogleBusy}>
-        <form ref={attempt.form} method="post" className="buyer-access-form" onSubmit={(event) => {
+        <form id={attempt.formId} method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
           if (!signup.isPending && !googleBusy) attempt.run('Crear cuenta', () => signup.mutate());
         }}>

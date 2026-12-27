@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Mantener activa la tienda cuando fallan las sugerencias o la cabecera
+
+Trabajo en curso. El buscador descarta sugerencias dañadas y evita la espera indefinida. La recuperación general de la tienda permite volver al listado en español. Pasaron las pruebas de demora, desconexión, respuesta parcial, teclado y restauración del listado. Se corregió la visibilidad del botón de reintento de acceso y el manejo del foco sin acceder a referencias durante el renderizado.
+
+Próxima acción. Validar esta entrega conjunta desde una copia limpia con las ofertas privadas. La tienda pública sigue en 18ebf03. Las previas 6d9e24b y e706a73 se usaron para detectar los ajustes que faltaban y no se publicaron. El panel avanza aparte con las rutas de ayuda y recuperación.
+
 ## 27 diciembre 2026 · Dejar el envío del acceso en manos del comprador al recuperar internet
 
 Trabajo en curso. Las vistas de acceso, registro y recuperación ya no dejan credenciales, códigos ni reenvíos en espera de la red. Controles de código, alternativas de Google y confirmación manual ensayados con cuentas ficticias. Se ajustaron los rótulos del selector de colores y el reparto de tallas a 320 px. El ensayo aislado de 6d9e24b pasó 320 recorridos y examinó 173 páginas sin errores en local. No se publicó esa previa intermedia.
