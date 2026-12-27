@@ -20,7 +20,7 @@ export function catalogDestination(path: string, fields: Iterable<[string, FormD
 export function useCatalogSubmit() {
   const router = useRouter();
   const [pending, start] = useTransition();
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>, replace = false) {
     const form = event.currentTarget;
     const target = new URL(form.action);
     if (event.defaultPrevented || target.origin !== window.location.origin) return;
@@ -32,10 +32,11 @@ export function useCatalogSubmit() {
       field.blur();
     }
     if (href === window.location.pathname + window.location.search && !window.location.hash) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (!replace) window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
-    start(() => router.push(href));
+    start(() => (replace ? router.replace(href) : router.push(href)));
+    return true;
   }
   return { pending, submit };
 }

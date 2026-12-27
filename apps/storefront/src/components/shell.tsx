@@ -93,6 +93,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Link prefetch={false} href="/" className="wordmark" aria-label={`${brand.name}, inicio`}>
             <BrandMark key={mobileNavigation || product ? 'compact' : 'full'} inverse compact={mobileNavigation || product} />
           </Link>
+          {product && <noscript className="plain-access"><a href="/buscar">Catálogo</a></noscript>}
           {product && <button type="button" ref={searchToggle} className="product-search-toggle"
             aria-controls="header-search" aria-expanded={searchOpen} aria-label={searchOpen ? 'Cerrar búsqueda' : 'Abrir búsqueda'}
             onClick={() => setSearchRoute(searchOpen ? null : pathname)}>
@@ -136,6 +137,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <BrowseNavigation pathname={pathname} hidden={focused} />
       </header>
       <main id="contenido" tabIndex={-1}>
+        {/^\/(?:carrito|checkout|pagar|cuenta|favoritos|direcciones|pedidos|registro|recuperar|notificaciones)(?:\/|$)/.test(pathname) && (
+          <noscript>
+            <section className="wrap plain-help">
+              <h1>Activa JavaScript para continuar</h1>
+              <p className="plain-notice">Después de activarlo en tu navegador, vuelve a cargar esta página. Mientras tanto, puedes consultar productos y precios.</p>
+              <a className="button" href="/buscar">Seguir explorando</a>
+              <a className="button secondary" href="/contacto">Obtener ayuda</a>
+            </section>
+          </noscript>
+        )}
         <CatalogRateProvider pathname={pathname} ready={ready}>{children}</CatalogRateProvider>
       </main>
       {pathname === '/cuenta' && (

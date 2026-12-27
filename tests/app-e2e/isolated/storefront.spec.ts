@@ -228,7 +228,7 @@ for (const width of [320, 1280]) {
       ['/pagar/' + example, 'PR-1024'],
       ['/notificaciones', 'Notificaciones'],
       ['/eliminar-cuenta', 'cuenta'],
-    ]) {
+    ] as const) {
       await test.step(route, async () => {
         await open(page, route);
         if (route === '/checkout') await page.getByRole('button', { name: 'Continuar a entregas' }).click();
@@ -269,7 +269,7 @@ test('el logo de inicio y registro queda centrado y separado de la ayuda', async
     [320, 568],
     [390, 844],
     [768, 1024],
-  ]) {
+  ] as const) {
     await page.setViewportSize({ width, height });
     for (const route of ['/cuenta', '/registro', '/recuperar']) {
       await open(page, route);
@@ -455,7 +455,9 @@ test('los enlaces antiguos de una tienda conservan búsqueda, categoría y orden
   const old = '/buscar?store=tienda-de-prueba&category=audio&q=estuche&sort=price_asc&page=1';
   const result = await page.request.get(shop + old, { maxRedirects: 0 });
   expect(result.status()).toBe(308);
-  const location = new URL(result.headers().location, shop);
+  const destination = result.headers().location;
+  if (!destination) throw new Error('El listado antiguo no indicó la dirección actual de la tienda.');
+  const location = new URL(destination, shop);
   expect(location.pathname + location.search).toBe('/tienda/tienda-de-prueba?category=audio&q=estuche&sort=price_asc');
   await open(page, old);
   await expect(page).toHaveURL(location.href);
@@ -532,7 +534,7 @@ for (const [width, height] of [
   [1024, 768],
   [1280, 720],
   [1440, 900],
-]) {
+] as const) {
   test('ficha completa, envío y zoom a ' + width + 'x' + height, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, item);
@@ -1674,4 +1676,279 @@ test('Carrito de invitado · la ficha y la compra rápida comparten el límite',
   await page.getByRole('link', { name: 'Revisar carrito', exact: true }).click();
   await expect(page).toHaveURL(shop + '/carrito');
   await expect(page.locator('main')).toContainText('59,80');
+});
+
+const filtersTitle = (page: Page) => page.getByRole('button', { name: /^Filtros/ });
+const sheetFilters = (page: Page) => page.getByRole('dialog', { name: 'Filtros' });
+const filtersMarker = (page: Page) => page.evaluate(() => Boolean(history.state?.mayamiFilters));
+
+for (const width of [320, 390, 720]) {
+  test('Filtros del catálogo · elegir, aplicar, quitar y volver a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await open(page, '/buscar');
+    const button = filtersTitle(page),
+      sheet = sheetFilters(page);
+    await button.click();
+    await expect(sheet).toBeVisible();
+    await expect.poll(() => filtersMarker(page)).toBe(true);
+    await expect(sheet.getByRole('button', { name: 'Cerrar filtros sin aplicar' })).toBeFocused();
+    await expect(sheet.getByPlaceholder('Máximo')).toBeInViewport({ ratio: 0.96 });
+    const availability = sheet.getByLabel('Disponibilidad', { exact: true });
+    await expect(availability).toBeInViewport();
+    await expect(sheet.getByRole('radio', { name: 'Audio' })).toHaveCount(0);
+    const fold = sheet.locator('.filter-category-fold>summary');
+    await fold.click();
+    await sheet.getByRole('radio', { name: 'Audio', exact: true }).check();
+    await expect(fold).toContainText('Audio');
+    await fold.click();
+    await availability.selectOption('available');
+    await sheet.getByPlaceholder('Máximo').fill('50');
+    await expect(sheet).toContainText('Cambios pendientes');
+    await fits(page);
+    await sheet.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(sheet).not.toBeVisible();
+    await expect(page).toHaveURL(/category=audio.*availability=available.*max=50/);
+    await expect(page.locator('.search-results .product-card').first()).toBeVisible();
+    await expect.poll(() => filtersMarker(page)).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(shop + '/buscar');
+    await expect(sheet).not.toBeVisible();
+    await expect(page.locator('.search-results .product-card').first()).toBeVisible();
+    await page.goForward();
+    await expect(page).toHaveURL(/category=audio.*availability=available.*max=50/);
+    await button.click();
+    await expect(sheet.getByPlaceholder('Máximo')).toHaveValue('50');
+    await expect(fold).toContainText('Audio');
+    await sheet.getByRole('link', { name: 'Limpiar filtros' }).click();
+    await expect(page).toHaveURL(shop + '/buscar?category=audio');
+    await expect(sheet).not.toBeVisible();
+    await expect.poll(() => filtersMarker(page)).toBe(false);
+    await fits(page);
+  });
+}
+test('Filtros del catálogo · Atrás, Escape y Cancelar descartan el borrador sin saltar al inicio', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await open(page, '/buscar');
+  await page.evaluate(() => window.scrollTo({ top: 870, behavior: 'instant' }));
+  const top = await page.evaluate(() => scrollY);
+  const button = filtersTitle(page),
+    sheet = sheetFilters(page);
+  await expect(button).toBeInViewport({ ratio: 0.99 });
+  for (const mode of ['back', 'escape', 'cancel', 'sin cambios']) {
+    await button.click();
+    const max = sheet.getByPlaceholder('Máximo');
+    await expect(max).toHaveValue('');
+    if (mode !== 'sin cambios') await max.fill('15');
+    if (mode === 'back') await page.goBack();
+    if (mode === 'escape') await page.keyboard.press('Escape');
+    if (mode === 'cancel') await sheet.getByRole('button', { name: 'Cancelar' }).click();
+    if (mode === 'sin cambios') await sheet.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(sheet).not.toBeVisible();
+    await expect(page).toHaveURL(shop + '/buscar');
+    await expect.poll(() => filtersMarker(page)).toBe(false);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+    await expect(button).toBeFocused();
+  }
+});
+test('Filtros del catálogo · giro a escritorio y vuelta a móvil sin duplicar el historial', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 768 });
+  await open(page, '/buscar?category=audio');
+  await filtersTitle(page).click();
+  const max = page.getByPlaceholder('Máximo');
+  await max.fill('100');
+  await page.setViewportSize({ width: 1280, height: 812 });
+  await expect(page.getByRole('radio', { name: 'Audio', exact: true })).toBeChecked();
+  await expect(max).toHaveValue('');
+  await expect.poll(() => filtersMarker(page)).toBe(false);
+  await expect(page).toHaveURL(shop + '/buscar?category=audio');
+  await fits(page);
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(sheetFilters(page)).not.toBeVisible();
+  await expect(filtersTitle(page)).toBeInViewport();
+});
+test('Filtros del catálogo · se entiende cuándo está aplicado el acceso rápido de disponibilidad', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  await open(page, '/buscar?category=audio&sort=price_desc');
+  const unselected = page.getByRole('link', { name: 'Solo disponibles', exact: true });
+  await expect(unselected.locator('.stock-filter-empty')).toBeVisible();
+  await expect(unselected.locator('svg')).toHaveCount(0);
+  await unselected.click();
+  await expect(page).toHaveURL(/availability=available/);
+  const selected = page.getByRole('link', { name: 'Quitar filtro Disponible' });
+  await expect(selected).toBeVisible();
+  await expect(page.getByLabel('Ordenar por', { exact: true })).toHaveValue('price_desc');
+  await selected.click();
+  await expect(page).toHaveURL(/category=audio&sort=price_desc/);
+  await expect(unselected).toBeVisible();
+  await fits(page);
+});
+test.describe('Catálogo en pantallas táctiles', () => {
+  test.use({ hasTouch: true });
+  for (const [width, height] of [
+    [320, 640],
+    [390, 812],
+    [736, 700],
+    [768, 1024],
+  ] as const)
+    test('Alcance de filtros y orden al desplazarse · ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, '/buscar');
+      await page.evaluate(() => window.scrollTo({ top: 870, behavior: 'instant' }));
+      const button = filtersTitle(page),
+        sort = page.getByLabel('Ordenar por', { exact: true });
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+      await expect(sort).toBeInViewport({ ratio: 0.99 });
+      const layout = await button.evaluate((el) => {
+        const rect = el.getBoundingClientRect(),
+          head = document.querySelector('.app-shell>header')!.getBoundingClientRect();
+        return [
+          Math.max(0, Math.round(head.bottom)),
+          Math.round(rect.top),
+          document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest('button') === el,
+        ];
+      });
+      expect(layout[2]).toBe(true);
+      expect(layout[1]).toBeGreaterThanOrEqual(layout[0] as number);
+      await button.tap();
+      await expect(sheetFilters(page)).toBeVisible();
+      await sheetFilters(page).getByRole('button', { name: 'Cancelar' }).tap();
+      await expect.poll(() => filtersMarker(page)).toBe(false);
+      await sort.selectOption('price_asc');
+      await expect(page).toHaveURL(/sort=price_asc/);
+      await fits(page);
+    });
+});
+
+for (const [width, height, visible, offset] of [
+  [320, 620, 278, 0],
+  [390, 844, 338, 67],
+  [736, 375, 224, 0],
+] as const)
+  test('Teclado de precio · campo, aviso y acción dentro del alto visible de ' + visible, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, '/buscar?category=audio');
+    await filtersTitle(page).click();
+    const sheet = sheetFilters(page);
+    const max = sheet.getByPlaceholder('Máximo');
+    await max.focus();
+    await page.evaluate(
+      ({ visible, offset }) => {
+        const vv = window.visualViewport!;
+        Object.defineProperties(vv, {
+          height: { value: visible, configurable: true },
+          offsetTop: { value: offset, configurable: true },
+        });
+        vv.dispatchEvent(new Event('resize'));
+      },
+      { visible, offset },
+    );
+    const inside = async () =>
+      page.evaluate(
+        ({ visible, offset }) => {
+          const sheet = document.querySelector('.filter-dialog')!,
+            footer = sheet.querySelector('.filter-actions')!.getBoundingClientRect(),
+            body = sheet.querySelector('.filter-body')!.getBoundingClientRect(),
+            el = sheet.querySelector('input[name="max"]')!.getBoundingClientRect();
+          return (
+            footer.bottom <= offset + visible + 1 &&
+            footer.top >= offset &&
+            el.top >= body.top - 1 &&
+            el.bottom <= body.bottom + 1 &&
+            el.top >= offset &&
+            el.bottom <= offset + visible
+          );
+        },
+        { visible, offset },
+      );
+    await expect.poll(inside).toBe(true);
+    await max.fill('12,456');
+    await sheet.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(max).toBeFocused();
+    await expect(max).toHaveAccessibleDescription(/dos decimales/);
+    await expect.poll(inside).toBe(true);
+    await fits(page);
+    await max.fill('33');
+    await sheet.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/max=33/);
+    await expect(page.locator('#catalog-filters')).not.toBeVisible();
+  });
+test.describe('Catálogo sin JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const width of [320, 390, 1280]) {
+    test(
+      'Sin scripts · enlaces visibles de categoría, tienda y variante con precio propio a ' + width,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+        await page.emulateMedia({ colorScheme: width === 320 ? 'dark' : 'light' });
+        for (const route of ['/buscar?category=audio', '/tienda/tienda-de-prueba']) {
+          await page.goto(route);
+          await expect(page.locator('main h1').first()).toBeVisible();
+          await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://mayami.app' + route);
+          await expect(page.locator('#catalog-results .product-link').first()).toBeVisible();
+          await expect(page.locator('#catalog-results .product-card .favorite').first()).not.toBeVisible();
+          await fits(page);
+          const fold = page.locator('.filter-category-fold');
+          await fold.locator('summary').first().click();
+          await expect(fold.getByRole('radio', { name: 'Audio', exact: true })).toBeVisible();
+          await fits(page);
+          await fold.locator('summary').first().click();
+          if (width <= 900) {
+            await page.getByRole('link', { name: 'Ver resultados' }).click();
+            await expect(page.locator('#catalog-results')).toBeInViewport();
+          }
+        }
+        await page.goto(item);
+        const price = page.locator('.product-information .detail-price');
+        const stock = page.locator('.product-information .price-availability .stock-status');
+        await expect(price).toBeVisible();
+        await expect(stock).toBeVisible();
+        await expect(price).toContainText('29,90');
+        await expect(page.locator('.product-page .purchase-action')).not.toBeVisible();
+        await expect(page.locator('.product-page .plain-notice')).toContainText('Activa JavaScript');
+        await expect(page.locator('.plain-options a[aria-current]')).toHaveText('Verde');
+        await page.locator('.plain-options a').filter({ hasText: 'Blanco' }).click();
+        await expect(page).toHaveURL(/\/p\/i\/.+\?v=.+/);
+        await expect(price).toContainText('37,50');
+        await expect(page.locator('.plain-options a[aria-current]')).toHaveText('Blanco');
+        await fits(page);
+        await page.locator('.plain-options a').filter({ hasText: 'Azul' }).click();
+        await expect(stock).toContainText('Agotado');
+        await expect(page.locator('.plain-options a[aria-current]')).toContainText('Azul');
+        await fits(page);
+      },
+    );
+  }
+  test('Sin scripts · cuenta y compra explican el acceso y permiten volver a explorar', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const route of ['/cuenta', '/carrito', '/checkout', '/pedidos', '/favoritos']) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { name: 'Activa JavaScript para continuar' })).toBeVisible();
+      await expect(page.locator('main button:visible')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Seguir explorando' })).toHaveAttribute('href', '/buscar');
+      await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+      await fits(page);
+    }
+  });
+  test('La versión estática permite filtrar, ordenar y llegar a la variante desde el enlace de compra rápida', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 785 });
+    await page.goto('/buscar');
+    const available = page.getByLabel('Disponibilidad', { exact: true });
+    await expect(available).toBeVisible();
+    await fits(page);
+    await available.selectOption('available');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/availability=available/);
+    await page.getByLabel('Ordenar por', { exact: true }).selectOption('price_desc');
+    await page.getByRole('button', { name: 'Ordenar', exact: true }).click();
+    await expect(page).toHaveURL(/sort=price_desc/);
+    expect(new URL(page.url()).searchParams.get('availability')).toBe('available');
+    const link = page.locator('a.quick-trigger:visible').first();
+    await expect(link).toHaveAccessibleName(/Ver ficha/);
+    await expect(link).toHaveAttribute('href', /\/p\/i\/.+\?v=.+/);
+    await link.click();
+    await expect(page).toHaveURL(/\/p\/i\/.+\?v=.+/);
+    await expect(page.locator('main h1').first()).toBeVisible();
+  });
 });

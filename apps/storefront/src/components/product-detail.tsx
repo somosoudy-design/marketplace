@@ -459,6 +459,18 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                       </button>
                     ))}
                   </div>
+                  <noscript>
+                    <nav className="plain-options" aria-label={attribute}>
+                      {variants.map(v => (
+                        <a key={v.id} href={productSharePath(p.slug, v.id, p.id)}
+                          aria-current={v.id === selected ? 'true' : undefined}>
+                          {optionColorLabel(v) && <ColorDot label={optionColorLabel(v)!} />}
+                          {variantDisplayTitle(v.title, v.options) ?? 'Opción'}
+                          {v.stock != null && v.stock <= 0 && ' · Agotado'}
+                        </a>
+                      ))}
+                    </nav>
+                  </noscript>
                   {variant && variants.length > 1 && !gallery.length && (
                     <p className="choice-photo-hint">Sin foto de esta opción</p>
                   )}
@@ -504,6 +516,9 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                   </button>
                 </div>
               )}
+              <noscript>
+                <p className="plain-notice">Activa JavaScript para comprar, preguntar o leer las opiniones.</p>
+              </noscript>
               <div className="purchase-action" ref={purchaseAction}>
                 <div className="purchase-context" role="group" aria-label="Oferta seleccionada" aria-live="polite">
                   <CatalogPrice usd={resolved.price_usd} compareAt={compareAt} />

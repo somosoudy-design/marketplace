@@ -77,6 +77,30 @@ test('catalog navigation keeps the document, closes the keyboard and leaves non-
   assert.deepEqual(pushed, ['/buscar?q=audio']);
   assert.equal(prevented, 1);
 });
+test('submitting filters replaces just the open sheet and an equivalent price keeps the scroll position', () => {
+  const moves = [];
+  const win = {
+    location: new URL('https://mayami.app/buscar?min=29.9'),
+    scrollTo: () => moves.push('top'),
+  };
+  const form = { action: 'https://mayami.app/buscar', querySelector: () => null };
+  let amount = '29,90';
+  const { useCatalogSubmit } = load('lib/catalog-navigation.ts', {
+    react: { useTransition: () => [false, fn => fn()] },
+    'next/navigation': { useRouter: () => ({ replace: path => moves.push(path) }) },
+  }, { window: win, FormData: class { constructor() { return [['min', amount]]; } } });
+  const submit = useCatalogSubmit().submit;
+  let prevented = 0;
+  const event = { currentTarget: form, preventDefault: () => prevented++ };
+  assert.equal(submit(event, true), undefined);
+  assert.deepEqual(moves, []);
+  assert.equal(submit(event), undefined);
+  assert.deepEqual(moves, ['top']);
+  amount = '41,75';
+  assert.equal(submit(event, true), true);
+  assert.deepEqual(moves, ['top', '/buscar?min=41.75']);
+  assert.equal(prevented, 3);
+});
 test('a tap on the mobile search tab focuses the visible input and does not discard the current page', () => {
   let selected = false;
   const input = { getClientRects: () => [1], focus: () => { doc.activeElement = input; }, select: () => { selected = true; } };

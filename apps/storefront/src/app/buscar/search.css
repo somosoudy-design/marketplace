@@ -283,23 +283,6 @@
     .search-page .filter-dialog[open]:modal::backdrop { background: transparent; }
   }
 }
-.catalog-loading { padding-block: 20px 44px; }
-.catalog-loading .skeleton { border-radius: 9px; }
-.catalog-loading .loading-heading { width: 45%; height: 24px; margin-bottom: 18px; }
-.loading-layout { display: grid; gap: 12px; }
-.loading-layout .search-page { min-width: 0; padding: 0; }
-.loading-controls { display: flex; gap: 10px; }
-.loading-controls div { flex: 1; min-height: 44px; }
-.loading-product { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 6px 16px; }
-.loading-product div:first-child { aspect-ratio: 1; }
-.loading-product div + div { height: 14px; margin: 14px 4px 0; }
-.loading-product div:last-child { width: 55%; height: 18px; }
-@media (min-width: 901px) {
-  .loading-layout { grid-template-columns: 244px minmax(0, 1fr); gap: 24px; }
-  .loading-controls { flex-direction: column; height: 50vh; }
-  .loading-controls div:last-child { display: none; }
-}
-
 .breadcrumb-step { display: inline-flex; align-items: center; gap: 10px; }
 .search-page .category-rail {
   position: relative;
@@ -379,4 +362,112 @@
   .search-page .search-heading[data-selection] .results-count {grid-column:2;}
   .search-page .selection-intro {grid-column:2;font-size:13px;margin-top:3px;}
   .search-page .search-heading[data-selection]:has(.available-shortcut) {flex-wrap:wrap;}
+}
+
+/* Keep the stock state distinct from the action that adds the filter. */
+.search-page .catalog-tools {display:contents}
+.search-page .stock-filter {
+  text-decoration:none;gap:7px;
+  color:var(--text-secondary);
+  font-weight:550;
+}
+.search-page .stock-filter-empty {
+  box-sizing:border-box;display:inline-block;flex:none;
+  width:16px;height:16px;border:1.5px solid var(--text-muted);
+  border-radius:5px;background:var(--surface);
+}
+.search-page .stock-filter:hover {color:var(--brand);text-decoration:none}
+.search-page .stock-filter:hover .stock-filter-empty {border-color:currentColor}
+.search-page .stock-filter.selected-availability {color:var(--brand-pressed);font-weight:650}
+.search-page .filter-category-fold {margin:0;min-width:0}
+.search-page .filter-category-fold>summary {display:none}
+@media (max-width:900px) {
+  .search-page .search-layout:not([data-compact-layout]){
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "tools" "results";gap:8px;
+  }
+  .search-page .catalog-tools {
+    grid-area:tools;display:grid;align-items:center;gap:10px;
+    grid-template-columns:minmax(0,1fr) minmax(154px,1fr);
+    grid-template-areas:"filters sort";
+    background:var(--background);
+  }
+  .search-page .catalog-tools:has(.search-sidebar:only-child){grid-template-columns:minmax(0,1fr);grid-template-areas:"filters";}
+  .search-page .catalog-tools .search-sidebar {min-width:0}
+  .search-page .catalog-tools .search-sort {min-width:0}
+  .search-page .search-heading {align-items:center;min-height:44px}
+  .search-page .search-heading :is(h1,h2) {overflow-wrap:anywhere}
+  .search-page .search-heading .stock-filter {white-space:nowrap}
+  .search-page .filter-heading {padding-top:10px}
+  .search-page .filter-draft {font-size:12px;padding-block:4px 12px}
+  .search-page .filter-category-fold>summary {
+    min-height:50px;display:flex;align-items:center;gap:10px;
+    cursor:pointer;list-style:none;font-size:14px;font-weight:600;
+  }
+  .search-page .filter-category-fold>summary::-webkit-details-marker{display:none}
+  .search-page .filter-category-fold>summary b {
+    margin-left:auto;color:var(--brand-pressed);font-weight:600;
+    font-size:13px;text-align:end;overflow-wrap:anywhere;
+  }
+  .search-page .filter-category-fold>summary::after{
+    content:"";width:7px;height:7px;box-sizing:content-box;flex:none;
+    border:solid currentColor;border-width:0 1.5px 1.5px 0;
+    transform:rotate(45deg);margin:-3px 4px 0 0;
+  }
+  .search-page .filter-category-fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+  .search-page .filter-form .filter-category-fold fieldset legend {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;float:none;margin:0
+  }
+  .search-page .filter-form .filter-section {margin-top:14px;padding-top:14px}
+  .search-page .filter-category-fold:not([open])+.filter-section {margin-top:2px}
+  .search-page .filter-body {padding-bottom:16px}
+  .search-page .filter-actions{padding-block:12px max(12px,env(safe-area-inset-bottom))}
+  .search-page .filter-actions .button {min-width:0;padding-inline:6px}
+  .search-page .filter-actions .filter-cancel {flex:.78}
+  .search-page .filter-actions .button:only-child {flex:1}
+}
+@media(max-width:490px){
+  .search-page:not([data-store-page]) .search-heading:not([data-selection])>div:not(:has(.category-back)){
+    flex-direction:column;align-items:flex-start;gap:1px;
+  }
+  .search-page .search-heading:not([data-selection]):has(.stock-filter){flex-wrap:nowrap}
+}
+@media(max-width:359px){
+  .search-page .search-heading .stock-filter {font-size:12px;gap:6px}
+  .search-page .stock-filter-empty{width:15px;height:15px}
+  .search-page .filter-body,.search-page .filter-draft,.search-page .filter-actions {padding-inline:16px}
+}
+/* Touch browsers have an additional sticky masthead. Preserve room for
+   results and stop pinning the toolbar on short landscape screens. */
+@media(max-width:900px) and (min-height:610px){
+  .search-page{--tools-top:0px}
+  .search-page .catalog-tools{
+    position:sticky;top:var(--tools-top);z-index:8;
+    margin-block:-2px;padding-block:6px;
+  }
+  .search-page .catalog-tools::before{
+    content:"";position:absolute;inset:0 -8px;background:var(--background);z-index:-1;
+  }
+  .app-shell .search-page .search-results :is(a,button):focus-visible {scroll-margin-top:calc(var(--tools-top) + 64px)}
+}
+@media(max-width:760px) and (min-height:610px) and (pointer:coarse){
+  .app-shell .search-page {--tools-top:var(--sticky-header-height,108px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .search-page .filter-category-fold>summary::after {transition:transform .16s ease}
+  .search-page .stock-filter-empty{transition:border-color .16s ease}
+}
+
+/* A software keyboard can leave the layout viewport unchanged. */
+@media (max-width:900px){
+ .search-page .filter-dialog:modal {
+   bottom:var(--filter-bottom,0px);
+   max-height:calc(var(--filter-height,100dvh) - 10px);
+ }
+ .search-page .filter-dialog:modal .filter-form {max-height:calc(var(--filter-height,100dvh) - 12px)}
+ .search-page .filter-dialog[data-short]:modal .filter-heading{padding-top:2px}
+ .search-page .filter-dialog[data-short]:modal .filter-draft{
+   position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);padding:0;
+ }
+ .search-page .filter-dialog[data-short]:modal .filter-actions{padding-block:6px}
+ .search-page .filter-dialog[data-short]:modal .filter-actions .button{min-height:44px;padding-block:6px}
 }

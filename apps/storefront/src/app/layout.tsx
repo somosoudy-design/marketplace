@@ -37,8 +37,45 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html data-scroll-behavior="smooth" lang="es-VE" className={jakarta.variable}>
       <body>
+        <noscript>
+          <style>{`
+          .app-shell .favorite, .app-shell .product-back, .app-shell .product-search-toggle,
+          .app-shell .product-share-trigger, .app-shell .store-share-trigger,
+          .app-shell .card-purchase > .quick-trigger, .app-shell .product-auxiliary,
+          .app-shell .gallery-open, .app-shell .gallery-choices, .app-shell .product-gallery-pagination,
+          .app-shell .product-gallery .thumbnails, .app-shell .variant-picker button,
+          .app-shell .product-page .purchase-action, .app-shell .mobile-limit, .app-shell .detail-installment-action,
+          .app-shell .product-reviews, .app-shell .product-questions,
+          .app-shell .product-rating-link, .app-shell .seller-question { display:none; }
+          .app-shell .product-page .price-availability { display:flex; flex-wrap:wrap; margin-top:12px; }
+          .app-shell .card-purchase noscript { flex:1 0 auto; }
+          .app-shell .plain-trigger { width:100%; padding-inline:8px; }
+          .app-shell .product-gallery-stage { --gallery-bar:0px; display:block; }
+          .app-shell .product-gallery-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; }
+          .app-shell .product-gallery .product-gallery-slide { display:block; flex:0 0 100%; min-width:0; padding:0; scroll-snap-align:start; }
+          .app-shell .plain-options { display:flex; flex-wrap:wrap; gap:8px; }
+          .app-shell .plain-options a {
+            display:inline-flex; align-items:center; gap:8px; color:var(--text); font-weight:600;
+            border-radius:12px; border:1px solid var(--border-strong); min-height:44px;
+            padding:8px 14px; font-size:14px; overflow-wrap:anywhere; max-width:100%;
+          }
+          .app-shell .plain-options [aria-current] { background:var(--brand-soft); border-color:var(--brand); color:var(--brand-pressed); }
+          .app-shell .plain-access { display:flex; padding-inline:8px; align-items:center; color:white; font-weight:600; }
+          .app-shell .plain-access a { display:inline-flex; min-height:44px; align-items:center; }
+          .app-shell .plain-notice { line-height:1.55; font-size:14px; margin-block:14px; }
+          .app-shell-product main { padding-bottom:16px; }
+          .app-shell #contenido:has(> noscript .plain-help) > :not(noscript) { display:none; }
+          .app-shell .plain-help { padding-block: 36px; }
+          .app-shell .plain-help h1 { font-size: clamp(22px,4vw,32px); }
+          .app-shell .plain-help .button { margin: 10px 12px 0 0; }
+          @media (min-width: 701px) { .app-shell .plain-access { display:none; } }
+        `}</style>
+        </noscript>
         <Providers>
-          <Shell>{children}<QuickChoice /></Shell>
+          <Shell>
+            {children}
+            <QuickChoice />
+          </Shell>
         </Providers>
       </body>
     </html>

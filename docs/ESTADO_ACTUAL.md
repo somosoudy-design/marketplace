@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Conservar el catálogo visible y simplificar filtros y recorrido táctil
+
+La búsqueda permite ordenar y abrir variantes aun con JavaScript desactivado. Se simplificó la barra de filtros móvil y el formulario sobre el teclado. Pasaron 258 recorridos aislados en dos motores, 302 pruebas internas y los controles de accesibilidad, tipos y lint. La compra rápida de 3c69a62 está publicada. La revisión f2c3fa0 de administración debe superar la verificación de publicación aislada antes de sustituir 1a3daad2. Se prepara una copia de integración privada en Windows por falta de espacio en la Mac. Próxima acción en administración, dividir las consultas de saldos y de acceso por tienda sin cambiar la lógica financiera ni los permisos.
+
 ## 26 diciembre 2026 · Encontrar tiendas, verificar integrantes y recuperar altas parciales
 
 La administración muestra comisiones base y estado, permite buscar nombres y enlaces y diferencia a tiendas con el mismo nombre. El alta comprueba el dueño y permite recuperar el segundo paso. En Windows, 480 recorridos locales, 251 pruebas de panel, 38 de herramientas, compilación, tipos y lint en verde. A continuación verificar el conjunto en la copia aislada con ofertas y publicar solo el panel si supera las pruebas. La revisión de filtros de tienda continúa por separado.

@@ -138,6 +138,17 @@ export function ProductCard({
               <span>{multiple ? 'Elegir' : 'Agregar'}</span>
             </a>
           )}
+          {quick && (
+            <noscript>
+              <a
+                className="quick-trigger plain-trigger"
+                href={href(selected.variant?.id)}
+                aria-label={`Ver ficha de ${title}`}
+              >
+                Ver ficha
+              </a>
+            </noscript>
+          )}
         </div>
       )}
       <Favorite id={product.id} title={product.title} />

@@ -256,7 +256,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             {collectionHeading && selection?.subtitle && page === 1 && <p className="selection-intro">{selection.subtitle}</p>}
           </div>
             {onlyMatch && <EditHeaderQuery inline />}
-            {onlyAvailable && <Link className="available-shortcut selected-availability" prefetch={false}
+            {onlyAvailable && <Link className="available-shortcut selected-availability stock-filter" prefetch={false}
               href={filteredUrl(['availability'])} aria-label="Quitar filtro Disponible">
               <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
             </Link>}
@@ -264,16 +264,13 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               href={filteredUrl(['availability'])} aria-label="Ver todos, quitar filtro Por encargo">
               Ver todos <ArrowRight size={15} aria-hidden="true" />
             </Link>}
-            {showTools && showAvailable && !collectionHeading && <Link className="available-shortcut" prefetch={false}
+            {showTools && showAvailable && !collectionHeading && <Link className="available-shortcut stock-filter" prefetch={false}
               href={catalogHref(routePath, availableParams)} aria-label="Solo disponibles">
-              <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
+              <span className="stock-filter-empty" aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
-        {showTools && <SearchFilters action={routePath} initialProblem={issue ? { message: issue, field } : undefined} key={`filters-${JSON.stringify(s)}`} active={activeFilters.filter(filter => !filter.remove.includes('collection')).length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
-            {q && <input type="hidden" name="q" value={q} />}
-            {store && !profile && <input type="hidden" name="store" value={store} />}
-            {collection && <input type="hidden" name="collection" value={collection} />}
-            <input type="hidden" name="sort" value={sort} />
+        {showTools && <div className="catalog-tools"><SearchFilters action={routePath}
+            categoryLabel={selectedCategory?.name || 'Todas las categorías'} categories={
             <fieldset className="filter-categories">
               <legend>Categoría</legend>
               <div className="filter-category-list">
@@ -297,6 +294,11 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
                 ))}
               </div>
             </fieldset>
+            } initialProblem={issue ? { message: issue, field } : undefined} key={`filters-${JSON.stringify(s)}`} active={activeFilters.filter(filter => !filter.remove.includes('collection')).length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
+            {q && <input type="hidden" name="q" value={q} />}
+            {store && !profile && <input type="hidden" name="store" value={store} />}
+            {collection && <input type="hidden" name="collection" value={collection} />}
+            <input type="hidden" name="sort" value={sort} />
             <label className="filter-section" htmlFor="catalog-availability">
               <span id="catalog-availability-label">Disponibilidad</span>
               <select id="catalog-availability" aria-labelledby="catalog-availability-label" name="availability" defaultValue={availability ?? ''}>
@@ -309,21 +311,22 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               <div className="price-inputs">
                 <label>
                   Desde
-                  <input type="text" inputMode="decimal" name="min" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.min)} placeholder="Mínimo" />
+                  <input type="text" inputMode="decimal" enterKeyHint="done" name="min" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.min)} placeholder="Mínimo" />
                 </label>
                 <label>
                   Hasta
-                  <input type="text" inputMode="decimal" name="max" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.max)} placeholder="Máximo" />
+                  <input type="text" inputMode="decimal" enterKeyHint="done" name="max" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.max)} placeholder="Máximo" />
                 </label>
               </div>
               <p id="price-hint" className="muted">Usa coma o punto, por ejemplo 19,90.</p>
             </fieldset>
-        </SearchFilters>}
-        {showTools && !invalidRange && <SearchSortControl editorial={editorial} action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
+        </SearchFilters>
+        {!invalidRange && <SearchSortControl editorial={editorial} action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>
           {Object.entries({ q, store: profile ? undefined : store, collection, category, availability, min: single(s.min), max: single(s.max) })
             .filter(([, value]) => value).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
         </SearchSortControl>}
-        <section aria-label="Resultados" className="search-results">
+        </div>}
+        <section id="catalog-results" aria-label="Resultados" className="search-results">
           {activeFilters.length > 0 && <nav className="active-filters" aria-label="Filtros activos">
             {activeFilters.map(filter => <Link key={filter.remove[0]} prefetch={false} href={filteredUrl(filter.remove)} aria-label={`Quitar filtro ${filter.label}`}>
               {filter.label}<X size={14} aria-hidden="true" />
