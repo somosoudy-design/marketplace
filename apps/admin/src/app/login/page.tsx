@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
+  const unavailable = !ready || !isConfigured || !!session;
 
   useEffect(() => {
     if (!ready || !session) return;
@@ -51,6 +52,9 @@ export default function LoginPage() {
             </h1>
             <p className="mt-1.5 text-sm text-ink-2">Para administradores y vendedores</p>
           </header>
+          <noscript>
+            <p>Para entrar al panel, activa JavaScript y vuelve a cargar esta página.</p>
+          </noscript>
           {!isConfigured && (
             <Notice tone="warning" title="Acceso no disponible">
               El panel aún no está conectado. Intenta más tarde.
@@ -63,6 +67,7 @@ export default function LoginPage() {
             <Input
               id="panel-email"
               name="email"
+              disabled={unavailable}
               type="email"
               autoComplete="username"
               autoCapitalize="none"
@@ -85,6 +90,7 @@ export default function LoginPage() {
               <Input
                 id="panel-password"
                 name="password"
+                disabled={unavailable}
                 type={show ? 'text' : 'password'}
                 autoComplete="current-password"
                 autoCapitalize="none"
@@ -102,7 +108,7 @@ export default function LoginPage() {
                 type="button"
                 aria-controls="panel-password"
                 aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                disabled={busy}
+                disabled={busy || unavailable}
                 onClick={() => setShow((s) => !s)}
               >
                 {show ? <EyeOff aria-hidden size={19} /> : <Eye aria-hidden size={19} />}
@@ -120,7 +126,7 @@ export default function LoginPage() {
             </a>
           </div>
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button type="submit" loading={busy} disabled={!isConfigured || !!session} className="w-full">
+          <Button type="submit" loading={busy} disabled={unavailable} className="w-full">
             {busy ? 'Entrando…' : 'Entrar'}
           </Button>
         </form>

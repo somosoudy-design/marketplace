@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { assetRecovery } from '@kora/core/asset-recovery';
 import localFont from 'next/font/local';
 import { Providers } from '@/lib/providers';
 import { QuickChoice } from '@/components/quick-choice';
@@ -36,6 +37,9 @@ export const viewport: Viewport = { themeColor: '#5700d9', viewportFit: 'cover' 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html data-scroll-behavior="smooth" lang="es-VE" className={jakarta.variable}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: assetRecovery }} />
+      </head>
       <body>
         <noscript>
           <style>{`

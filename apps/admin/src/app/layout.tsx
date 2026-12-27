@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { assetRecovery } from '@kora/core/asset-recovery';
 import localFont from 'next/font/local';
 import { Providers } from '@/lib/providers';
 import './globals.css';
@@ -27,6 +28,9 @@ export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-VE" className={jakarta.variable}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: assetRecovery }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

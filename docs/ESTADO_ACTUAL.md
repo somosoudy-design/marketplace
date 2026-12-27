@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Conservar los recursos de las pestañas abiertas y recuperar cargas interrumpidas
+
+Trabajo en curso. En dos compilaciones sucesivas se confirmó que una pestaña a medio cargar podía perder sus estilos o su interacción. La tienda y el panel conservan una generación de archivos estáticos comprobables, con recuperación manual y sin reenvío. Pruebas dirigidas en verde en dos motores. La versión pública de la tienda es 18ebf03, y el panel sigue en a95c7a2.
+
+Próxima acción. Comparar dos versiones del panel con la exportación final y repetir las pruebas completas. Aplicar las mismas verificaciones a la tienda tras revisar las 35 fichas con más de una opción y las vistas previas incompletas.
+
 ## 27 diciembre 2026 · Integrar opiniones, denuncias y bloqueos en la app por cuenta
 
 Trabajo en curso. Se unifican las opciones de opinión y respuesta en una sola ventana de la app. Pasaron tipos, análisis, 18 recorridos dirigidos y comprobaciones visuales de 24 estados. La web 18ebf03 está publicada y se revisa el cambio entre versiones. El panel sigue en a95c7a2.

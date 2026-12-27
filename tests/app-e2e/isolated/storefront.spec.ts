@@ -1,3 +1,4 @@
+import { verifyAssetRecovery, ignorePhotoFailure } from './static-transition';
 import { interruptions, verifyInterruption } from './cart-recovery';
 import { transfers, verifyTransfer } from './guest-transfer';
 import { cartCases, quantityDemo, variantId } from './cart-quantity';
@@ -2357,4 +2358,15 @@ test('la disponibilidad y el botón de la ficha no se desplazan al recibir una t
   } finally {
     release();
   }
+});
+
+for (const type of ['js', 'css'] as const) {
+  test('Cambio de versión de la tienda · ' + type, async ({ page }) =>
+    verifyAssetRecovery(page, 'storefront', type));
+}
+test('Cambio de versión de la tienda · imagen interrumpida', async ({ page }) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/buscar?category=audio');
+  await expect(page.getByRole('button', { name: /Filtros/ }).first()).toBeVisible();
+  await ignorePhotoFailure(page);
 });
