@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Estabilizar el precio de oferta cuando cabe en dos líneas
+
+Trabajo en curso. La prueba real detuvo la publicación de 1047aa5 por 16 píxeles de desplazamiento en tres anchos pequeños. Se conserva el espacio del importe visible sin repetir la lectura del precio. Pasaron 321 pruebas de tienda, tipos y análisis.
+
+Próxima acción. Repetir la integración privada y las medidas de catálogo antes de publicar la tienda. Continúan los controles de opiniones en la app.
+
 ## 26 diciembre 2026 · Mantener la posición de compra al cargar la referencia y recuperar fotos tras un corte
 
 Trabajo en curso. La ficha de tablet, la referencia y las imágenes pasaron pruebas con demoras y cortes en Chromium y WebKit. La fase incluye los controles de opinión del cambio anterior. Las pruebas se realizaron sin pedidos, denuncias ni cambios de datos reales.

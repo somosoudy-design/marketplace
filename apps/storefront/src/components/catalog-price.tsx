@@ -115,7 +115,9 @@ export function CatalogPrice({ usd, compareAt }: { usd: number | null; compareAt
           {equivalent}<span className="sr-only">, referencia en bolívares</span>
         </strong>
       ) : <strong>{inDollars}</strong>}
-      <span className="catalog-price-usd">{equivalent ? inDollars : null}{previous}</span>
+      <span className="catalog-price-usd" data-space-for={!equivalent && previous ? inDollars : undefined}>
+        {equivalent ? inDollars : null}{previous}
+      </span>
     </span>
   );
 }

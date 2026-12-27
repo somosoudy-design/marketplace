@@ -2333,6 +2333,17 @@ button[aria-busy='true'] { cursor: progress; }
   min-block-size: 1.25em; line-height: 1.25;
   min-width: 0; color: var(--text-secondary); font-size: 12px; font-weight: 550;
 }
+.catalog-price-usd[data-space-for]::after {
+  /* Fit the same amount beside or below the old price before the reference
+     arrives. The visible price and accessible text appear only once. */
+  content: attr(data-space-for);
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (scripting: none) {
+  .catalog-price-usd[data-space-for]::after { content: none; }
+  .catalog-price-usd:empty { display: none; }
+}
 .catalog-price del { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 500; }
 .detail-price .catalog-price { font-size: inherit; }
 

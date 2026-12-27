@@ -1006,3 +1006,24 @@ test('a missing category menu still allows the same store, product list and filt
     assert.doesNotMatch(await markup({category:'audio'}), /Esta categoría no está disponible/);
   } finally { categoryRows = []; searchRows = []; }
 });
+
+test('una oferta reserva exactamente sus dólares sin duplicar texto ni calcular sin referencia', () => {
+  let rate;
+  const { CatalogPrice } = load('components/catalog-price.tsx', {
+    react: { createContext: () => ({}), useContext: () => rate },
+    '@tanstack/react-query': {}, '@/lib/env': {},
+    '@/lib/format': { money: n => '$' + n + ' USD' },
+    '@kora/core': { formatVES: n => 'Bs. ' + n, convertFromUSD: (u, r) => u * r },
+  });
+  const markup = props => renderToStaticMarkup(React.createElement(CatalogPrice, props));
+  for (rate of [undefined, null, 10]) {
+    const html = markup({ usd: 343, compareAt: 390 });
+    const visible = html.replace(/<[^>]+>/g, '');
+    assert.equal((visible.match(/\$343 USD/g) || []).length, 1);
+    assert.equal((visible.match(/Antes \$390 USD/g) || []).length, 1);
+    assert.equal(html.includes('data-space-for="$343 USD"'), rate == null);
+    assert.equal(visible.includes('Bs. 3430'), rate === 10);
+    assert.doesNotMatch(markup({ usd: 343 }), /data-space-for|<del>/);
+    assert.doesNotMatch(markup({ usd: 343, compareAt: 342 }), /data-space-for|<del>/);
+  }
+});
