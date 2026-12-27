@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Aclarar la compra web y sincronizar cantidades, plan y accesos
+
+Tienda lista para verificar en la copia aislada de publicación, con Favoritos y carrito, nombres accesibles, opciones y contraste de botones. 196 recorridos Chromium y WebKit, 301 pruebas de tienda, 228 de API, 217 del núcleo, tipos, lint, compilación y análisis de 120 estados. Se conserva el flujo de compra y la referencia sigue fuera del cobro. El panel se revisa aparte.
+
 ## 26 diciembre 2026 · Unificar cantidades e importes confirmados y simplificar el carrito móvil
 
 Carrito de la app, estados de plan y recuperación ante desconexión o inventario reducido. 18 recorridos y 250 pruebas de integración con datos ficticios. Exposición de la misma estimación antes del envío en ficha y carrito. Pendiente la publicación web agrupada y la verificación de exportaciones nativas sin distribuir.

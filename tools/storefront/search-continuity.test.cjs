@@ -495,7 +495,7 @@ test('category heading replaces the duplicate chip and preserves sort on exit', 
 test('the on-order section offers a single way back without repeating its heading as a chip', async () => {
   const html = await markup({ availability: 'on_order' });
   assert.match(html, /<h1>Por encargo<\/h1>/);
-  assert.match(html, /href="\/buscar"[^>]*aria-label="Quitar filtro Por encargo"/);
+  assert.match(html, /href="\/buscar"[^>]*aria-label="Ver todos, quitar filtro Por encargo"/);
   assert.doesNotMatch(html, /class="active-filters"|class="filter-count"/);
 });
 test('sorting alone never prompts shoppers to remove price or availability', async () => {

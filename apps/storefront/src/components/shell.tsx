@@ -128,8 +128,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               aria-label={`Carrito${(session ? !!cart.data : ready && guest.ready && !guest.error) ? `, ${cartUnits} ${cartUnits === 1 ? 'unidad' : 'unidades'}` : ''}`}
             >
               <ShoppingBag size={21} />
-              <span>Carrito</span>
-              {!!cartUnits && <b className="count">{cartUnits}</b>}
+              <span>Carrito</span>{' '}
+              {!!cartUnits && <b className="count" aria-hidden="true">{cartUnits}</b>}
             </Link>
           </nav>
         </div>

@@ -63,7 +63,7 @@
 .saved-collection[data-single=true] .product-grid { grid-template-columns:minmax(0,1fr); }
 .saved-collection[data-single=true] .product-card .product-copy h3 { display:block; overflow:visible; font-size:clamp(16px,2.2vw,24px); }
 .saved-collection .product-colors { border-top:1px solid var(--border); margin:2px 10px 0; padding:4px 0; }
-.saved-open { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; color:white; font-weight:700; background:var(--brand); border-radius:12px; margin-top:12px; }
+.saved-open { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--on-brand); font-weight:700; background:var(--brand); border-radius:12px; margin-top:12px; }
 .saved-open:hover { background:var(--brand-pressed); }
 .saved-tools { display:flex; flex-wrap:wrap; gap:6px 16px; margin-bottom:16px; align-items:center; }
 .saved-tools span { color:var(--text-secondary);font-size:14px; }

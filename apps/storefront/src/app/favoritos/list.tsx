@@ -123,7 +123,10 @@ export function SavedCards({
         </div>
       )}
       {visible.length ? (
-        <ProductGrid products={visible} metadata={metadata} />
+        <>
+          <h2 className="sr-only">Productos guardados</h2>
+          <ProductGrid products={visible} metadata={metadata} />
+        </>
       ) : (
         <section className="saved-empty">
           <Heart size={24} aria-hidden />

@@ -7,6 +7,7 @@ import { ShoppingBag, ArrowRight, Check, Star, MessageCircle, ChevronLeft, Chevr
 import type { CatalogMetadata, ProductDetail as Product } from '@kora/api';
 import {
   presentAvailability,
+  presentOfferAvailability,
   publicStorePath,
   photoChoiceNotice,
   resolveProductSelection,
@@ -270,6 +271,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     );
   };
   const stage = canBuy ? storefrontDispatch(p.availability, p.lead_min_days, p.lead_max_days) : null;
+  const statusName = presentOfferAvailability(p.availability, variant?.stock, variant?.active ? undefined : 'unavailable').label;
   const status = <OfferStatus availability={p.availability} stock={variant?.stock}
     issue={variant?.active ? undefined : 'unavailable'} />;
   return (
@@ -484,7 +486,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                         }}
                       >
                         {optionColorLabel(v) ? <ColorDot label={optionColorLabel(v)!} /> : null}
-                        {variantDisplayTitle(v.title, v.options) ?? 'Opción'}
+                        {variantDisplayTitle(v.title, v.options) ?? 'Opción'}{optionColorLabel(v) && v.stock != null && v.stock <= 0 ? ' ' : null}
                         {v.stock != null && v.stock <= 0 && <span className="variant-stock-label">Agotado</span>}
                       </button>
                     ))}
@@ -541,8 +543,8 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                     {variants.length > 1 ? (
                       <button type="button" className="purchase-option" disabled={add.isPending}
                         aria-controls="product-options" onClick={focusVariant}
-                        aria-label={optionName ? `Cambiar opción, seleccionada: ${optionName}` : 'Elegir opción'}>
-                        <span className="purchase-option-label"><span>{optionName || 'Elegir opción'}</span></span>
+                        aria-label={optionName ? `Cambiar opción, seleccionada: ${optionName}, ${statusName}` : `Elegir opción, ${statusName}`}>
+                        <span className="purchase-option-label"><span>{optionName || 'Elegir opción'}</span></span>{' '}
                         {status}
                       </button>
                     ) : status}

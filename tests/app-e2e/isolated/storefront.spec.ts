@@ -1,3 +1,4 @@
+import { cartCases, quantityDemo, variantId } from './cart-quantity';
 import { savedItems } from './saved-items';
 import { buyerPreferences } from './buyer-preferences';
 import { cancellationCases, observeCancel } from './buyer-cancel';
@@ -1356,5 +1357,117 @@ for (const [kind, width] of [
     await page.getByRole('link', { name: 'Ver producto', exact: true }).click();
     await expect(page).toHaveURL(shop + item);
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    expect(errors).toEqual([]);
+  });
+
+for (const [index, kind] of cartCases.entries())
+  test('Carrito web · ' + kind, async ({ page }) => {
+    const width = [320, 1280, 390, 320, 1280, 320, 390, 320][index]!;
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 820 });
+    await page.emulateMedia({ colorScheme: width === 1280 || kind === 'dos entregas' ? 'dark' : 'light' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await signIn(page);
+    const state = await quantityDemo(page, 'web', kind);
+    await open(page, '/carrito');
+    const row = page.getByTestId('cart-line-' + variantId);
+    const next = page.getByTestId('cart-checkout');
+    const summary = page.getByRole('complementary', { name: 'Resumen del carrito' });
+    const amount = row.locator('.cart-line-total');
+    await expect(row).toBeVisible();
+    await expect(row.getByRole('link')).toHaveAttribute('href', /\/p\/i\/.+\?v=/);
+    if (kind === 'dos entregas') {
+      await expect(page.locator('.cart-group')).toHaveCount(2);
+      await expect(summary).toContainText('10.030,91');
+      await page.getByRole('link', { name: 'Ver resumen', exact: true }).click();
+      await expect(next).toBeInViewport({ ratio: 1 });
+      await fits(page);
+      expect(state.requests).toEqual([]);
+      await row.getByRole('link').click();
+      await expect(page).toHaveURL(/\/p\/i\/.+\?v=/);
+      await expect(page.getByRole('button', { name: 'Color Verde', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      return;
+    }
+    if (kind === 'sin plan') {
+      await expect(next).toBeDisabled();
+      await expect(summary).toContainText('No hay un plan de pago');
+      state.plans = 1;
+      await summary.getByRole('button', { name: 'Actualizar carrito', exact: true }).click();
+      await expect(next).toHaveAttribute('href', /checkout\?plan=full/);
+    }
+    if (kind === 'dos planes') {
+      await expect(summary.getByRole('radio')).toHaveCount(2);
+      await summary.getByRole('radio', { name: /3 pagos/ }).check();
+      await expect(next).toHaveAttribute('href', /checkout\?plan=three_parts/);
+      await expect(page).toHaveURL(/carrito\?plan=three_parts/);
+      await page.reload();
+      const payments = summary.getByRole('radio', { name: /3 pagos/ });
+      const full = summary.getByRole('radio', { name: /Pago completo/ });
+      await expect(payments).toBeChecked();
+      await expect(next).toHaveAttribute('href', /checkout\?plan=three_parts/);
+      await payments.press('ArrowUp');
+      await expect(full).toBeChecked();
+      await expect(next).toHaveAttribute('href', /checkout\?plan=full/);
+      await full.press('ArrowDown');
+      await expect(payments).toBeChecked();
+      await expect(next).toHaveAttribute('href', /checkout\?plan=three_parts/);
+      await expect(page).toHaveURL(/carrito\?plan=three_parts/);
+      await fits(page);
+      expect(state.requests).toEqual([]);
+      return;
+    }
+    await expect(summary.getByRole('radio')).toHaveCount(0);
+    await expect(summary.getByTestId('cart-single-plan')).toContainText('Pago completo');
+    const add = row.getByRole('button', { name: /Aumentar cantidad/ });
+    if (kind === 'agotado') {
+      await expect(next).toHaveCount(0);
+      await expect(add).toBeDisabled();
+    } else {
+      await expect(next).toHaveAttribute('href', /checkout\?plan=full/);
+      await expect(amount).toContainText('29,90');
+      await add.click();
+      await expect(next).toHaveAttribute('aria-disabled', 'true');
+      await expect(amount).toContainText('29,90');
+      await expect(row).toContainText('Actualizando este producto');
+      await expect(row.locator('output')).toHaveText('1');
+      if (kind === 'sin guardar') {
+        await expect(row.getByRole('alert')).toContainText('No pudimos confirmar');
+        await expect(row.locator('output')).toHaveText('1');
+        state.offline = false;
+        await add.click();
+      }
+      if (kind === 'límite') {
+        await expect(row).toContainText('El máximo disponible ahora es 1 unidad.');
+        await expect(row.locator('output')).toContainText('1');
+        await expect(summary).toContainText('29,90');
+        await fits(page);
+        expect(state.requests).toEqual([2]);
+        return;
+      }
+      await expect(next).toHaveAttribute('href', /checkout\?plan=full/);
+      await expect(amount).toContainText('59,79');
+      await expect(summary).toContainText('59,79');
+      await expect(row).toContainText('29,90 USD por unidad');
+      await expect(row.locator('output')).toHaveText('2');
+      await fits(page);
+    }
+    const trash = row.getByRole('button', { name: /Eliminar / });
+    const priceBefore = await amount.boundingBox();
+    await trash.click();
+    if (width === 1280) expect(await amount.boundingBox()).toEqual(priceBefore);
+    const keep = row.getByRole('button', { name: 'Conservar', exact: true });
+    await expect(keep).toBeFocused();
+    await keep.press('Escape');
+    await expect(trash).toBeFocused();
+    expect(state.requests).not.toContain(0);
+    await trash.click();
+    await fits(page);
+    await row.getByRole('button', { name: 'Quitar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Tu carrito está vacío' })).toBeVisible();
+    expect(state.requests).toEqual(kind === 'agotado' ? [0] : kind === 'sin guardar' ? [2, 2, 0] : [2, 0]);
+    await fits(page);
     expect(errors).toEqual([]);
   });

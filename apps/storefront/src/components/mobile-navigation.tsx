@@ -31,8 +31,9 @@ export function MobileNavigation({pathname,cartUnits,cartKnown}:{pathname:string
             window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
           }
         }}>
+        <span>{label}</span>{' '}
         <span className="mobile-navigation-icon"><Icon size={23} aria-hidden="true"/>{isCart&&cartKnown&&cartUnits>0&&<b className="mobile-navigation-count" aria-hidden="true">{cartUnits>99?'99+':cartUnits}</b>}</span>
-        <span>{label}</span><LinkProgress />
+        <LinkProgress />
       </Link>;
     })}
   </nav>;

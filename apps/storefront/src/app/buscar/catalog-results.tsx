@@ -261,11 +261,11 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
             </Link>}
             {orderHeading && <Link className="available-shortcut" prefetch={false}
-              href={filteredUrl(['availability'])} aria-label="Quitar filtro Por encargo">
+              href={filteredUrl(['availability'])} aria-label="Ver todos, quitar filtro Por encargo">
               Ver todos <ArrowRight size={15} aria-hidden="true" />
             </Link>}
             {showTools && showAvailable && !collectionHeading && <Link className="available-shortcut" prefetch={false}
-              href={catalogHref(routePath, availableParams)} aria-label="Mostrar solo productos disponibles">
+              href={catalogHref(routePath, availableParams)} aria-label="Solo disponibles">
               <CheckCircle2 size={16} aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
@@ -333,7 +333,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             <strong>Revisa el rango de precios.</strong> {issue} <Link prefetch={false} className="text-link" href={filteredUrl(['min', 'max'])}>Quitar rango de precios</Link>
           </p> : products.length ? (
             <>
-              {count ? <ProductGrid products={visibleProducts} metadata={metadata} /> : (
+              {count ? <>{!storeDetails && <h2 className="sr-only">Productos encontrados</h2>}<ProductGrid products={visibleProducts} metadata={metadata} /></> : (
                 <Empty title="No hay productos en esta página" text="Vuelve al catálogo para seguir buscando." />
               )}
               {matchCategory && <Link prefetch={false} className="more-in-category text-link" href={categoryPath(matchCategory.slug)}>

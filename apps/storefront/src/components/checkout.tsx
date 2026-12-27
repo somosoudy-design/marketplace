@@ -434,9 +434,9 @@ export function Checkout({ buyerId }: { buyerId: string }) {
                 type="button"
                 disabled={i >= step || locked || !!edit}
                 onClick={() => move(i)}
-                aria-label={i < step ? `Volver a ${title.toLowerCase()}` : title}
+                aria-label={i < step ? `Volver a ${title.toLowerCase()}` : `Paso ${i+1} ${title}`}
               >
-                <span>{i < step ? <Check size={14} /> : i + 1}</span>
+                <span>{i < step ? <Check size={14} aria-hidden /> : i + 1}</span>{' '}
                 <span>{i === 2 ? 'Plan' : title}</span>
               </button>
             </li>

@@ -165,6 +165,8 @@ const productModule = load(
 );
 base['@/lib/product-link'] = productPorts['@/lib/product-link'];
 base['@/components/catalog-price'] = { CartReference: () => null };
+base['@kora/api'] = load('packages/api/src/cart-quantity.ts');
+base['./cart.css'] = {};
 const cartModule = load(
   'apps/storefront/src/app/carrito/page.tsx',
   base,
