@@ -5,7 +5,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, Select, Table, Td } from './ui';
 import { dateTime, money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { db, kora, run } from '@/lib/kora';
+import { db, koraForActor, run } from '@/lib/kora';
+import { readPool } from '@/lib/limited-reads';
 import { readBalance, type Balance } from '@/lib/settlement';
 import './payouts.css';
 
@@ -28,10 +29,27 @@ export const payoutMethods: Record<string, string> = {
   usdt: 'USDT',
   efectivo: 'Efectivo',
 };
+export const balanceWorkers = 4;
+const limit = readPool(balanceWorkers);
+type BalancesClient = Awaited<ReturnType<typeof koraForActor>>;
+// Use the same server function as the seller. The panel also needs to abort
+// any reads that are no longer visible after a page or account change.
+export function sellerBalance(bound: BalancesClient, storeId: string, signal: AbortSignal) {
+  return limit(signal, async () => {
+    const result = await run<unknown>(bound.client.rpc('seller_balance', { p_store_id: storeId }).abortSignal(signal));
+    return readBalance(result);
+  });
+}
 export function balanceOptions(storeId: string, actor?: string | null) {
   return {
     queryKey: ['balance', storeId, actor],
-    queryFn: async () => readBalance(await kora().api.seller.balance(storeId)),
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const bound = await koraForActor(actor!);
+      const balance = await sellerBalance(bound, storeId, signal);
+      await bound.assertCurrent();
+      return balance;
+    },
+    retry: false,
     enabled: !!storeId && !!actor,
   };
 }
@@ -84,10 +102,11 @@ export function BalanceStats({ b, all = false }: { b: Balance; all?: boolean }) 
 type HistoryProps = {
   storeId?: string;
   storeName?: (id: string) => string;
+  selector?: ReactNode;
   actions?: (p: Payout) => ReactNode;
 };
 const pageSize = 50;
-export function PayoutHistory({ storeId, storeName, actions }: HistoryProps) {
+export function PayoutHistory({ storeId, storeName, actions, selector }: HistoryProps) {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
   const select = useRef<HTMLSelectElement>(null);
@@ -95,11 +114,16 @@ export function PayoutHistory({ storeId, storeName, actions }: HistoryProps) {
   const payouts = useQuery({
     queryKey: ['payouts', storeId ?? 'all', userId, status, page],
     enabled: !!userId && !!(storeName || storeId),
-    queryFn: () => {
-      let q = db('payouts').select(payoutFields).order('created_at', { ascending: false }).order('id');
+    queryFn: async ({ signal }) => {
+      const bound = await koraForActor(userId!);
+      let q = db('payouts', bound.client).select(payoutFields).order('created_at', { ascending: false }).order('id');
       if (storeId) q = q.eq('store_id', storeId);
       if (status) q = q.eq('status', status);
-      return run<Payout[]>(q.range(page * pageSize, (page + 1) * pageSize));
+      const rows = await run<Payout[]>(q.range(page * pageSize, (page + 1) * pageSize).abortSignal(signal));
+      await bound.assertCurrent();
+      if (rows.some((p) => (storeId && p.store_id !== storeId) || (status && p.status !== status)))
+        throw new Error('Cambió la consulta de pagos. Vuelve a intentarlo.');
+      return rows;
     },
   });
   const rows = (payouts.data ?? []).slice(0, pageSize);
@@ -114,21 +138,24 @@ export function PayoutHistory({ storeId, storeName, actions }: HistoryProps) {
       padded={false}
       className="mt-5"
       actions={
-        <Select
-          aria-label="Estado de la liquidación"
-          className="max-w-full sm:max-w-[205px]"
-          ref={select}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Todas</option>
-          <option value="draft">Programadas</option>
-          <option value="paid">Pagadas</option>
-          <option value="cancelled">Anuladas</option>
-        </Select>
+        <div className="settlement-history-filters">
+          {selector}
+          <Select
+            aria-label="Estado de la liquidación"
+            className="max-w-full sm:max-w-[205px]"
+            ref={select}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">Todas</option>
+            <option value="draft">Programadas</option>
+            <option value="paid">Pagadas</option>
+            <option value="cancelled">Anuladas</option>
+          </Select>
+        </div>
       }
     >
       {payouts.isPending ? (
@@ -142,7 +169,9 @@ export function PayoutHistory({ storeId, storeName, actions }: HistoryProps) {
               ? 'No hay más liquidaciones'
               : status
                 ? 'No hay liquidaciones con este estado'
-                : 'Aún no hay liquidaciones'
+                : storeName && storeId
+                  ? 'Esta tienda aún no tiene liquidaciones'
+                  : 'Aún no hay liquidaciones'
           }
           body={status ? 'Prueba con otro estado.' : undefined}
         />

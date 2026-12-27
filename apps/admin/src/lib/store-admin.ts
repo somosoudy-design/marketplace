@@ -177,9 +177,7 @@ export async function assignMember(bound: BoundPanel, store: TeamStore, person: 
 }
 
 export function storeSearch(query: string) {
-  return normalized(query)
-    .replace(/^(?:https?:\/\/)?(?:www\.)?mayami\.app\/tienda\//, '')
-    .replace(/^\/?tienda\//, '')
-    .split(/[?#]/)[0]!
-    .replace(/\/$/, '');
+  const text = normalized(query);
+  const path = text.match(/^(?:(?:https?:\/\/)?(?:www\.)?mayami\.app\/|\/?)tienda\/([^/?#]+)\/?(?:[?#].*)?$/);
+  return path?.[1] || text;
 }

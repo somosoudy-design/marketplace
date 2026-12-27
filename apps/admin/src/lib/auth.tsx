@@ -3,7 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isConfigured } from './env';
-import { kora, koraForActor, run } from './kora';
+import { kora, koraForActor } from './kora';
+import { batches } from './store-admin';
 import { ugcOwner } from './ugc-owner';
 
 interface AuthState {
@@ -56,14 +57,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const access = useQuery({
     queryKey: accessKey,
     enabled: !!actor,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const bound = await koraForActor(actor!);
       const [roles, memberships] = await Promise.all([
         bound.api.account.roles(actor!),
-        run<{ store_id: string }[]>(bound.client.from('store_members').select('store_id').eq('user_id', actor!)),
+        batches<{ store_id: string }>(
+          () =>
+            bound.client
+              .from('store_members')
+              .select('store_id', { count: 'exact' })
+              .eq('user_id', actor!)
+              .order('store_id'),
+          (s) => s.store_id,
+          signal,
+        ),
       ]);
       await bound.assertCurrent();
-      return { roles: roles.map(row => row.role), stores: memberships.map(row => row.store_id) };
+      return { roles: roles.map((row) => row.role), stores: memberships.map((row) => row.store_id) };
     },
   });
   const { data, error, isPending, refetch } = access;
@@ -74,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       ready: ready && (!actor || !isPending),
       accessError: actor ? error : null,
-      retryAccess: () => { void refetch(); },
+      retryAccess: () => {
+        void refetch();
+      },
       session,
       userId: session?.user.id ?? null,
       email: session?.user.email ?? null,

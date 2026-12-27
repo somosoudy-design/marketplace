@@ -61,6 +61,7 @@ export function StoreChoice({
       </Select>
     );
   const label = chosen ? display(chosen) : optional || 'Elegir tienda';
+  const duplicate = chosen && list.some((s) => s.id !== chosen.id && normalized(chosen.name) === normalized(s.name));
   const choose = (id: string) => {
     setOpen(false);
     if (value !== id) onChange(id);
@@ -74,7 +75,7 @@ export function StoreChoice({
         {...attributes}
         className={'flex w-full min-w-0 justify-between! px-3! py-2! text-left font-medium! ' + className}
         variant="secondary"
-        aria-label={title + ' · ' + label}
+        aria-label={title + ' · ' + label + (chosen && duplicate ? ' · /tienda/' + publicStoreSlug(chosen) : '')}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -85,9 +86,7 @@ export function StoreChoice({
       >
         <span className="min-w-0 wrap-anywhere">
           {label}
-          {chosen && list.some((s) => s.id !== chosen.id && normalized(chosen.name) === normalized(s.name)) && (
-            <span className="block text-xs text-ink-3">/tienda/{publicStoreSlug(chosen)}</span>
-          )}
+          {chosen && duplicate && <span className="block text-xs text-ink-3">/tienda/{publicStoreSlug(chosen)}</span>}
         </span>
         <ChevronDown size={18} aria-hidden className="shrink-0" />
       </Button>
@@ -99,7 +98,7 @@ export function StoreChoice({
                 <Input
                   autoFocus
                   aria-label="Buscar una tienda"
-                  placeholder="Nombre o enlace de tienda"
+                  placeholder="Nombre o enlace"
                   type="search"
                   value={query}
                   autoComplete="off"

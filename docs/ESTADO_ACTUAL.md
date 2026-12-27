@@ -1,5 +1,13 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Consultar saldos por tienda y recuperar accesos sin mezclar vendedores
+
+Trabajo en curso. Directorio paginado en liquidaciones, resumen a petición, historial por vendedor y consultas cancelables. Con 34 vendedores se pasó de 34 solicitudes de saldo simultáneas a 12 lecturas iniciales con un máximo de cuatro simultáneas. Accesos de más de mil tiendas en lotes pequeños, estado de lista vacía con reintento y rechazo de listas parciales. No hay cambios en datos, reglas de cálculo, permisos ni servicios.
+
+Verificación local con datos ficticios. 258 pruebas del panel, 38 de herramientas, tipos, lint, compilación y 48 vistas de accesibilidad. Pasaron los 480 recorridos previos y 36 de saldos y accesos en Chromium y WebKit. En la primera ejecución sobre el paquete definitivo falló un ejemplo de una tienda que intentaba renombrar también la segunda. Se corrigió ese ejemplo y se repitieron los 36 de la suite afectada, con 12 comprobaciones adicionales de acceso vacío y parcial. Producción sigue en 1a3daad2 (panel) y a7ef8429 (tienda).
+
+Próxima acción. Comprobar este bloque junto con usuarios y directorio en la copia privada de publicación. Revisar las colas de trabajo y enlaces de ambos resúmenes.
+
 ## 26 diciembre 2026 · Conservar el catálogo visible y simplificar filtros y recorrido táctil
 
 La búsqueda permite ordenar y abrir variantes aun con JavaScript desactivado. Se simplificó la barra de filtros móvil y el formulario sobre el teclado. Pasaron 258 recorridos aislados en dos motores, 302 pruebas internas y los controles de accesibilidad, tipos y lint. La compra rápida de 3c69a62 está publicada. La revisión f2c3fa0 de administración debe superar la verificación de publicación aislada antes de sustituir 1a3daad2. Se prepara una copia de integración privada en Windows por falta de espacio en la Mac. Próxima acción en administración, dividir las consultas de saldos y de acceso por tienda sin cambiar la lógica financiera ni los permisos.
