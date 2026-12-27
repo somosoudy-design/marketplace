@@ -455,6 +455,14 @@ main:focus {
   object-fit: contain;
   transition: opacity 0.16s;
 }
+/* A small, self-contained mark while an image is still in flight. */
+.product-photo img[data-photo-pending] {
+  color: transparent;
+  background: #f5f3fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23958aa9' stroke-width='1.7' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='26' height='24' rx='5'/%3E%3Cpath d='M3 23l7-7 5 5 7-8 7 7'/%3E%3Ccircle cx='11' cy='11' r='2.3'/%3E%3C/svg%3E") center / clamp(14px, 20%, 34px) auto no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .product-photo img[data-photo-pending] { opacity:.65; }
+}
 @media (prefers-color-scheme: dark) {
   .product-card .product-photo {
     background: #fff;
@@ -466,9 +474,12 @@ main:focus {
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  color: #6b6779;
-  font-size: 10px;
-  padding: 12px;
+  color: #55516a;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  padding: 8px;
 }
 .product-copy {
   flex: 1;
@@ -2319,6 +2330,7 @@ button[aria-busy='true'] { cursor: progress; }
 .catalog-price-ves { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .catalog-price-usd {
   display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
+  min-block-size: 1.25em; line-height: 1.25;
   min-width: 0; color: var(--text-secondary); font-size: 12px; font-weight: 550;
 }
 .catalog-price del { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 500; }

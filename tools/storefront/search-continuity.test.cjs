@@ -735,6 +735,7 @@ test('reference-rate queries pause during document navigation and resume after a
   const fetchRate = options.queryFn;
   const context = { signal: new AbortController().signal };
   assert.equal(options.enabled, false);
+  assert.deepEqual(changes, [true], 'do not wait for stalled catalog photos');
   browser.dispatchEvent(new Event('pageshow'));
   assert.equal(await fetchRate(context), 15);
   navigation.dispatchEvent(Object.assign(new Event('navigate'), { destination: { sameDocument: true } }));

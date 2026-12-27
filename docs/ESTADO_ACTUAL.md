@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Mantener la posición de compra al cargar la referencia y recuperar fotos tras un corte
+
+Trabajo en curso. La ficha de tablet, la referencia y las imágenes pasaron pruebas con demoras y cortes en Chromium y WebKit. La fase incluye los controles de opinión del cambio anterior. Las pruebas se realizaron sin pedidos, denuncias ni cambios de datos reales.
+
+Próxima acción. Preparar y comprobar S17 en dos copias independientes con las ofertas privadas. Llevar las opciones de opinión a la app.
+
 ## 26 diciembre 2026 · Integrar denuncias y bloqueos reversibles en las opiniones y preferencias
 
 Trabajo en curso. S16 ea89b24 publicada en mayami.app, versión 8f3f6587-20c1-4815-9dc2-17a523749317. 292 recorridos, 40 respuestas, 46 comprobaciones visuales y 4 cortes con recuperación en el dominio. La protección de opiniones web y el contrato compartido quedan verificados en local (352 API, 318 tienda, 50 recorridos enfocados). Se usaron datos simulados.

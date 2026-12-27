@@ -52,6 +52,15 @@ function NavigationArt({ icon, children }: { icon: ReactNode; children: ReactNod
   return showOriginal ? children : icon;
 }
 
+// WebKit can keep a failed image in the document after a connection loss.
+// Only our public catalog files have an alternate cache key. Keep the same
+// object, avoid unique URLs, and never touch signed or external links.
+function onReconnect(src: string) {
+  const catalog = env.url.replace(/\/$/, '') + '/storage/v1/object/public/catalog/';
+  if (/[?#]/.test(src) || !(src.startsWith(catalog) || /^\/catalog\/[a-f0-9]{24}\.(?:webp|png|jpg)$/.test(src))) return src;
+  return src + '?reintento=1';
+}
+
 function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
   fallback?: ReactNode;
   src: string | null;
@@ -60,14 +69,15 @@ function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
   active: boolean;
   alphaMask?: string;
 }) {
-  const [failed, setFailed] = useState<{ offline: boolean } | null>(null);
+  const [loadState, setLoadState] = useState<{ offline: boolean } | 'retry' | null>(null);
+  const failed = loadState === 'retry' ? null : loadState;
   const previouslyActive = useRef(active);
   useEffect(() => {
     const reopened = active && !previouslyActive.current;
     previouslyActive.current = active;
     if (!reopened || !failed || !src) return;
     let mounted = true;
-    queueMicrotask(() => { if (mounted) setFailed(null); });
+    queueMicrotask(() => { if (mounted) setLoadState(null); });
     return () => { mounted = false; };
   }, [active, failed, src]);
   // Only a genuine reconnection retries a failed source. Repeated online events
@@ -78,7 +88,10 @@ function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
     let wasOffline = failed.offline || !window.navigator.onLine;
     const offline = () => { wasOffline = true; };
     const online = () => {
-      if (active && wasOffline && window.navigator.onLine) { wasOffline = false; setFailed(null); }
+      if (active && wasOffline && window.navigator.onLine) {
+        wasOffline = false;
+        setLoadState(failed.offline ? 'retry' : null);
+      }
     };
     window.addEventListener('offline', offline);
     window.addEventListener('online', online);
@@ -105,10 +118,14 @@ function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
   return (
     <div className="product-photo">
       {src && !failed ? (
-        <img src={src} alt={title} decoding="async" fetchPriority={fallback ? 'low' : 'auto'} loading={priority ? 'eager' : 'lazy'} onError={() => setFailed({ offline: !window.navigator.onLine })}
+        <img src={loadState === 'retry' ? onReconnect(src) : src} alt={title} decoding="async" fetchPriority={fallback ? 'low' : 'auto'} loading={priority ? 'eager' : 'lazy'} onError={() => setLoadState({ offline: !window.navigator.onLine })}
+          onLoad={event => event.currentTarget.removeAttribute('data-photo-pending')}
           ref={node => {
+            // Only mark an unresolved image after hydration. A no-script page
+            // always displays the browser's own image or alternative text.
+            node?.toggleAttribute?.('data-photo-pending', !node.complete);
             // The SSR image may already have failed before React attaches onError.
-            if (node?.complete && node.naturalWidth === 0) setFailed({ offline: !window.navigator.onLine });
+            if (node?.complete && node.naturalWidth === 0) setLoadState({ offline: !window.navigator.onLine });
           }}
           style={alphaMask && readyMask === alphaMask ? {
             maskImage: `url("${alphaMask}")`, maskMode: 'alpha', maskSize: '100% 100%', maskRepeat: 'no-repeat',
@@ -116,8 +133,8 @@ function PhotoContent({ src, title, priority, alphaMask, active, fallback }: {
           } : undefined} />
       ) : (
         <span className="photo-missing">
-          <ImageOff size={24} />
-          Imagen no disponible
+          <ImageOff size={23} aria-hidden="true" />
+          {failed?.offline ? 'Sin conexión' : 'Imagen no disponible'}
         </span>
       )}
     </div>

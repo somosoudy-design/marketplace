@@ -105,7 +105,7 @@ function QuestionsSession({ productId, slug, routePath, seller, store, actor }: 
             Preguntas y respuestas
           </h2>
           {compact && questions.isPending ? <p className="muted" role="status">Cargando preguntas…</p>
-            : <p className="muted">{empty ? <>Aún no hay respuestas de {seller}.</> : <>Resuelve tus dudas con {seller} antes de comprar.</>}</p>}
+            : <p className="muted">{empty ? <>Aún no hay respuestas.</> : <>Resuelve tus dudas con {seller} antes de comprar.</>}</p>}
         </div>
         {ready && !actor ? (
           <Link prefetch={false} className="button secondary" href={login}>

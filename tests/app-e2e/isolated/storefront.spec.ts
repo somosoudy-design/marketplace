@@ -2252,3 +2252,109 @@ test.describe('Controles de opiniones del comprador', () => {
     expect(calls).toEqual([]);
   });
 });
+
+test('la referencia se actualiza sin mover la compra cuando tarda una foto o la tasa', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 688 });
+  let releasePhoto!: () => void, releaseRate!: () => void;
+  const waitingPhoto = new Promise<void>((r) => {
+    releasePhoto = r;
+  });
+  const waitingRate = new Promise<void>((r) => {
+    releaseRate = r;
+  });
+  let attempts = 0;
+  await page.route(api + '/storage/v1/object/public/catalog/**', async (route) => {
+    if (attempts++ === 0) {
+      await waitingPhoto;
+      return route.abort('internetdisconnected');
+    }
+    return route.continue();
+  });
+  await page.route('**/api/reference-rate', async (route) => {
+    await waitingRate;
+    await route.fulfill({ json: { rate: 949 } });
+  });
+  const request = page.waitForRequest(shop + '/api/reference-rate');
+  try {
+    await page.goto('/buscar?category=audio', { waitUntil: 'domcontentloaded' });
+    await request;
+    const pending = page.locator('.product-card-media img[data-photo-pending]').first();
+    await expect(pending).toBeVisible();
+    const source = await pending.getAttribute('src');
+    expect(source).toContain('/storage/v1/object/public/catalog/');
+    const coords = () =>
+      page
+        .locator('.card-purchase:visible')
+        .evaluateAll((list) => list.slice(0, 5).map((el) => Math.round(el.getBoundingClientRect().top)));
+    // WebKit resolves fonts.ready after page load. The image is deliberately
+    // held, so check the loaded faces used in this layout instead.
+    await expect.poll(() => page.evaluate(() => {
+      const text = document.querySelector('.product-price strong')!;
+      const style = getComputedStyle(text);
+      const primary = style.fontFamily.split(',')[0]!;
+      return document.fonts.status === 'loaded' &&
+        document.fonts.check(style.fontWeight + ' ' + style.fontSize + ' ' + primary, text.textContent ?? '');
+    })).toBe(true);
+    await expect(page.locator('.catalog-price').first()).toContainText('USD');
+    await expect(page.locator('.catalog-price-ves')).toHaveCount(0);
+    const before = await coords();
+    expect(before.length).toBeGreaterThanOrEqual(2);
+    releaseRate();
+    await expect(page.locator('.catalog-price-ves').first()).toBeVisible();
+    expect(await coords()).toEqual(before);
+    await page.context().setOffline(true);
+    await expect(page.getByText(/Revisa los precios/)).toBeVisible();
+    releasePhoto();
+    await expect(page.locator('.photo-missing').filter({ hasText: 'Sin conexión' }).first()).toBeVisible();
+    await page.context().setOffline(false);
+    await expect(page.getByText(/Revisa los precios/)).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (src) =>
+            Array.from(document.images).some(
+              (img) =>
+                img.getAttribute('src') === src + '?reintento=1' &&
+                img.naturalWidth > 0 && !img.hasAttribute('data-photo-pending'),
+            ),
+          source,
+        ),
+      )
+      .toBe(true);
+    await fits(page);
+  } finally {
+    releaseRate();
+    releasePhoto();
+    await page.context().setOffline(false);
+  }
+});
+
+test('la disponibilidad y el botón de la ficha no se desplazan al recibir una tasa en tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 880 });
+  let release!: () => void;
+  const waiting = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route('**/api/reference-rate', async (route) => {
+    await waiting;
+    await route.fulfill({ json: { rate: 949 } });
+  });
+  const positions = () =>
+    page
+      .locator('.price-availability .stock-status:visible,.purchase-controls:visible')
+      .evaluateAll((items) => items.map((el) => Math.round(el.getBoundingClientRect().top)));
+  const rate = page.waitForRequest(shop + '/api/reference-rate');
+  try {
+    await page.goto(item, { waitUntil: 'domcontentloaded' });
+    await rate;
+    await page.evaluate(() => document.fonts.ready);
+    const before = await positions();
+    expect(before).toHaveLength(2);
+    release();
+    await expect(page.locator('.detail-price .catalog-price-ves').first()).toBeVisible();
+    expect(await positions()).toEqual(before);
+    await fits(page);
+  } finally {
+    release();
+  }
+});

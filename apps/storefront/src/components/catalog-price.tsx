@@ -29,6 +29,7 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
     const listeners = new AbortController();
     let pending: AbortSignal | undefined;
     const activate = () => {
+      if (active.current || (document as Document & { prerendering?: boolean }).prerendering) return;
       pending = undefined;
       active.current = true;
       setCanLoad(true);
@@ -53,10 +54,15 @@ export function CatalogRateProvider({ children, ready, pathname }: { children: R
     };
 
     const options = { signal: listeners.signal };
-    window.addEventListener('pageshow', activate, options);
+    // A deferred catalog image can hold the page load event. The public rate
+    // needs a live document, not a fully downloaded gallery.
+    const onReady = () => { if (!pending) activate(); };
+    window.addEventListener('DOMContentLoaded', onReady, options);
+    document.addEventListener?.('prerenderingchange', onReady, options);
+    window.addEventListener('pageshow', onReady, options);
     window.addEventListener('pagehide', onPageHide, options);
     navigation?.addEventListener('navigate', onNavigate, options);
-    if (document.readyState === 'complete') activate();
+    if (document.readyState !== 'loading') onReady();
     return () => listeners.abort();
   }, [queryClient]);
 
@@ -99,14 +105,17 @@ export function CatalogPrice({ usd, compareAt }: { usd: number | null; compareAt
   const inDollars = money(usd);
   const previous = compareAt != null && Number.isFinite(compareAt) && compareAt > usd
     ? <del><span className="sr-only">Antes </span>{money(compareAt)}</del> : null;
-  if (rate == null) return <span className="catalog-price"><strong>{inDollars}</strong>{previous}</span>;
-  const equivalent = formatVES(convertFromUSD(usd, rate, 'VES'));
+  // Reserve the same reference row while the fresh rate is read. The USD
+  // amount is real even without JavaScript. Never synthesize a conversion.
+  const equivalent = rate != null ? formatVES(convertFromUSD(usd, rate, 'VES')) : null;
   return (
     <span className="catalog-price">
-      <strong className="catalog-price-ves" title="Referencia a la tasa vigente">
-        {equivalent}<span className="sr-only">, referencia en bolívares</span>
-      </strong>
-      <span className="catalog-price-usd">{inDollars}{previous}</span>
+      {equivalent ? (
+        <strong className="catalog-price-ves" title="Referencia a la tasa vigente">
+          {equivalent}<span className="sr-only">, referencia en bolívares</span>
+        </strong>
+      ) : <strong>{inDollars}</strong>}
+      <span className="catalog-price-usd">{equivalent ? inDollars : null}{previous}</span>
     </span>
   );
 }

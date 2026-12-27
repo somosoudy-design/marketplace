@@ -350,3 +350,47 @@ test('a loading or successfully decoded SSR image keeps its original source', ()
     assert.equal(h.find('img').props.src, source);
   }
 });
+
+test('only pending images show the loading mark, including during hydration', () => {
+  const h = harness();
+  const image = h.find('img').props;
+  const attrs = new Set();
+  const node = {
+    complete: false,
+    naturalWidth: 0,
+    toggleAttribute(name, force) { if (force) attrs.add(name); else attrs.delete(name); },
+    removeAttribute(name) { attrs.delete(name); },
+  };
+  image.ref(node);
+  assert.equal(attrs.has('data-photo-pending'), true);
+  node.complete = true;
+  node.naturalWidth = 220;
+  image.onLoad({ currentTarget: node });
+  assert.equal(attrs.size, 0);
+  image.ref(node);
+  assert.equal(attrs.size, 0);
+  assert.equal(image.src, h.find('img').props.src);
+});
+
+test('a disconnect uses one bounded recovery URL for that public catalog object only', () => {
+  const h = harness({ exact: true });
+  const original = h.find('img').props.src;
+  h.event('offline', false);
+  h.fail();
+  h.event('online', true);
+  assert.equal(h.find('img').props.src, original + '?reintento=1');
+  h.event('online', true);
+  assert.equal(h.find('img').props.src, original + '?reintento=1');
+  h.render({ exact: true, path: 'other.webp' });
+  assert.equal(h.find('img').props.src, original.replace('photo.webp', 'other.webp'));
+  h.fail();
+  h.event('offline', false);
+  h.event('online', true);
+  assert.equal(h.find('img').props.src, original.replace('photo.webp', 'other.webp'));
+  h.render({ exact: true, path: 'approved.webp?version=one' });
+  const versioned = h.find('img').props.src;
+  h.event('offline', false);
+  h.fail();
+  h.event('online', true);
+  assert.equal(h.find('img').props.src, versioned);
+});
