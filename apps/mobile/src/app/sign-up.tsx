@@ -7,6 +7,7 @@ import { Link, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { useAccessFeedback } from '@/components/auth/useAccessFeedback';
 import { Banner } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -24,7 +25,7 @@ export default function SignUpScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, canSend, tone } = useAccessFeedback();
   const [busy, setBusy] = useState(false);
   const nameInput = useRef<TextInput>(null);
   const emailInput = useRef<TextInput>(null);
@@ -42,6 +43,7 @@ export default function SignUpScreen() {
     if (nameError) return nameInput.current?.focus();
     if (emailError) return emailInput.current?.focus();
     if (passwordError) return pw.current?.focus();
+    if (!canSend('Crear cuenta')) return;
     submitting.current = true;
     setBusy(true);
     try {
@@ -59,7 +61,7 @@ export default function SignUpScreen() {
   };
 
   return (
-    <AuthScreen title="Crea tu cuenta"
+    <AuthScreen title="Crea tu cuenta" feedback={error && tone !== 'danger' ? { message: error, connected: tone === 'brand' } : undefined}
       description={returnTo?.split('?')[0] === '/checkout' ? 'Crea tu cuenta para continuar con tu compra.' : 'Guarda tus favoritos y sigue tus pedidos.'}
       footer={
         <View>
@@ -78,13 +80,13 @@ export default function SignUpScreen() {
         </View>
       }>
       <GoogleAccessButton purpose="register" returnTo={returnTo} disabled={busy}>
-        {error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
-        <TextField editable={!busy && !googleBusy} strongOutline ref={nameInput} testID="sign-up-name" label="Nombre y apellido" value={name} onChangeText={setName}
+        {tone === 'danger' && error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
+        <TextField editable={!busy && !googleBusy} strongOutline ref={nameInput} testID="sign-up-name" label="Nombre y apellido" value={name} onChangeText={value => { setName(value); setError(null); }}
           error={submitted ? nameError : null} autoComplete="name" textContentType="name" returnKeyType="next" onSubmitEditing={() => emailInput.current?.focus()} />
-        <TextField editable={!busy && !googleBusy} strongOutline ref={emailInput} testID="sign-up-email" label="Correo electrónico" value={email} onChangeText={setEmail}
+        <TextField editable={!busy && !googleBusy} strongOutline ref={emailInput} testID="sign-up-email" label="Correo electrónico" value={email} onChangeText={value => { setEmail(value); setError(null); }}
           error={submitted ? emailError : null} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
           autoComplete="email" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} />
-        <TextField editable={!busy && !googleBusy} strongOutline ref={pw} testID="sign-up-password" label="Contraseña" value={password} onChangeText={setPassword}
+        <TextField editable={!busy && !googleBusy} strongOutline ref={pw} testID="sign-up-password" label="Contraseña" value={password} onChangeText={value => { setPassword(value); setError(null); }}
           secureToggle autoCorrect={false} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={submit}
           onBlur={() => setPasswordVisited(true)} helper="Usa al menos 8 caracteres, con letras y números."
           error={submitted || (passwordVisited && password) ? passwordError : null} />

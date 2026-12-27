@@ -11,7 +11,7 @@ import { unregisterPush } from './push';
 import { clearAccountCache, setReviewReader } from './query';
 import { reviewActions } from './review-actions';
 import { supabase } from './supabase';
-import { captureActorApi, updateActorPassword, ActorChangedError } from './actor-api';
+import { assertCurrentActor, captureActorApi, updateActorPassword, ActorChangedError } from './actor-api';
 import { intentKey } from './ids';
 
 interface AuthState {
@@ -262,8 +262,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return data.session.user.id;
       }),
       signOut: async () => googleRuntime.primary(async () => {
-        await unregisterPush(session?.user.id);
-        await supabase.auth.signOut();
+        const actor = session?.user.id;
+        if (!actor) throw new ActorChangedError();
+        await assertCurrentActor(actor);
+        await unregisterPush(actor);
+        await assertCurrentActor(actor);
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
       }),
       updatePassword: async (password, stillCurrent = () => true) => {
         // This closure belongs to the session exposed with this AuthState value.

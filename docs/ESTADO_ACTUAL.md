@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Mantén el registro y la verificación bajo control del comprador en la app
+
+Trabajo en curso. Acceso, registro, recuperación, cambio de contraseña y reenvíos esperan una acción al volver internet. La comprobación de códigos acepta separadores y rechaza pegados ambiguos. Se indica el resultado de salida y se vuelve al inicio del perfil. Superadas 132 pruebas unitarias de móvil, 5 de la interfaz de Google y 30 recorridos dirigidos con servicios simulados, tipos y lint. Sin OAuth ni envíos reales.
+
+Próxima acción. Validar la copia de la app con ofertas y las exportaciones locales. El panel sigue en pruebas, sin cambiar aún su versión pública.
+
 ## 27 diciembre 2026 · Carga el editor cuando lo elige el vendedor
 
 Trabajo en curso. Se eliminó la descarga anticipada de las pantallas enlazadas desde el logo, el cambio de área y las acciones principales del panel. En los resúmenes de 320 y 1280 px bajó de 5 peticiones a 0 en ventas y de 3 a 0 en administración. Pasaron las pruebas dirigidas de navegación, 292 del panel, 41 de herramientas, tipos y lint. Confirmadas en producción las 173 páginas de la tienda, con 152 fichas, 318 ofertas, 32 grupos, marca publicada en 71 fichas y 0 errores en la última lectura.

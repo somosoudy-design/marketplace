@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { codeRequested, type CodeRequest } from '@/lib/email-verification';
 import { validEmailCode } from '@/lib/email-code';
 import { Button } from '@/components/ui/Button';
+import { useAccessFeedback } from '@/components/auth/useAccessFeedback';
 import { CodeInput } from '@/components/ui/CodeInput';
 import { Banner } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
@@ -32,7 +33,7 @@ export function EmailCodeStep({ email, purpose, initial, onVerified, onChangeEma
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(first.error ?? null);
+  const { error, setError, canSend, tone } = useAccessFeedback(first.error ?? null);
   const [notice, setNotice] = useState<string | null>(first.notice ?? null);
   const [errorKey, setErrorKey] = useState(0);
   const [sentAt, setSentAt] = useState(first.sentAt);
@@ -51,6 +52,10 @@ export function EmailCodeStep({ email, purpose, initial, onVerified, onChangeEma
 
   const verify = async (value = code) => {
     if (!validEmailCode(value) || inFlight.current) return;
+    if (!canSend(purpose === 'signup' ? 'Confirmar cuenta' : 'Continuar')) {
+      setNotice(null);
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError(null);
@@ -73,6 +78,10 @@ export function EmailCodeStep({ email, purpose, initial, onVerified, onChangeEma
 
   const resend = async () => {
     if (inFlight.current || Date.now() < resendAt) return;
+    if (!canSend('Reenviar código')) {
+      setNotice(null);
+      return;
+    }
     inFlight.current = true;
     setSending(true);
     setError(null);
@@ -115,10 +124,12 @@ export function EmailCodeStep({ email, purpose, initial, onVerified, onChangeEma
       </Text>
       {notice ? <Banner tone="brand" icon="mail-check" body={notice} /> : null}
       <View style={{ gap: 10 }}>
-        <CodeInput ref={input} testID="code-input" value={code} onChange={value => { setCode(value); setError(null); }} onComplete={verify} errorKey={errorKey} disabled={busy || sending} autoFocus />
+        <CodeInput ref={input} testID="code-input" value={code} onChange={value => { setCode(value); setError(null); }} onComplete={verify}
+          onInvalidPaste={() => { setNotice(null); setError('Pega solo los 6 a 8 dígitos del código.'); }}
+          errorKey={errorKey} disabled={busy || sending} autoFocus />
         <View style={{ minHeight: 18, alignItems: 'center' }}>
           {error ? (
-            <Text testID="code-error" variant="bodySmall" color="danger" align="center" accessibilityLiveRegion="polite">{error}</Text>
+            <Text testID="code-error" variant="bodySmall" color={tone === 'danger' ? 'danger' : 'textSecondary'} align="center" accessibilityLiveRegion="polite">{error}</Text>
           ) : (
             <Text variant="caption" color="textMuted" align="center">El código vence en {OTP_VALID_MINUTES} minutos.</Text>
           )}

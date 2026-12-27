@@ -31,6 +31,7 @@ function ui() {
     claimGoogleNavigation: async (result, current) => current(),
   };
   const provider = { isPending: false, data: true, isFetching: false, refetch: () => retries++ };
+  const connection = { online: true };
   const jsx = (type, props) => ({ type, props });
   const modules = {
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
@@ -67,6 +68,7 @@ function ui() {
     '@/lib/env': { env: { supabaseUrl: 'http://127.0.0.1:54832' }, isConfigured: true },
     '@/lib/auth-navigation': { finishAuth: (x) => navigations.push(x) },
     '@/theme': { useTheme: () => ({ colors: {} }) },
+    '@/lib/query': { isConnected: () => connection.online },
     '../../../assets/images/auth/google-g.png': {},
   };
   for (const name of ['Pressable', 'Icon', 'Button', 'Text', 'States']) {
@@ -80,6 +82,7 @@ function ui() {
   }, exp);
   return {
     auth,
+    connection,
     provider,
     calls,
     navigations,
@@ -171,5 +174,24 @@ test('a cancelled or uncertain result cannot navigate on its own', async () => {
     h.render();
     assert.deepEqual(h.navigations, []);
     assert.equal(Boolean(h.find('Banner')), status !== 'cancelled');
+  }
+});
+
+test('no OAuth when disconnected and no automatic retry after reconnecting', async () => {
+  for (const purpose of ['login', 'register']) {
+    const h = ui();
+    h.connection.online = false;
+    h.render({ purpose });
+    await h.find('google-access').onPress();
+    h.render({ purpose });
+    assert.ok(h.find('fields'));
+    assert.match(h.find('Banner').body, /Conéctate/);
+    h.connection.online = true;
+    h.render({ purpose });
+    assert.deepEqual(h.calls, []);
+    assert.deepEqual(h.navigations, []);
+    await h.find('google-access').onPress();
+    assert.equal(h.calls.length, 1);
+    assert.deepEqual(h.navigations, ['/cart']);
   }
 });

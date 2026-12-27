@@ -5,6 +5,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { useAccessFeedback } from '@/components/auth/useAccessFeedback';
 import { Banner } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { ScalePressable } from '@/components/ui/Pressable';
@@ -24,7 +25,7 @@ export default function SignInScreen() {
   const { googleRetry } = useLocalSearchParams<{ googleRetry?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, canSend, tone } = useAccessFeedback();
   const [busy, setBusy] = useState(false);
   const emailInput = useRef<TextInput>(null);
   const pw = useRef<TextInput>(null);
@@ -38,6 +39,7 @@ export default function SignInScreen() {
     setError(null);
     if (emailError) return emailInput.current?.focus();
     if (passwordError) return pw.current?.focus();
+    if (!canSend('Iniciar sesión')) return;
     submitting.current = true;
     setBusy(true);
     try {
@@ -62,7 +64,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthScreen title="Inicia sesión"
+    <AuthScreen title="Inicia sesión" feedback={error && tone !== 'danger' ? { message: error, connected: tone === 'brand' } : undefined}
       description={returnTo?.split('?')[0] === '/checkout' ? 'Entra para continuar con tu compra.' : 'Sigue tus pedidos y guarda tus favoritos.'}
       footer={
         <View style={authStyles.switchRow}>
@@ -72,12 +74,12 @@ export default function SignInScreen() {
       }>
       {googleRetry === '1' && !error ? <Banner body="Se interrumpió el acceso. Vuelve a pulsar Continuar con Google." /> : null}
       <GoogleAccessButton purpose="login" returnTo={returnTo} disabled={busy}>
-        {error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
-        <TextField editable={!busy && !googleBusy} strongOutline ref={emailInput} testID="sign-in-email" label="Correo electrónico" value={email} onChangeText={setEmail}
+        {tone === 'danger' && error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
+        <TextField editable={!busy && !googleBusy} strongOutline ref={emailInput} testID="sign-in-email" label="Correo electrónico" value={email} onChangeText={value => { setEmail(value); setError(null); }}
           error={submitted ? emailError : null} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
           autoComplete="email" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => pw.current?.focus()} />
         <View>
-          <TextField editable={!busy && !googleBusy} strongOutline ref={pw} testID="sign-in-password" label="Contraseña" value={password} onChangeText={setPassword}
+          <TextField editable={!busy && !googleBusy} strongOutline ref={pw} testID="sign-in-password" label="Contraseña" value={password} onChangeText={value => { setPassword(value); setError(null); }}
             error={submitted ? passwordError : null} secureToggle autoCorrect={false} autoCapitalize="none" autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
           <Link href={authTarget('/forgot-password', returnTo)} asChild>
             <ScalePressable accessibilityRole="link" disabled={busy || googleBusy} style={authStyles.recovery}>

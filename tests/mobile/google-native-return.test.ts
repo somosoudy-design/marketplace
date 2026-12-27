@@ -43,6 +43,16 @@ describe('native signup and recovery codes', () => {
     expect(validEmailCode('01234567')).toBe(true); expect(validEmailCode('012345')).toBe(true);
     expect(validEmailCode('01234')).toBe(false); expect(validEmailCode('012345678')).toBe(false);
   });
+
+  it('never silently sends a truncated or combined code', () => {
+    expect(nextEmailCode('0123-4567', '')).toBe('01234567');
+    expect(nextEmailCode('0123\u202f4567', '')).toBe('01234567');
+    expect(nextEmailCode('012345678', '')).toBe('');
+    expect(nextEmailCode('12a345678', '')).toBe('');
+    expect(nextEmailCode('01234567 o 12345678', '')).toBe('');
+    expect(nextEmailCode('12345678 válido 10 minutos', '')).toBe('');
+    expect(nextEmailCode('123456780123456', '12345678')).toBe('0123456');
+  });
 });
 
 describe('native browser coordinator, real auth engine and SDK, simulated provider', () => {

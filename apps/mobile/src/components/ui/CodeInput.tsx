@@ -10,6 +10,7 @@ interface Props {
   onChange: (code: string) => void;
   /** Called once the last digit is in, typed or pasted. */
   onComplete?: (code: string) => void;
+  onInvalidPaste?: () => void;
   /** Bumped by the screen after a wrong code: the boxes shake and turn red until the next keystroke. */
   errorKey?: number;
   disabled?: boolean;
@@ -19,7 +20,7 @@ interface Props {
 
 // One real text field stretched invisibly over the visible boxes: the keyboard, paste ("Tu código: 482 913"), the
 // keyboard's code suggestion and screen readers all work on the field, and the boxes only draw its value.
-export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value, onChange, onComplete, errorKey = 0, disabled, autoFocus, testID }, ref) {
+export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value, onChange, onComplete, onInvalidPaste, errorKey = 0, disabled, autoFocus, testID }, ref) {
   const { colors, radii, typography } = useTheme();
   const reduced = useReducedMotion();
   const [focused, setFocused] = useState(false);
@@ -45,6 +46,7 @@ export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value
     const code = nextEmailCode(text, value);
     setShowError(false);
     onChange(code);
+    if (!code && text.trim()) onInvalidPaste?.();
     if (code.length === EMAIL_CODE_LENGTH && code !== value) onComplete?.(code);
   };
 
@@ -100,7 +102,7 @@ export const CodeInput = forwardRef<TextInput, Props>(function CodeInput({ value
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         // nearly transparent rather than hidden, so taps, long-press paste and autofill still reach it
-        style={[typography.body, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, color: 'transparent', fontSize: 1 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
+        style={[typography.body, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, color: 'transparent', fontSize: 16 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
       />
     </View>
   );

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { isConnected } from '@/lib/query';
 import { ScalePressable } from '@/components/ui/Pressable';
 import { Icon } from '@/components/ui/Icon';
 import { Text as AppText } from '@/components/ui/Text';
@@ -57,6 +58,11 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, children }: {
   const blocked = disabled || !auth.ready || !!auth.user || auth.googleBusy;
   const start = async () => {
     if (blocked || pending.current) return;
+    if (!isConnected()) {
+      setEmailOpen(true);
+      setError('Conéctate para continuar con Google.');
+      return;
+    }
     pending.current = true;
     setError('');
     try {

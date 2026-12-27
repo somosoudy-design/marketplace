@@ -3,13 +3,14 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
 import { MAX_CONTENT } from '@/components/catalog/ProductGrid';
 import { RatePill } from '@/components/RateSheet';
 import { Button } from '@/components/ui/Button';
+import { Banner } from '@/components/ui/States';
 import { Icon } from '@/components/ui/Icon';
 import { Card, Divider, ListRow } from '@/components/ui/Layout';
 import { Text } from '@/components/ui/Text';
@@ -29,6 +30,37 @@ export default function AccountScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
+  const scroll = useRef<ScrollView>(null);
+  const closing = useRef(false);
+  const generation = useRef(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const actor = user?.id;
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [lastActor, setLastActor] = useState(actor);
+  if (lastActor !== actor) {
+    setLastActor(actor);
+    if (actor) setUnconfirmed(false);
+  }
+  useEffect(() => {
+    if (actor) generation.current++;
+    else scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [actor]);
+  const exit = async () => {
+    if (closing.current || !actor) return;
+    const current = generation.current;
+    closing.current = true;
+    setSigningOut(true);
+    setUnconfirmed(false);
+    try {
+      await signOut();
+    } catch {
+      // The SDK can remove the local session even if the server failed to respond.
+      if (generation.current === current) setUnconfirmed(true);
+    } finally {
+      closing.current = false;
+      setSigningOut(false);
+    }
+  };
   const access = useSellerAccess();
   const online = useOnline();
   const hasStores = !access.isError && !!access.data?.stores.length;
@@ -45,8 +77,13 @@ export default function AccountScreen() {
   const open = (orders.data ?? []).filter((o) => o.status === 'placed' || o.status === 'in_progress').length;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.colors.background }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' }}>
+    <ScrollView ref={scroll} style={{ flex: 1, backgroundColor: t.colors.background }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 48, paddingHorizontal: 16, gap: 18, width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' }}>
       <Text variant="displayL">Cuenta</Text>
+      {!actor && unconfirmed ? (
+        <View accessibilityRole="alert" testID="account-exit-local">
+          <Banner tone="warning" icon="circle-alert" title="Sesión cerrada en este dispositivo" body="No pudimos confirmar el cierre en otros dispositivos." />
+        </View>
+      ) : null}
       {!user ? (
         <>
           <Card style={{ gap: 14, padding: 20 }}>
@@ -111,7 +148,14 @@ export default function AccountScreen() {
       <LegalLinks />
       {/* the bolívar reference rate lives here and next to prices, not on the store front */}
       <RatePill testID="account-rate" />
-      {user ? <Button title="Cerrar sesión" variant="ghost" icon="log-out" onPress={() => signOut()} /> : null}
+      {user ? (
+        <View style={{ gap: 8 }}>
+          {unconfirmed && (
+            <Banner tone="danger" icon="circle-alert" body="No pudimos cerrar la sesión. Revisa tu conexión y vuelve a intentarlo." />
+          )}
+          <Button testID="account-sign-out" title={signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'} variant="ghost" icon="log-out" loading={signingOut} onPress={exit} />
+        </View>
+      ) : null}
       <Text variant="caption" color="textMuted" align="center" onPress={() => router.push('/diagnostico')} testID="app-version">
         {brand.name} · versión {Constants.expoConfig?.version ?? '0.1.0'}
         {/* which EAS Update is running, so a tester can tell whether the latest one arrived */}

@@ -48,6 +48,11 @@ onlineManager.setEventListener((setOnline) => {
   };
 });
 
+/** Check inside the tap handler as well as in reactive UI. Credentials are never queued. */
+export function isConnected() {
+  return onlineManager.isOnline() && (Platform.OS !== 'web' || typeof navigator === 'undefined' || navigator.onLine !== false);
+}
+
 export function useOnline() {
   return useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline(), () => true);
 }

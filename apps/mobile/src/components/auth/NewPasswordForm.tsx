@@ -2,6 +2,7 @@ import { validatePassword } from '@kora/core';
 import { useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
+import { useAccessFeedback } from '@/components/auth/useAccessFeedback';
 import { Banner } from '@/components/ui/States';
 import { TextField } from '@/components/ui/TextField';
 import { authErrorMessage, useAuth } from '@/lib/auth';
@@ -18,7 +19,7 @@ function PasswordFields({ actorId, onDone }: { actorId: string | null; onDone: (
   const [password, setPassword] = useState('');
   const repeatInput = useRef<TextInput>(null);
   const [repeat, setRepeat] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, canSend, tone } = useAccessFeedback();
   const [busy, setBusy] = useState(false);
   const alive = useRef(false), generation = useRef(0), submitting = useRef(false);
   useEffect(() => { alive.current = true; generation.current += 1; return () => { alive.current = false; }; }, []);
@@ -30,6 +31,7 @@ function PasswordFields({ actorId, onDone }: { actorId: string | null; onDone: (
     const problem = validatePassword(password) ?? (repeat !== password ? 'Las contraseñas no coinciden.' : null);
     if (problem) return setError(problem);
     if (!actorId) return setError('Tu verificación venció. Pide un código nuevo.');
+    if (!canSend('Guardar contraseña')) return;
     const input = { actorId, password, generation: generation.current };
     const current = () => alive.current && generation.current === input.generation;
     submitting.current = true; setBusy(true); setError(null);
@@ -51,9 +53,9 @@ function PasswordFields({ actorId, onDone }: { actorId: string | null; onDone: (
   return (
     <View style={{ gap: 18 }}>
       {!actorId ? <Banner tone="warning" icon="circle-alert" body="Tu sesión terminó. Verifica tu acceso de nuevo para continuar." /> : null}
-      {error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
-      <TextField editable={!busy} strongOutline returnKeyType="next" autoCorrect={false} autoCapitalize="none" onSubmitEditing={() => repeatInput.current?.focus()} testID="reset-password" label="Contraseña nueva" value={password} onChangeText={setPassword} secureToggle autoComplete="new-password" textContentType="newPassword" helper="Mínimo 8 caracteres, con letras y números." error={pwError} />
-      <TextField ref={repeatInput} editable={!busy} strongOutline returnKeyType="done" autoCorrect={false} autoCapitalize="none" testID="reset-password-repeat" label="Repite la contraseña" value={repeat} onChangeText={setRepeat} secureToggle autoComplete="new-password" textContentType="newPassword" error={repeatError} onSubmitEditing={submit} />
+      {error ? <Banner tone={tone} icon={tone === 'brand' ? 'circle-check' : 'circle-alert'} body={error} /> : null}
+      <TextField editable={!busy} strongOutline returnKeyType="next" autoCorrect={false} autoCapitalize="none" onSubmitEditing={() => repeatInput.current?.focus()} testID="reset-password" label="Contraseña nueva" value={password} onChangeText={value => { setPassword(value); setError(null); }} secureToggle autoComplete="new-password" textContentType="newPassword" helper="Mínimo 8 caracteres, con letras y números." error={pwError} />
+      <TextField ref={repeatInput} editable={!busy} strongOutline returnKeyType="done" autoCorrect={false} autoCapitalize="none" testID="reset-password-repeat" label="Repite la contraseña" value={repeat} onChangeText={value => { setRepeat(value); setError(null); }} secureToggle autoComplete="new-password" textContentType="newPassword" error={repeatError} onSubmitEditing={submit} />
       <Button testID="reset-submit" title="Guardar contraseña" size="lg" full loading={busy} disabled={!actorId || !password || !repeat} onPress={submit} />
     </View>
   );

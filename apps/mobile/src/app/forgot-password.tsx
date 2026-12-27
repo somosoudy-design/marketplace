@@ -8,6 +8,7 @@ import { AuthScreen } from '@/components/auth/AuthScreen';
 import { EmailCodeStep } from '@/components/auth/EmailCodeStep';
 import { NewPasswordForm } from '@/components/auth/NewPasswordForm';
 import { Button } from '@/components/ui/Button';
+import { useAccessFeedback } from '@/components/auth/useAccessFeedback';
 import { Banner } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
@@ -23,7 +24,7 @@ export default function ForgotPasswordScreen() {
   const { sendEmailCode, user } = useAuth();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, canSend, tone } = useAccessFeedback();
   const [busy, setBusy] = useState(false);
 
   const [verified, setVerified] = useState<string>();
@@ -51,6 +52,7 @@ export default function ForgotPasswordScreen() {
       input.current?.focus();
       return;
     }
+    if (!canSend('Enviar código')) return;
     sending.current = true;
     setBusy(true);
     setError(null);
@@ -68,8 +70,8 @@ export default function ForgotPasswordScreen() {
   const login = () => router.dismissTo(authTarget('/sign-in', returnTo));
   const changeEmail = () => { setVerified(undefined); setStep('email'); };
   if (step === 'email') return (
-    <AuthScreen compact title="Recupera tu acceso" description="Te enviaremos un código para crear una contraseña nueva." onBack={login}>
-      {error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
+    <AuthScreen compact title="Recupera tu acceso" feedback={error && tone !== 'danger' ? { message: error, connected: tone === 'brand' } : undefined} description="Te enviaremos un código para crear una contraseña nueva." onBack={login}>
+      {tone === 'danger' && error ? <Banner tone="danger" icon="circle-alert" body={error} /> : null}
       <TextField ref={input} strongOutline testID="forgot-email" label="Correo electrónico" value={email} editable={!busy}
         onChangeText={value => { setEmail(value); setError(null); }} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
         autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />

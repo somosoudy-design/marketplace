@@ -11,9 +11,10 @@ import { ScalePressable } from '@/components/ui/Pressable';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/theme';
 
-export function AuthScreen({ title, description, children, footer, onBack, testID, compact = false }: {
+export function AuthScreen({ title, description, feedback, children, footer, onBack, testID, compact = false }: {
   title: string;
   description?: string;
+  feedback?: { message: string; connected: boolean };
   children: ReactNode;
   footer?: ReactNode;
   onBack?: () => void;
@@ -44,10 +45,15 @@ export function AuthScreen({ title, description, children, footer, onBack, testI
               <BrandMark inverse asImage compact={small} access={!small && width >= 298} />
             </View>
           </View>
-          <View style={[styles.sheet, { paddingHorizontal: padding, backgroundColor: colors.surface }]}>
+          <View style={[styles.sheet, small && { paddingTop: 16, gap: 12 }, { paddingHorizontal: padding, backgroundColor: colors.surface }]}>
             <View style={{ gap: 6 }}>
               <Text accessibilityRole="header" variant={small || width < 350 ? 'displayL' : 'displayXL'}>{title}</Text>
-              {description ? <Text variant="body" color="textSecondary">{description}</Text> : null}
+              {feedback ? (
+                <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <Icon name={feedback.connected ? 'circle-check' : 'wifi-off'} size={16} color={feedback.connected ? colors.brand : colors.textSecondary} />
+                  <Text variant="bodySmall" color={feedback.connected ? 'brand' : 'textSecondary'} style={{ flex: 1 }}>{feedback.message}</Text>
+                </View>
+              ) : description ? <Text variant="body" color="textSecondary">{description}</Text> : null}
             </View>
             {children}
             {footer}

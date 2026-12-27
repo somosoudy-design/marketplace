@@ -972,6 +972,10 @@ for (const register of [true, false]) {
       expect(local.calls.filter((x) => x === 'verify')).toHaveLength(2);
       await page.getByRole('button', { name: 'Continuar', exact: true }).click();
       await expect(page).toHaveURL(/\/favorites$/);
+      // Verify the destination before replacing the document with the old verification URL.
+      await expect(page.getByTestId('favorites-list')).toBeVisible();
+      await expect(page.getByTestId('favorites-count')).toBeVisible();
+      await page.waitForLoadState('networkidle');
       await page.goto(address.href);
       await expect(page.getByText('Falta tu correo')).toBeVisible();
       expect(local.calls.filter((x) => x === 'resend')).toHaveLength(register ? 0 : 1);
@@ -2085,3 +2089,152 @@ test.describe('Controles de opiniones', () => {
     });
   }
 });
+
+for (const form of ['sign-in', 'sign-up', 'forgot']) {
+  test('acceso sin conexión · espera una nueva acción en ' + form, async ({ page, context }) => {
+    const local = await accessFixture(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/' + (form === 'forgot' ? 'forgot-password' : form));
+    if (form === 'sign-up') await page.getByTestId('sign-up-name').fill('Cliente de prueba');
+    const email = page.getByTestId(form + '-email');
+    await email.fill(local.email);
+    if (form !== 'forgot') await page.getByTestId(form + '-password').fill('LocalFixture-26');
+    const action = page.getByTestId(form + '-submit');
+    try {
+      await context.setOffline(true);
+      await action.click();
+      await expect(page.getByText(/Cuando vuelva internet, pulsa/)).toBeVisible();
+      await expect(page.getByTestId('offline-notice')).toBeVisible();
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await checkPage(page);
+      expect(local.calls).toEqual([]);
+    } finally {
+      await context.setOffline(false);
+    }
+    await expect(page.getByText(/Ya tienes conexión. Pulsa/)).toBeVisible();
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await expect(email).toHaveValue(local.email);
+    expect(local.calls).toEqual([]);
+    await action.click();
+    await expect(page.getByTestId('code-input')).toBeVisible();
+    if (form === 'sign-in') expect(status.get(page)!.splice(0)).toEqual(['400 /auth/v1/token']);
+    expect(local.calls).toEqual(
+      form === 'sign-in' ? ['token', 'resend'] : form === 'sign-up' ? ['signup'] : ['recover'],
+    );
+    expect(decodeURIComponent(page.url())).not.toContain(local.email);
+  });
+}
+
+test('acceso sin conexión · rechaza un código ambiguo y conserva los datos hasta volver a pulsar', async ({
+  page,
+  context,
+}) => {
+  const local = await accessFixture(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/forgot-password');
+  await page.getByTestId('forgot-email').fill(local.email);
+  await page.getByTestId('forgot-submit').click();
+  const code = page.getByTestId('code-input');
+  for (const pasted of ['876543210', '87654321 o 12345678', '8765a4321']) {
+    await code.fill(pasted);
+    await expect(page.getByText('Pega solo los 6 a 8 dígitos del código.')).toBeVisible();
+    await expect(code).toHaveValue('');
+    await expect(page.getByTestId('code-submit')).toHaveAttribute('aria-disabled', 'true');
+    expect(local.calls).toEqual(['recover']);
+  }
+  try {
+    await context.setOffline(true);
+    await code.fill('8765-4321');
+    await expect(page.getByText('Cuando vuelva internet, pulsa «Continuar».')).toBeVisible();
+    await expect(code).toHaveValue('87654321');
+    await checkPage(page);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.getByText('Ya tienes conexión. Pulsa «Continuar».')).toBeVisible();
+  expect(local.calls).toEqual(['recover']);
+  await page.getByTestId('code-submit').click();
+  await page.getByTestId('reset-password').fill('Cambio-local-26');
+  await page.getByTestId('reset-password-repeat').fill('Cambio-local-26');
+  const save = page.getByTestId('reset-submit');
+  try {
+    await context.setOffline(true);
+    await save.click();
+    await expect(page.getByText('Cuando vuelva internet, pulsa «Guardar contraseña».')).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.getByText('Ya tienes conexión. Pulsa «Guardar contraseña».')).toBeVisible();
+  expect(local.calls).toEqual(['recover', 'verify']);
+  await save.click();
+  await expect(page.getByTestId('reset-done')).toBeVisible();
+  expect(local.calls).toEqual(['recover', 'verify', 'user']);
+});
+
+test('acceso sin conexión · reenviar un código requiere confirmación manual al reconectar', async ({
+  page,
+  context,
+}) => {
+  const local = await accessFixture(page);
+  await page.clock.install();
+  await page.goto('/forgot-password');
+  await page.getByTestId('forgot-email').fill(local.email);
+  await page.getByTestId('forgot-submit').click();
+  await expect(page.getByTestId('code-resend-wait')).toBeVisible();
+  const code = page.getByTestId('code-input');
+  await code.fill('123-456');
+  await expect(code).toHaveValue('123456');
+  await page.clock.fastForward(61_000);
+  const resend = page.getByTestId('code-resend');
+  try {
+    await context.setOffline(true);
+    await resend.click();
+    await expect(page.getByText(/Cuando vuelva internet, pulsa/)).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.getByText('Ya tienes conexión. Pulsa «Reenviar código».')).toBeVisible();
+  await expect(code).toHaveValue('123456');
+  expect(local.calls).toEqual(['recover']);
+  await resend.click();
+  await expect(code).toHaveValue('');
+  await expect(page.getByTestId('code-resend-wait')).toBeVisible();
+  expect(local.calls).toEqual(['recover', 'recover']);
+});
+
+for (const closed of [true, false]) {
+  test(
+    'salida de la app · ' + (closed ? 'cierre confirmado' : 'avisa sobre el cierre solo local'),
+    async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await signIn(page);
+      await page.goto('/account');
+      let attempts = 0;
+      await page.route(api + '/auth/v1/logout**', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        attempts++;
+        await new Promise((r) => setTimeout(r, 250));
+        return route.fulfill({
+          status: closed ? 200 : 400,
+          headers: { 'access-control-allow-origin': '*' },
+          json: closed ? {} : { message: 'local test' },
+        });
+      });
+      const leave = page.getByTestId('account-sign-out');
+      await leave.click();
+      await expect(leave).toHaveCount(0);
+      await expect(page.getByText('Entra para comprar y seguir tus pedidos')).toBeInViewport();
+      await expect(page.getByText('buyer@example.com')).toHaveCount(0);
+      if (!closed) {
+        await expect(page.getByTestId('account-exit-local')).toBeInViewport();
+        await expect(page.getByText('No pudimos confirmar el cierre en otros dispositivos.')).toBeVisible();
+        expect(status.get(page)!.splice(0)).toEqual(['400 /auth/v1/logout']);
+      } else await expect(page.getByTestId('account-exit-local')).toHaveCount(0);
+      expect(attempts).toBe(1);
+      await checkPage(page);
+      await page.reload();
+      await expect(page.getByText('Entra para comprar y seguir tus pedidos')).toBeVisible();
+      await expect(page.getByTestId('account-exit-local')).toHaveCount(0);
+    },
+  );
+}
