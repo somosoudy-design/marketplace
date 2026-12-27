@@ -1,4 +1,5 @@
 'use client';
+import { checkGoogleAccess } from '@/lib/access-attempt';
 
 import { Mail, ChevronDown } from 'lucide-react';
 import { type ReactNode, useId, useEffect, useRef, useState } from 'react';
@@ -28,9 +29,9 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
   const availability = useQuery({
     queryKey: ['google-access', env.url],
     enabled: eligible,
-    queryFn: ({ signal }) => googleProviderEnabled(env.url, env.anon, signal),
+    queryFn: ({ signal }) => checkGoogleAccess(signal, (request) => googleProviderEnabled(env.url, env.anon, request)),
     staleTime: 60_000,
-    retry: 1,
+    retry: false,
   });
   useEffect(() => {
     mounted.current = true;
@@ -53,6 +54,10 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
 
   async function start() {
     if (checking || !eligible || !availability.data || inFlight.current || disabled) return;
+    if (!navigator.onLine) {
+      setError('Necesitas conexión para abrir Google. Inténtalo de nuevo cuando tengas internet.');
+      return;
+    }
     inFlight.current = true;
     setBusy(true);
     onBusyChange(true);
@@ -91,7 +96,12 @@ export function GoogleAccessButton({ purpose, returnTo, disabled, onBusyChange, 
           onClick={() => void availability.refetch()}>Reintentar</button>
       </p>}
       {hasGoogle && <button type="button" className="email-option" aria-expanded={expanded}
-        aria-controls={emailId} disabled={busy || disabled} onClick={() => setEmailOpen(!emailOpen)}>
+        aria-controls={emailId} disabled={busy || disabled} onClick={() => {
+          setEmailOpen(!emailOpen);
+          if (!emailOpen) requestAnimationFrame(() => {
+            document.getElementById(emailId)?.querySelector('input')?.focus();
+          });
+        }}>
         <Mail size={19} aria-hidden="true" /> Continuar con correo <ChevronDown size={17} aria-hidden="true" />
       </button>}
       <div id={emailId} hidden={!expanded} onFocus={() => setEmailOpen(true)}>{children}</div>

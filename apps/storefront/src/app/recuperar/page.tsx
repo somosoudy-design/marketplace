@@ -1,4 +1,5 @@
 'use client';
+import { useAccessAttempt } from '@/lib/access-attempt';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AccessHeading, AccessPassword, BuyerAccess } from '@/components/buyer-access';
@@ -23,8 +24,9 @@ function RecoveryForm() {
     [password, setPassword] = useState('');
   const alive = useRef(false), generation = useRef(0);
   useEffect(() => { alive.current = true; generation.current += 1; return () => { alive.current = false; }; }, []);
+  const attempt = useAccessAttempt();
   const action = useMutation({
-    networkMode: 'always',
+    ...attempt.options,
     mutationFn: async (input: RecoveryInput) => {
       const current = () => alive.current && generation.current === input.generation;
       if (!current()) throw new Error('La recuperación se canceló.');
@@ -98,11 +100,14 @@ function RecoveryForm() {
           </Link>
         </section>
       ) : (
-        <form method="post"
+        <form ref={attempt.form} method="post"
           className="buyer-access-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!action.isPending) action.mutate(change ? { mode: 'change', actorId: session?.user.id ?? '', password, back, generation: generation.current } : { mode: 'request', email: email.trim(), back, generation: generation.current });
+            if (action.isPending || (change && !session)) return;
+            attempt.run(change ? 'Guardar contraseña' : 'Enviar código', () => action.mutate(change
+              ? { mode: 'change', actorId: session?.user.id ?? '', password, back, generation: generation.current }
+              : { mode: 'request', email: email.trim(), back, generation: generation.current }));
           }}
         >
           <AccessHeading title={change ? 'Nueva contraseña' : 'Recuperar acceso'}>
@@ -125,13 +130,14 @@ function RecoveryForm() {
               />
             </label>
           )}
-          {action.isError && (
+          {attempt.notice && <p className="access-notice" role="status">{attempt.notice}</p>}
+          {!attempt.notice && action.isError && (
             <p role="alert" className="error">
               {action.error.name === 'ValidationError' ? action.error.message : toAppError(action.error).message}
             </p>
           )}
           <button className="button access-submit" disabled={action.isPending || (change && !session)}>
-            {action.isPaused ? 'Esperando conexión…' : action.isPending ? 'Procesando…' : change ? 'Guardar contraseña' : 'Enviar código'}
+            {action.isPending ? 'Procesando…' : change ? 'Guardar contraseña' : 'Enviar código'}
           </button>
           <Link prefetch={false} className="text-link access-return" href={authHref(change ? '/recuperar' : '/cuenta', back)}>
             {change ? 'Solicitar otro código' : 'Volver a iniciar sesión'}

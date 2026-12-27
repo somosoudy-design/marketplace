@@ -612,3 +612,15 @@ body:has(.quick-sheet[open]) {
 :is(.quick-options, .product-page .variant-picker) > [data-options='letters']:has([data-unavailable], .variant-stock-label) {
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
 }
+@media (max-width: 375px) {
+  :is(.quick-options, .product-page .variant-picker) > [data-options='sizes']:has(> :nth-child(6):last-child) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-basis: 100%;
+  }
+  :is(.quick-options, .product-page .variant-picker) [data-options='sizes'] button {
+    padding-inline: 5px;
+    overflow-wrap: anywhere;
+  }
+}

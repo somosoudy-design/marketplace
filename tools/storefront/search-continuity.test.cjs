@@ -860,6 +860,7 @@ test('Google, email recovery and registration keep the same intent, including a 
       '@kora/core': { withPlan: path => path, planFromSearch: () => null },
     }),
     '@/lib/browser': {}, '@/lib/env': { configured: true }, '@kora/core': {},
+    '@/lib/access-attempt': load('lib/access-attempt.ts', { react: React }),
     '@tanstack/react-query': { useMutation: () => ({ isPending: false }) },
     './google-access-button': { GoogleAccessButton: ({ children, returnTo }) =>
       React.createElement('div', { 'data-return': returnTo }, React.createElement('button', null, 'Continuar con Google'), children) },

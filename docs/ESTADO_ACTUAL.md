@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Dejar el envío del acceso en manos del comprador al recuperar internet
+
+Trabajo en curso. Las vistas de acceso, registro y recuperación ya no dejan credenciales, códigos ni reenvíos en espera de la red. Controles de código, alternativas de Google y confirmación manual ensayados con cuentas ficticias. Se ajustaron los rótulos del selector de colores y el reparto de tallas a 320 px. El ensayo aislado de 6d9e24b pasó 320 recorridos y examinó 173 páginas sin errores en local. No se publicó esa previa intermedia.
+
+Próxima acción. Reconstruir ambas copias desde este punto, comprobar el proveedor de acceso con respuestas locales, repetir el mapa, las pruebas integrales y la transición de la tienda desde 18ebf03 antes de publicar. No se han cambiado datos, permisos, planes ni políticas.
+
 ## 27 diciembre 2026 · Alinear el nombre leído y el texto de las opciones agotadas
 
 En producción. El panel desde 9ef73a6 pasó la verificación pública de 42 respuestas, 74 vistas sin credenciales y 16 retornos a destinos permitidos. Se conservó la versión anterior de los recursos que cambiaron.

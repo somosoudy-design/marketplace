@@ -111,8 +111,12 @@ export function publishedBrand(item: DescribedItem & Pick<ProductDetail, 'brand_
   return name;
 }
 
-export function publishedShades(item: DescribedItem, count: number) {
-  if (count < 2) return false;
-  const rows = declaredLines(item).filter((s) => /^tonos\s*:/iu.test(s));
-  return rows.length === 1 && rows[0]?.match(/^tonos\s*:\s*(\d+) a elegir\.?$/iu)?.[1] === String(count);
+/** The heading must name the attribute and match the count of active options. */
+export function publishedColorAxis(item: DescribedItem, count: number): 'Color' | 'Tono' | undefined {
+  if (count < 2) return;
+  const rows = declaredLines(item).filter((s) => /^(?:tonos|colores)\s*:/iu.test(s));
+  if (rows.length !== 1) return;
+  const field = rows[0]?.match(/^(tonos|colores)\s*:\s*(\d+) a elegir\.?$/iu);
+  if (field?.[2] !== String(count)) return;
+  return /^colores$/iu.test(field[1]!) ? 'Color' : 'Tono';
 }

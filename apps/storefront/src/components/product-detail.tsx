@@ -39,7 +39,7 @@ import { addCatalogSelection } from '@/lib/cart-intents';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { storefrontDispatch } from '@/lib/dispatch';
 import { encodeProductId, productSharePath, requestedProductVariant } from '@/lib/product-link';
-import { publicRating, publishedShades } from '@/lib/catalog-copy';
+import { publicRating, publishedColorAxis } from '@/lib/catalog-copy';
 type DetailProps = {
   product: Product;
   metadata: CatalogMetadata;
@@ -156,7 +156,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
     : variants.every(v => optionColorLabel(v)) ? 'Color'
     : variants.every(v => /^tono\s+\S/i.test(v.title.trim())) ? 'Tono'
     : declaredAttribute;
-  const presentation = optionPresentation(variants, attribute, publishedShades(p, variants.length));
+  const presentation = optionPresentation(variants, attribute, publishedColorAxis(p, variants.length));
   const compact = presentation.short.get(selected);
   const optionSummary = compact ? presentation.heading + ' ' + compact : optionName;
   const singleOption = variants.length === 1 && variants[0]?.id === selected && resolved.canBuy && availability.purchasable
@@ -445,7 +445,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                 ) : <div className="variant-picker" ref={picker} id="product-options">
                   <h2>{presentation.heading}
                     {presentation.prefix && <span className="variant-context">{presentation.prefix}</span>}
-                    {presentation.mode === 'list' && <span className="variant-context">{variants.length} opciones</span>}
+                    {presentation.mode === 'list' && <span className="variant-context">{variants.length} {presentation.heading === 'Opciones' ? 'en total' : 'opciones'}</span>}
                   </h2>
                   {presentation.mode === 'list' ? (
                     <OptionList

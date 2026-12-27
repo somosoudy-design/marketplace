@@ -1,4 +1,5 @@
 'use client';
+import { useAccessAttempt } from '@/lib/access-attempt';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -21,7 +22,9 @@ export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
   const [googleBusy, setGoogleBusy] = useState(false);
   const alive = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const attempt = useAccessAttempt();
   const login = useMutation({
+    ...attempt.options,
     mutationFn: async () => {
       if (!alive.current) throw new Error('El inicio de sesión se canceló.');
       const { error } = await browser().runtime.primary(() => browser().client.auth.signInWithPassword({ email: email.trim(), password }));
@@ -52,9 +55,9 @@ export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
     <BuyerAccess>
       <AccessHeading title={title ?? context.title}>{context.login}</AccessHeading>
       <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy}>
-        <form method="post" className="buyer-access-form" onSubmit={(event) => {
+        <form ref={attempt.form} method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
-          if (!login.isPending && !googleBusy) login.mutate();
+          if (!login.isPending && !googleBusy) attempt.run('Ingresar', () => login.mutate());
         }}>
           <label className="access-field">
             Correo electrónico
@@ -63,10 +66,10 @@ export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
           </label>
           <AccessPassword value={password} onChange={setPassword} disabled={login.isPending || googleBusy}
             recovery={<Link prefetch={false} href={authHref('/recuperar', back)}>¿Olvidaste tu contraseña?</Link>} />
-          {login.isPaused && <p role="status">Sin conexión. El inicio de sesión continuará al reconectar.</p>}
-          {error && <p className="error" role="alert">{error}</p>}
+          {attempt.notice && <p className="access-notice" role="status">{attempt.notice}</p>}
+          {!attempt.notice && error && <p className="error" role="alert">{error}</p>}
           <button className="button access-submit" aria-busy={login.isPending} disabled={login.isPending || googleBusy}>
-            {login.isPaused ? 'Esperando conexión…' : login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
+            {login.isPending ? 'Ingresando…' : 'Ingresar'} <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
       </GoogleAccessButton>

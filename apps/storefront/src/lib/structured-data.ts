@@ -4,7 +4,7 @@ import { printedOption, reviewedSelectionInput } from './catalog-selection';
 import { productSharePath } from './product-link';
 import { categoryPath, indexableProduct, siteOrigin } from './site-index';
 import { storeDisplayName } from './store-presentation';
-import { productIntro, publicRating, publishedBrand, publishedShades } from './catalog-copy';
+import { productIntro, publicRating, publishedBrand, publishedColorAxis } from './catalog-copy';
 
 // JSON-LD is embedded in HTML. Seller copy must never close the script element.
 export function jsonLd(value: unknown) {
@@ -29,7 +29,7 @@ export function productGraph(p: ProductDetail, mediaOrigin: string) {
     category: p.category_name || undefined,
   };
   const variants = data.variants.filter(v => v.active);
-  const shades = publishedShades(p, variants.length);
+  const shades = !!publishedColorAxis(p, variants.length);
   const rating = publicRating(p);
   const aggregateRating = rating ? { '@type': 'AggregateRating', ...rating } : undefined;
   const options = variants.flatMap(v => {

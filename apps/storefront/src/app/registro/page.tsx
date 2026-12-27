@@ -1,4 +1,5 @@
 'use client';
+import { useAccessAttempt } from '@/lib/access-attempt';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -23,7 +24,9 @@ function Registration() {
     [password, setPassword] = useState(''),
     [sent, setSent] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const attempt = useAccessAttempt();
   const signup = useMutation({
+    ...attempt.options,
     mutationFn: async () => {
       if (!alive.current) throw new Error('El registro se canceló.');
       const p = signUpSchema.safeParse({ full_name: name, email, password });
@@ -61,9 +64,9 @@ function Registration() {
     <BuyerAccess>
       <AccessHeading title="Crear cuenta">{accessContext(back).register}</AccessHeading>
       <GoogleAccessButton purpose="register" returnTo={back} disabled={signup.isPending} onBusyChange={setGoogleBusy}>
-        <form method="post" className="buyer-access-form" onSubmit={(event) => {
+        <form ref={attempt.form} method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
-          if (!signup.isPending && !googleBusy) signup.mutate();
+          if (!signup.isPending && !googleBusy) attempt.run('Crear cuenta', () => signup.mutate());
         }}>
           <label className="access-field">
             Nombre y apellido
@@ -76,7 +79,8 @@ function Registration() {
               disabled={signup.isPending || googleBusy} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <AccessPassword creating value={password} onChange={setPassword} disabled={signup.isPending || googleBusy} />
-          {signup.isError && <p role="alert" className="error">
+          {attempt.notice && <p className="access-notice" role="status">{attempt.notice}</p>}
+          {!attempt.notice && signup.isError && <p role="alert" className="error">
             {signup.error.name === 'ValidationError' ? signup.error.message : toAppError(signup.error).message}
           </p>}
           <button className="button access-submit" aria-busy={signup.isPending} disabled={signup.isPending || googleBusy}>

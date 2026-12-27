@@ -19,7 +19,7 @@ import { QuantityControl } from './quantity-control';
 import { ColorDot, optionColorLabel } from './color-dot';
 import { CatalogPrice } from './catalog-price';
 import { OfferStatus, OptionList } from './offer';
-import { publishedShades } from '@/lib/catalog-copy';
+import { publishedColorAxis } from '@/lib/catalog-copy';
 
 function units(n: number) {
   return n === 1 ? '1 unidad' : n + ' unidades';
@@ -76,7 +76,7 @@ export function QuickDetail({
   const declared = variantAttributeLabel(p.option_names, variants);
   const attribute = declared === 'Opciones' && variants.length && variants.every((v) => optionColorLabel(v))
     ? 'Color' : declared;
-  const presentation = optionPresentation(variants, attribute, publishedShades(p, variants.length));
+  const presentation = optionPresentation(variants, attribute, publishedColorAxis(p, variants.length));
   const mutationKey = ['cart-write', session?.user.id ?? 'guest'];
   const add = useMutation({
     networkMode: 'always',
@@ -176,7 +176,7 @@ export function QuickDetail({
               <fieldset className="quick-options" disabled={busy}>
                 <legend>{presentation.heading}
                   {presentation.prefix && <span className="variant-context">{presentation.prefix}</span>}
-                  {presentation.mode === 'list' && <span className="variant-context">{variants.length} opciones</span>}
+                  {presentation.mode === 'list' && <span className="variant-context">{variants.length} {presentation.heading === 'Opciones' ? 'en total' : 'opciones'}</span>}
                 </legend>
                 {presentation.mode === 'list' ? (
                   <OptionList

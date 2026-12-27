@@ -94,9 +94,9 @@ export function printedOption(option: WrittenOption, shades = false) {
 export function optionPresentation(
   variants: readonly (WrittenOption & { id: string })[],
   declared: string,
-  shades = false,
+  axis?: 'Color' | 'Tono',
 ) {
-  const facts = variants.map((v) => printedOption(v, shades));
+  const facts = variants.map((v) => printedOption(v, !!axis));
   const distinct = (values: (string | undefined)[]) =>
     values.length > 1 && values.every(Boolean) && new Set(values.map((s) => s?.toLowerCase())).size === values.length;
   const uniform = new Set(facts.map((f) => f.prefix)).size === 1;
@@ -118,11 +118,12 @@ export function optionPresentation(
       ? 'Letra'
       : declared !== 'Opciones'
         ? declared
-        : facts.length && (shades || facts.every((f) => f.tone))
-          ? 'Tono'
-          : facts.length && facts.every((f) => f.model)
-            ? 'Modelo de iPhone'
-            : 'Opciones';
+        : (axis ??
+          (facts.length && facts.every((f) => f.tone)
+            ? 'Tono'
+            : facts.length && facts.every((f) => f.model)
+              ? 'Modelo de iPhone'
+              : 'Opciones'));
   const short = new Map<string, string>();
   if (compact) variants.forEach((v, i) => short.set(v.id, sizes ? facts[i]!.sizePart! : facts[i]!.letter!));
   return {

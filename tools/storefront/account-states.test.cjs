@@ -18,6 +18,7 @@ function render(file, name, result, buyer = false, props = {}) {
     'next/navigation': { useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
     '@/lib/env': { configured: true, env: { url: 'https://example.invalid' } },
     '@/lib/browser': { browser: () => ({ runtime: { enabled: true } }) },
+    '@/lib/access-attempt': { useAccessAttempt: () => ({ options: {}, notice: '' }) },
     '@/lib/auth-return': { safeReturnPath: value => value, authHref: (path, back) => path + '?volver=' + encodeURIComponent(back) },
     '@/components/store-account-links': { StoreAccountLinks: () => 'Gestión de tiendas' },
     '@kora/core': { addressDraft: () => ({}), deliveryPhone: value=>value, cityOptions:()=>[], addressSchema: { safeParse: () => ({ success: true }) }, publicStoreSlug: store => store.slug },

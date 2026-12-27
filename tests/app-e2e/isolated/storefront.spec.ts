@@ -2489,3 +2489,132 @@ test('Opciones extensas · los enlaces permiten cambiar de modelo sin JavaScript
     await context.close();
   }
 });
+
+const onlySampleAccess = async (page: Page) => {
+  const calls: string[] = [];
+  await page.route(api + '/auth/v1/**', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.continue();
+    const target = new URL(request.url()).pathname.replace('/auth/v1/', '');
+    calls.push(target);
+    const headers = {
+      'access-control-allow-origin': shop,
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': 'POST, OPTIONS',
+    };
+    if (target === 'recover' || target === 'resend') return route.fulfill({ headers, status: 200, json: {} });
+    if (target === 'signup')
+      return route.fulfill({ headers, status: 200, json: { id: example, email: 'prueba@example.com' } });
+    if (target === 'verify')
+      return route.fulfill({
+        headers,
+        status: 400,
+        json: { error_code: 'otp_expired', msg: 'Token has expired or is invalid' },
+      });
+    return route.fulfill({ headers, status: 400, json: { message: 'Invalid login credentials' } });
+  });
+  return calls;
+};
+
+for (const [path, endpoint, label] of [
+  ['/cuenta', 'token', 'Ingresar'],
+  ['/registro', 'signup', 'Crear cuenta'],
+  ['/recuperar', 'recover', 'Enviar código'],
+] as const)
+  test('Acceso sin conexión · reintento explícito y envío único de ' + label, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, path + '?volver=%2Fpedidos');
+    const calls = await onlySampleAccess(page);
+    const input = page.locator('.buyer-access-form');
+    if (await page.locator('.email-option').isVisible()) {
+      await page.locator('.email-option').click();
+      await expect(input.locator('input').first()).toBeFocused();
+    }
+    if (path === '/registro') await input.locator('[autocomplete="name"]').fill('Prueba Local');
+    const email = input.locator('input[type="email"]');
+    await email.fill('prueba@example.com');
+    if (path !== '/recuperar') await input.locator('input[type=password]').fill('LocalFixture-26');
+    const send = input.getByRole('button', { name: label, exact: true });
+    await context.setOffline(true);
+    try {
+      await send.click();
+      await expect(input.getByRole('status')).toContainText('Sin conexión');
+      await expect(email).toBeEditable();
+      await expect(send).toBeEnabled();
+      await expect.poll(() => send.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.bottom - 3));
+      })).toBe(true);
+      await fits(page);
+      await expect(page).not.toHaveURL(/prueba|LocalFixture/);
+      expect(calls).toEqual([]);
+    } finally {
+      await context.setOffline(false);
+    }
+    await expect(input.getByRole('status')).toContainText('Volvió la conexión');
+    await page.waitForLoadState('networkidle');
+    expect(calls).toEqual([]);
+    await expect(email).toHaveValue('prueba@example.com');
+    await input.evaluate((el: HTMLFormElement) => {
+      el.requestSubmit();
+      el.requestSubmit();
+    });
+    if (path === '/cuenta') await expect(input.getByRole('alert')).toContainText('Correo o contraseña incorrectos');
+    else await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
+    expect(calls).toEqual([endpoint]);
+    await fits(page);
+  });
+
+test('Acceso sin conexión · pegar y reenviar un código nunca lo usa automáticamente', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const calls = await onlySampleAccess(page);
+  await open(page, '/recuperar');
+  await page.locator('input[type="email"]').fill('prueba@example.com');
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  const code = page.getByLabel('Código de verificación');
+  const paste = async (value: string) =>
+    code.evaluate((el, text) => {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+      el.dispatchEvent(event);
+    }, value);
+  await expect(code).toBeVisible();
+  const submit = page.getByRole('button', { name: 'Verificar código' });
+  await paste('123456789');
+  await expect(page.locator('.access-verification').getByRole('alert')).toContainText('6 a 8 dígitos');
+  await expect(submit).toBeDisabled();
+  await paste('1234 - 5678');
+  await expect(code).toHaveValue('12345678');
+  await expect(submit).toBeEnabled();
+  expect(calls).toEqual(['recover']);
+  await page.clock.install();
+  await page.clock.fastForward(32000);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const again = page.getByRole('button', { name: 'Reenviar código', exact: true });
+  await expect(again).toBeEnabled();
+  await context.setOffline(true);
+  try {
+    await again.click();
+    await expect(page.locator('.access-notice')).toContainText('Reenviar código');
+    await submit.click();
+    await expect(page.locator('.access-notice')).toContainText('Verificar código');
+    await expect(page.locator('.access-verification').getByRole('alert')).toHaveCount(0);
+    await fits(page);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(page.locator('.access-notice')).toContainText('Volvió la conexión');
+  await expect(code).toHaveValue('12345678');
+  expect(calls).toEqual(['recover']);
+  await submit.click();
+  await expect(page.locator('.access-verification').getByRole('alert')).toContainText('no es válido o venció');
+  expect(calls).toEqual(['recover', 'verify']);
+  await again.click();
+  await expect(page.locator('.access-notice')).toContainText('Te enviamos otro código');
+  await expect(code).toHaveValue('');
+  await expect(code).toBeFocused();
+  await expect(page.locator('.access-verification').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Reenviar código en/ })).toBeDisabled();
+  expect(calls).toEqual(['recover', 'verify', 'recover']);
+  await fits(page);
+});

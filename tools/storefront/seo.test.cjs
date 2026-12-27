@@ -375,6 +375,7 @@ test('legacy sizes, numbered shades and colors have distinct offers and keep the
     [['Tono 02 – beige', 'Tono 03 – marfil'], 'color', 'Tono 02 – beige'],
     [['Negro', 'Gris'], 'color', 'Negro'],
     [['Fair', 'Nude'], 'color', 'Fair', { description: 'Tonos: 2 a elegir.' }],
+    [['Verde claro', 'Azul'], 'color', 'Verde claro', { description: 'Colores: 2 a elegir' }],
   ]) {
     const group = sample(labels, fields)[0];
     assert.equal(group['@type'], 'ProductGroup');

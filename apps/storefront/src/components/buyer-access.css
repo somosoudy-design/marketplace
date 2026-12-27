@@ -47,7 +47,7 @@
 .buyer-access-heading h1 {
   font-size: clamp(30px, 3.15vw, 44px);
   line-height: 1.12;
-  letter-spacing: -.055em;
+  letter-spacing: -.035em;
   font-weight: 800;
   color: var(--text);
 }
@@ -145,7 +145,20 @@
 .access-password-label { align-items: center; row-gap: 9px; }
 .access-verification { overflow-wrap: anywhere; }
 .access-verification .buyer-access-heading { margin-bottom: 4px; }
-.access-verification .text-button { min-height: 42px; }
+.access-verification .text-button { min-height: 44px; }
+.buyer-access-form .access-notice {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.buyer-access-form .access-field input, .buyer-access-form button {
+  scroll-margin-block: 72px 96px;
+}
 .access-verification input { letter-spacing: .18em; }
 @media (hover: hover) {
   .access-password button:hover:not(:disabled) { background: var(--surface-sunken); }
