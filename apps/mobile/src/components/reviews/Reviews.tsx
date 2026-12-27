@@ -3,6 +3,7 @@ import { isPrivateCatalogPresentation } from '@/lib/catalog-exhibition';
 import type { PublicReview, ReviewSummary } from '@kora/api';
 import { View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
+import { ReviewMenu } from '@/components/community/ReviewMenu';
 import { ScalePressable } from '@/components/ui/Pressable';
 import { Text } from '@/components/ui/Text';
 import { haptics } from '@/lib/haptics';
@@ -14,7 +15,12 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   const t = useTheme();
   const rounded = Math.round(value * 2) / 2;
   return (
-    <View style={{ flexDirection: 'row', gap: 1 }} accessibilityLabel={`${formatRating(value)} de 5 estrellas`}>
+    <View
+      accessible
+      accessibilityRole="image"
+      style={{ flexDirection: 'row', gap: 1 }}
+      accessibilityLabel={`${formatRating(value)} de 5 estrellas`}
+    >
       {[1, 2, 3, 4, 5].map((i) => {
         const full = rounded >= i;
         const half = !full && rounded >= i - 0.5;
@@ -157,9 +163,10 @@ export function ReviewItem({
     <View style={{ gap: 6 }} testID={`review-${r.id}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Stars value={r.rating} size={13} />
-        <Text variant="caption" color="textMuted">
+        <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
           {shortDate(r.created_at)}
         </Text>
+        <ReviewMenu review={r} source="review" name={r.author} />
       </View>
       {r.body ? <Text>{r.body}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
@@ -187,7 +194,12 @@ export function ReviewItem({
           }}
           testID={`review-reply-${r.id}`}
         >
-          <Text variant="label">Respuesta de {storeName ?? 'la tienda'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text variant="label" style={{ flex: 1 }}>
+              Respuesta de {storeName ?? 'la tienda'}
+            </Text>
+            <ReviewMenu review={r} source="reply" name={storeName ?? 'la tienda'} />
+          </View>
           <Text variant="bodySmall" color="textSecondary">
             {r.reply_body}
           </Text>

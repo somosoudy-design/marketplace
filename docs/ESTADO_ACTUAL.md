@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Integrar opiniones, denuncias y bloqueos en la app por cuenta
+
+Trabajo en curso. Se unifican las opciones de opinión y respuesta en una sola ventana de la app. Pasaron tipos, análisis, 18 recorridos dirigidos y comprobaciones visuales de 24 estados. La web 18ebf03 está publicada y se revisa el cambio entre versiones. El panel sigue en a95c7a2.
+
+Próxima acción. Verificar la app con las ofertas privadas en una copia aislada. Revisar los enlaces, las imágenes de vista previa y la agrupación de variantes de las 173 páginas incluidas en el mapa.
+
 ## 26 diciembre 2026 · Estabilizar el precio de oferta cuando cabe en dos líneas
 
 Trabajo en curso. La prueba real detuvo la publicación de 1047aa5 por 16 píxeles de desplazamiento en tres anchos pequeños. Se conserva el espacio del importe visible sin repetir la lectura del precio. Pasaron 321 pruebas de tienda, tipos y análisis.

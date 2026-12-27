@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Switch, View } from 'react-native';
 import { LegalLinks } from '@/components/account/LegalLinks';
+import { useReviewMenu } from '@/components/community/ReviewMenu';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { Chip } from '@/components/ui/Chip';
@@ -75,6 +76,7 @@ type Action = PreferenceName | 'history' | 'deletion' | 'device';
 type Feedback = { field: Action; body: string; error?: boolean; refresh?: boolean };
 
 function AccountSettings({ id }: { id: string }) {
+  const openReviews = useReviewMenu();
   const qc = useQueryClient();
   const profile = useProfile(true);
   const online = useOnline();
@@ -314,6 +316,16 @@ function AccountSettings({ id }: { id: string }) {
           onPress={() => setConfirm('history')}
         />
         {info('history')}
+        <Divider />
+        <Button
+          title="Bloqueos de opiniones"
+          testID="manage-review-blocks"
+          icon="eye-off"
+          variant="secondary"
+          full
+          disabled={!!busy}
+          onPress={() => openReviews({ kind: 'blocks' })}
+        />
       </Card>
       {message?.refresh && (
         <Button

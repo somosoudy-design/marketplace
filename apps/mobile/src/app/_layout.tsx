@@ -19,6 +19,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { brand } from '@/lib/brand';
 import { isConfigured } from '@/lib/env';
 import { persistOptions, queryClient } from '@/lib/query';
+import { ReviewMenuProvider } from '@/components/community/ReviewSafety';
 import '@/lib/checkout-navigation';
 import { OfflineFrame } from '@/components/OfflineNotice';
 import { PushBridge } from '@/components/PushBridge';
@@ -113,7 +114,9 @@ export default function RootLayout() {
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <ThemeProvider>
             <AuthProvider>
-              <RootStack />
+              <ReviewMenuProvider>
+                <RootStack />
+              </ReviewMenuProvider>
             </AuthProvider>
           </ThemeProvider>
         </PersistQueryClientProvider>

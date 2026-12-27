@@ -14,6 +14,7 @@ export function Sheet({
   children,
   footer,
   testID,
+  step,
   dismissible = true,
 }: {
   visible: boolean;
@@ -22,6 +23,8 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   testID?: string;
+  /** A new sheet step starts at the top, without stacking native modals. */
+  step?: string;
   /** Keep an in-flight operation and its result visible. */ dismissible?: boolean;
 }) {
   const t = useTheme();
@@ -32,6 +35,7 @@ export function Sheet({
   };
   return (
     <Modal
+      {...(Platform.OS === 'web' ? { accessibilityLabel: title || 'Opciones' } : {})}
       visible={visible}
       animationType={reduced ? 'none' : 'slide'}
       transparent
@@ -41,7 +45,7 @@ export function Sheet({
       <KeyboardAvoidingView
         enabled={Platform.OS === 'ios'}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end' }}
+        style={{ flex: 1, justifyContent: 'flex-end', paddingTop: step ? insets.top : 0 }}
       >
         <Pressable
           accessibilityRole="button"
@@ -58,7 +62,9 @@ export function Sheet({
             ? {
                 onKeyDown: (event: KeyboardEvent) => {
                   // RN Web activates its Escape listener after the opening animation; respond during it too.
-                  if (event.key === 'Escape') {
+                  // A multi-step sheet stays mounted. Let the native RN Web
+                  // keyup handler move exactly one step, never both key events.
+                  if (!step && event.key === 'Escape') {
                     event.preventDefault();
                     event.stopPropagation();
                     close();
@@ -75,7 +81,7 @@ export function Sheet({
             width: '100%',
             maxWidth: 640,
             alignSelf: 'center',
-            maxHeight: '88%',
+            maxHeight: step ? '96%' : '88%',
           }}
         >
           <View
@@ -115,6 +121,7 @@ export function Sheet({
             />
           </View>
           <ScrollView
+            key={step}
             style={{ flexShrink: 1 }}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}
             keyboardShouldPersistTaps="handled"

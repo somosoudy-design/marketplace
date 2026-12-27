@@ -84,15 +84,24 @@ export async function clearAccountCache() {
   await persister.removeClient();
 }
 
+// A store profile includes opinions. These views differ by account and cannot
+// be restored from the public catalog cache, even for the same product.
+let reviewReader: string | null = null;
+export function setReviewReader(actor: string | null) {
+  reviewReader = actor;
+}
+queryClient.setQueryDefaults(['reviews'], { staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always' });
+queryClient.setQueryDefaults(['store'], { staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always' });
+
 export const qk = {
   home: ['home'] as const,
   search: (p: object) => ['search', p] as const,
   product: (id: string) => ['product', id] as const,
-  store: (slug: string) => ['store', slug] as const,
-  reviews: (productId: string) => ['reviews', productId] as const,
+  store: (slug: string) => ['store', slug, reviewReader] as const,
+  reviews: (productId: string) => ['reviews', productId, reviewReader] as const,
   myReviews: (orderId: string) => ['my-reviews', orderId] as const,
   /** The buyer's delivered purchases of a product and their reviews, for "Calificar tu compra" on its page. */
-  reviewable: (productId: string) => ['my-reviews', 'product', productId] as const,
+  reviewable: (productId: string) => ['my-reviews', 'product', productId, reviewReader] as const,
   categories: ['categories'] as const,
   cart: (addressId?: string | null) => ['cart', addressId ?? null] as const,
   orders: ['orders'] as const,

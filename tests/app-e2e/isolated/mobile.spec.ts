@@ -1,3 +1,4 @@
+import { opinionFixture } from './review-controls';
 import { interruptions, verifyInterruption } from './cart-recovery';
 import { transfers, verifyTransfer } from './guest-transfer';
 import { cartCases, quantityDemo, variantId } from './cart-quantity';
@@ -1540,7 +1541,15 @@ test('Tienda móvil sin conexión y recuperación del enlace', async ({ page, co
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await expect(page.getByTestId('store-name')).toBeVisible();
+  // The cached card can be visible while the account-specific store profile is still refreshing.
+  const updated = page.waitForResponse(
+    (res) => res.url() === api + '/rest/v1/rpc/store_profile' && res.request().method() === 'POST',
+  );
   await context.setOffline(false);
+  const profile = await updated;
+  expect(profile.ok()).toBe(true);
+  await profile.finished();
+  await expect(page.getByTestId('store-name')).toBeVisible();
   await expect(page.getByTestId('card-title').first()).toBeVisible();
 });
 
@@ -1880,4 +1889,199 @@ test('Opciones en carga · el fallo de conexión permite volver a pedir la opci�
   await expect(good).toContainText('Por encargo');
   await expect(good).toContainText('USD');
   await checkPage(page);
+});
+
+test.describe('Controles de opiniones', () => {
+  const product = '/product/' + uuid(1);
+  const option = (page: Page, source: 'review' | 'reply' = 'review') =>
+    page.getByTestId('options-' + source + '-' + uuid(3790));
+  const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+  async function open(page: Page) {
+    const fixture = await opinionFixture(page);
+    await signIn(page);
+    await page.goto(product);
+    await expect(option(page)).toBeVisible();
+    await expect(page.getByTestId('options-review-' + fixture.mine.id)).toHaveCount(0);
+    await expect(page.getByRole('img', { name: '4,5 de 5 estrellas' })).toBeVisible();
+    return fixture;
+  }
+  test('invitado regresa a la variante sin efectuar ninguna acción', async ({ page }) => {
+    const { calls } = await opinionFixture(page);
+    const address = product + '?variant=' + variantId;
+    await page.goto(address);
+    await option(page).click();
+    await expect(page.getByTestId('review-access')).toBeVisible();
+    await expect(button(page, 'Denunciar opinión')).toHaveCount(0);
+    await page.getByTestId('review-access').click();
+    await expect(page.getByTestId('sign-in-email')).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('returnTo')).toBe(address);
+    await page.getByTestId('sign-in-email').fill('buyer@example.com');
+    await page.getByTestId('sign-in-password').fill('LocalFixture-26');
+    await page.getByTestId('sign-in-submit').click();
+    await expect(page.getByTestId('product-title').filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId('review-options')).toHaveCount(0);
+    expect(calls).toHaveLength(0);
+    await checkPage(page);
+  });
+  test('denuncia sin acuse mantiene el contenido y la clave al reabrir', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const { state, calls, other } = await open(page);
+    await option(page).click();
+    await button(page, 'Denunciar opinión').click();
+    await expect(page.getByTestId('send-report')).toBeDisabled();
+    await page.getByTestId('review-reason').click();
+    await expect(page.getByTestId('review-reason-other')).toBeInViewport({ ratio: 0.95 });
+    await page.getByTestId('review-reason-spam').click();
+    await page.getByTestId('review-reason').click();
+    await expect(page.getByTestId('review-reason-spam')).toHaveAccessibleName(/seleccionado/);
+    await expect(page.getByRole('dialog', { name: 'Motivo de la denuncia' })).toBeVisible();
+    await page.getByTestId('review-reason-spam').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Denunciar opinión' })).toBeVisible();
+    await page.getByTestId('review-detail').fill('Contenido repetido');
+    state.miss = true;
+    await page.getByTestId('send-report').click();
+    await expect(button(page, 'Reintentar envío')).toBeVisible();
+    await expect(page.getByText(/No pudimos confirmar el envío/)).toBeInViewport();
+    await checkPage(page);
+    await button(page, 'Cancelar').click();
+    await page.getByTestId('review-options-close').click();
+    await expect(page.getByTestId('review-options')).toHaveCount(0);
+    await option(page).click();
+    await button(page, 'Denunciar opinión').click();
+    await expect(page.getByTestId('review-summary')).toContainText('Contenido repetido');
+    await expect(page.getByTestId('review-summary')).toContainText('Spam o publicidad');
+    await expect(page.getByTestId('review-detail')).toHaveCount(0);
+    await button(page, 'Reintentar envío').click();
+    await expect(page.getByText('Denuncia recibida')).toBeVisible();
+    await button(page, 'Listo').click();
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({
+      method: 'ugc_report',
+      payload: { p_review_id: other.id, p_target: 'review', p_reason: 'spam', p_detail: 'Contenido repetido' },
+    });
+    expect(calls[1]).toEqual(calls[0]);
+  });
+  test('el bloqueo de respuestas se confirma, se cancela y puede retirarse', async ({ page }) => {
+    const { calls, blocks, other } = await open(page);
+    await option(page, 'reply').click();
+    await button(page, 'Bloquear respuestas').click();
+    await button(page, 'Cancelar').click();
+    expect(calls).toHaveLength(0);
+    await button(page, 'Bloquear respuestas').click();
+    await button(page, 'Bloquear respuestas').click();
+    await expect(page.getByText('Bloqueo aplicado')).toBeVisible();
+    await expect(option(page, 'reply')).toHaveCount(0);
+    await expect(option(page)).toHaveCount(1);
+    expect(calls[0]).toMatchObject({
+      method: 'ugc_block',
+      payload: { p_review_id: other.id, p_target: 'store_author' },
+    });
+    await button(page, 'Gestionar bloqueos').click();
+    await page.getByTestId('manage-review-blocks').click();
+    const key = uuid(3261);
+    await page.getByTestId('review-unblock-' + key).click();
+    await button(page, 'Cancelar').click();
+    expect(calls).toHaveLength(1);
+    await page.getByTestId('review-unblock-' + key).click();
+    await button(page, 'Retirar bloqueo').click();
+    await expect(page.getByText('No tienes bloqueos de opiniones.')).toBeVisible();
+    expect(calls[1]).toMatchObject({ method: 'ugc_unblock', payload: { p_block_id: key } });
+    expect(blocks.size).toBe(0);
+    await checkPage(page);
+    await button(page, 'Listo').click();
+    await page.goto(product);
+    await expect(option(page, 'reply')).toBeVisible();
+  });
+  test('un bloqueo de autor sin confirmación permite comprobarlo sin repetirlo', async ({ page }) => {
+    const { state, calls, blocks } = await open(page);
+    state.lost = true;
+    await option(page).click();
+    await button(page, 'Bloquear autor').click();
+    await button(page, 'Bloquear autor').click();
+    await expect(page.getByRole('heading', { name: 'Revisa tus bloqueos', exact: true })).toBeVisible();
+    await expect(option(page)).toHaveCount(0);
+    await button(page, 'Gestionar bloqueos').click();
+    await page.getByTestId('manage-review-blocks').click();
+    await expect(page.getByTestId('review-unblock-' + uuid(3260))).toBeVisible();
+    expect(blocks.size).toBe(1);
+    expect(calls).toHaveLength(1);
+    await checkPage(page);
+  });
+  test('una tienda mantiene una sola ventana y permite volver a sus opiniones', async ({ page }) => {
+    const { calls, reviewList } = await opinionFixture(page);
+    await page.route(api + '/rest/v1/rpc/store_profile', async (r) => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      const origin = await r.fetch();
+      const store = await origin.json();
+      await r.fulfill({
+        response: origin,
+        json: {
+          ...store,
+          rating_avg: 4.5,
+          rating_count: 2,
+          reviews: reviewList().map((x) => ({ ...x, product_title: 'Audífonos', reply_body: null })),
+        },
+      });
+    });
+    await signIn(page);
+    await page.goto('/store/tienda-de-prueba');
+    await page.getByTestId('store-reviews').click();
+    await expect(page.getByTestId('store-review-list')).toBeVisible();
+    await option(page).click();
+    await expect(page.getByTestId('store-review-list')).toHaveCount(0);
+    await button(page, 'Denunciar autor').click();
+    await button(page, 'Cancelar').click();
+    await button(page, 'Volver a las opiniones').click();
+    await expect(page.getByTestId('review-options')).toHaveCount(0);
+    await expect(option(page)).toBeVisible();
+    await checkPage(page);
+    await button(page, 'Ver productos').click();
+    expect(calls).toHaveLength(0);
+  });
+  test('sin conexión ni permiso no se habilita el envío', async ({ page, context }) => {
+    const { state, calls } = await open(page);
+    state.fail = true;
+    await option(page).click();
+    await expect(page.getByText(/No pudimos consultar tus opciones/)).toBeVisible();
+    state.fail = false;
+    state.enabled = false;
+    await button(page, 'Volver a intentar').click();
+    await expect(page.getByText(/Los controles de opiniones no están disponibles/)).toBeVisible();
+    state.enabled = true;
+    await button(page, 'Volver a intentar').click();
+    await button(page, 'Denunciar autor').click();
+    await page.getByTestId('review-reason').click();
+    await page.getByTestId('review-reason-other').click();
+    await context.setOffline(true);
+    await expect(page.getByText(/Vuelve a conectarte para continuar/)).toBeVisible();
+    await expect(page.getByTestId('send-report')).toHaveCount(0);
+    await context.setOffline(false);
+    await expect(page.getByTestId('send-report')).toBeEnabled();
+    expect(calls).toHaveLength(0);
+  });
+  for (const [name, kind] of [
+    ['Denunciar respuesta', 'reply'],
+    ['Denunciar tienda', 'store_author'],
+  ] as const) {
+    test(name + ' conserva el destinatario al pulsar dos veces', async ({ page }) => {
+      const { state, calls, other } = await open(page);
+      await option(page, 'reply').click();
+      await button(page, name).click();
+      await page.getByTestId('review-reason').click();
+      await page.getByTestId('review-reason-fraud').click();
+      state.slow = 350;
+      await page.getByTestId('send-report').evaluate((el: HTMLElement) => {
+        el.click();
+        el.click();
+      });
+      await expect(page.getByText('Denuncia recibida')).toBeVisible();
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        method: 'ugc_report',
+        payload: { p_review_id: other.id, p_target: kind, p_reason: 'fraud' },
+      });
+      await checkPage(page);
+    });
+  }
 });

@@ -8,7 +8,8 @@ import { authRedirect } from './auth-link';
 import { guestCart } from './guest-cart';
 import { guestFavorites, pendingFavoritesKey } from './guest-favorites';
 import { unregisterPush } from './push';
-import { clearAccountCache } from './query';
+import { clearAccountCache, setReviewReader } from './query';
+import { reviewActions } from './review-actions';
 import { supabase } from './supabase';
 import { captureActorApi, updateActorPassword, ActorChangedError } from './actor-api';
 import { intentKey } from './ids';
@@ -157,6 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active && actorId && actorId === owner) await scheduleFavorites(actorId);
     };
     const ownedBy = (id: string | null) => {
+      reviewActions.session(id);
+      setReviewReader(id);
       if (owner !== id) {
         cartRun++; favoritesRun++;
         setCartSyncing(false); setCartSyncError(null);

@@ -15,12 +15,13 @@ import { Catalog } from '@/components/catalog/Catalog';
 import { MAX_CONTENT } from '@/components/catalog/ProductGrid';
 import { StoreBadge, storeTier } from '@/components/catalog/StoreBadge';
 import { StoreLogo, StoreInitials } from '@/components/catalog/StoreLogo';
-import { RatingInline, ReviewItem } from '@/components/reviews/Reviews';
+import { RatingInline } from '@/components/reviews/Reviews';
+import { useReviewMenu } from '@/components/community/ReviewMenu';
+import { useAuth } from '@/lib/auth';
 import { CollapsingHeader, useScrollY } from '@/components/ui/Bars';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { Divider } from '@/components/ui/Layout';
 import { ScalePressable } from '@/components/ui/Pressable';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -34,6 +35,7 @@ import { catalogParams, paramText } from '@/lib/catalog-params';
 import { usePublicCollection } from '@/lib/public-collection';
 import { qk } from '@/lib/query';
 import { api, storeImage } from '@/lib/supabase';
+import { captureActorApi } from '@/lib/actor-api';
 import { useSellerAccess } from '@/lib/seller';
 import { panelOrigin } from '@/lib/panel-url';
 import * as WebBrowser from 'expo-web-browser';
@@ -59,13 +61,16 @@ export default function StoreScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { ready, user } = useAuth();
   const q = useQuery({
     queryKey: qk.store(slug),
-    enabled: !!slug && !issue,
+    enabled: ready && !!slug && !issue,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () => {
-      const row = await resolvePublicStore(slug, api.catalog.storeProfile);
+      const bound = user && (await captureActorApi(user.id));
+      const row = await resolvePublicStore(slug, (bound?.api ?? api).catalog.storeProfile);
+      await bound?.assertCurrent();
       return row?.status === 'active' ? row : null;
     },
   });
@@ -201,7 +206,7 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
   const [info, setInfo] = useState(false);
 
   const accent = s ? (storeAccents[s.accent as keyof typeof storeAccents] ?? t.colors.brand) : t.colors.surfaceSunken;
-  const [reviews, setReviews] = useState(false);
+  const openReviews = useReviewMenu();
   const [badCover, failCover] = useState<string | null>();
   const [badLogo, failLogo] = useState<string | null>();
   const policies = Object.entries(s?.policies ?? {}).filter(([, v]) => typeof v === 'string' && v.trim());
@@ -371,7 +376,7 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
                 <ScalePressable
                   testID="store-reviews"
                   accessibilityRole="button"
-                  onPress={() => setReviews(true)}
+                  onPress={() => openReviews({ kind: 'store', reviews: s.reviews, name: s.name })}
                   style={{
                     minHeight: 44,
                     paddingHorizontal: 12,
@@ -391,26 +396,6 @@ function StoreHeader({ store: s, coverHeight }: { store: StoreProfile | null | u
                 </ScalePressable>
               ) : null}
             </View>
-            {reviews ? (
-              <Sheet
-                title="Opiniones"
-                visible={reviews}
-                onClose={() => setReviews(false)}
-                testID="store-review-list"
-                footer={<Button full variant="secondary" title="Ver productos" onPress={() => setReviews(false)} />}
-              >
-                <View style={{ gap: 14, marginTop: 6 }}>
-                  <Text variant="title">Lo que dicen sus compradores</Text>
-                  {s.reviews.map((r, i) => (
-                    <View key={r.id} style={{ gap: 14 }}>
-                      {i > 0 ? <Divider /> : null}
-                      <ReviewItem review={r} showProduct />
-                    </View>
-                  ))}
-                </View>
-              </Sheet>
-            ) : null}
-
             {s.is_demo && !isPrivateCatalogPresentation ? (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                 <Icon name="info" size={15} color={t.colors.textMuted} />
