@@ -34,6 +34,9 @@ export function prepareEdgePages(app, { verify = false } = {}) {
       files.set(target, source);
     }
   }
+  // Each new build starts without prepared product documents. The optional
+  // production step may populate this index for this exact build only.
+  if (!verify) files.set(resolve(artifact, 'mayami-products.json'), Buffer.from('{}\n'));
   const profile = resolve(artifact, 'mayami-build.mjs');
   const prefix = 'export const build = ' + JSON.stringify(build) + ';\nexport const publicConfig = ';
   let cfg = storefrontConfig(process.env);

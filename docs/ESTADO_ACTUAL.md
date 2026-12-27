@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · WIP: Pausa la preparación de fichas tras restablecer la tienda
+
+Trabajo en curso. Pausa solicitada para reiniciar. Tienda restablecida a `0a1723c`, versión `8f0757fa-56be-4174-82b1-fa4f6881bc78`, al 100 % a las 05:49 UTC. Panel activo en `6b53c4b`, versión `eae1de2d-69a1-4420-a306-dd50c231d863`. Aplicación verificada localmente en `aacd0b7`, sin publicación nativa. La versión de tienda 4650e02c se retiró después de errores de CPU en fichas. Las seis fichas, inicio y Audio volvieron a responder con precios al restablecer la versión previa. La causa de consumo aún requiere optimización. Mantener el plan gratuito.
+
+Próxima acción. Retomar con Oliver tras el reinicio. Los filtros de `b277b4f` pasaron 352 recorridos con las ofertas, sin publicar. Esta revisión inicia una vía opcional para entregar fichas preparadas solo si coinciden los datos anónimos actuales. El índice empieza vacío. Faltan el generador, las comprobaciones de integridad, pruebas de datos cambiantes, navegación, aislamiento y mediciones de CPU. No publicar este borrador. Usar siempre la copia aislada con las 15 rutas de ofertas comprobadas, conservar los archivos de la versión activa y revisar el mapa y las comprobaciones de regresión. Continuar el informe visual y revisar los nombres accesibles de la aplicación.
+
 ## 27 diciembre 2026 · Facilita elegir disponibilidad y precio desde el catálogo
 
 Trabajo en curso. La tienda 3db8075 está publicada con aviso por cierre parcial y respuesta temporal si el catálogo no está disponible. El panel permanece en 6b53c4b. Los filtros de catálogo y vendedor permiten elegir sin abrir un segundo menú y conservan la consulta al cancelar.

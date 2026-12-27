@@ -1,9 +1,20 @@
 import { cache } from 'react';
 import { catalogFetch } from './public-read';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { reuseCatalogReads } from '../../edge/catalog-replay';
 import { resolvePublicStore } from '@kora/core';
 import { createApi, createKoraClient } from '@kora/api';
 import { env, configured } from './env';
 import { catalogMetadataMap } from './catalog-selection';
+function publicReader() {
+  // In a local Next build or outside Workers, use the regular anonymous path.
+  try {
+    return reuseCatalogReads(getCloudflareContext().env);
+  } catch {
+    return fetch;
+  }
+}
+
 /** One anonymous client within a server render. React isolates requests and
  * route handlers without a render dispatcher receive a fresh client. */
 export const publicApi = cache(() => {
@@ -15,7 +26,7 @@ export const publicApi = cache(() => {
       detectSessionInUrl: false,
       retryReads: false,
       storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      fetch: catalogFetch(env.url),
+      fetch: catalogFetch(env.url, publicReader()),
     }),
   );
 });

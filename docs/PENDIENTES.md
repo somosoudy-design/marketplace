@@ -1,5 +1,9 @@
 # Pendientes de mayami
 
+## 27 diciembre 2026 · Pausa para reinicio
+
+Retomar desde [el estado vigente](ESTADO_ACTUAL.md). La prioridad es reducir el consumo de CPU al abrir fichas y verificar la vigencia de los datos antes de publicar los filtros. Las notas del 15 de diciembre se conservan como historial.
+
 ## 15 diciembre 2026 · Tienda pública en pausa
 
 Al retomar, consultar primero [el último despliegue y la base de ofertas](ESTADO_ACTUAL.md). El Worker publicado integra archivos locales de ofertas que aún deben conciliarse con la rama antes de sustituir el método de publicación. Mantener Workers Free y comprobar espacio de compilación.
