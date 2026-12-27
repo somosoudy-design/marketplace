@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Conservar la tarea al volver a entrar al panel
+
+Trabajo en curso. Publicadas y verificadas e8f9189 en tienda (38 comprobaciones de respuesta y 46 visuales) y 4d05481 en panel (42 y 74). Los enlaces de regreso del panel conservan solo filtros válidos para cada pantalla. Pasaron 62 recorridos dirigidos, 292 pruebas del panel y 41 de herramientas, tipos y lint.
+
+Próxima acción. Validar la exportación del panel con las ofertas en la copia aislada y revisar la recuperación del carrito si se pierde la conexión.
+
 ## 26 diciembre 2026 · Conservar el carrito y los favoritos hasta confirmar el acceso
 
 Trabajo en curso. La tienda y la app verifican recibos al iniciar sesión y permiten recuperar listas pendientes sin duplicar artículos. Aviso compacto, detalle de cantidades y confirmación por artículo. Se cubrieron respuestas de otra operación y confirmaciones recuperadas. Pasaron 291 pruebas de API, 313 en la batería de acceso, 302 de tienda, verificaciones de tipos y lint y 30 recorridos de traspaso en dos navegadores con datos ficticios. El panel 892a815 está activo. Se prepararon y verificaron por separado las versiones de búsqueda y resúmenes.

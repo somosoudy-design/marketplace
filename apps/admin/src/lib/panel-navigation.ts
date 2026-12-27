@@ -6,6 +6,42 @@ export function validPanelId(value: string | null): value is string {
 
 export const validStoreId = validPanelId;
 
+// A return URL can be stored in browser history. Only known tabs and queue labels
+// travel through login, never the text typed into a search or a customer field.
+const moderation = ['pending', 'in_review', 'published', 'rejected', 'suspended'];
+const queues: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  '/admin': { tab: ['settings'] },
+  '/admin/configuracion': { tab: ['payments', 'plans', 'commissions', 'settings'] },
+  '/admin/cuotas': { tab: ['overdue', 'upcoming', 'paid'] },
+  '/admin/envios': { tab: ['batches', 'unassigned', 'active'] },
+  '/admin/pagos': { tab: ['pending', 'confirmed', 'rejected'] },
+  '/admin/pedidos': { estado: ['activos'], pago: ['refund_due'] },
+  '/admin/productos': { tab: [...moderation, 'revision'] },
+  '/admin/tiendas': { tab: ['all', 'pending', 'active', 'suspended'] },
+  '/admin/tarifas': { tab: ['rates', 'methods', 'carriers', 'zones', 'pickup', 'lead'] },
+  '/admin/usuarios': { tab: ['users', 'deletions'] },
+  '/vendedor/pedidos': { tab: ['open', 'done'], etapa: ['prepare', 'transit'] },
+  '/vendedor/productos': { tab: ['products', 'stock'], estado: moderation },
+  '/admin/reclamos': { tab: ['open', 'closed'] },
+  '/vendedor/reclamos': { tab: ['open', 'closed'] },
+};
+
+function returnFilter(path: string, args: URLSearchParams, name: string, value: string) {
+  if (args.getAll(name).length !== 1) return false;
+  const tab = args.getAll('tab').length === 1 ? args.get('tab') : null;
+  if (name === 'estado' && (path === '/admin/reclamos' || path === '/vendedor/reclamos')) {
+    if (tab === 'closed') return value === 'resolved' || value === 'rejected';
+    return (
+      ['open', 'seller_responded', 'escalated'].includes(value) ||
+      (path === '/vendedor/reclamos' && value === 'pendientes')
+    );
+  }
+  if (path === '/vendedor/pedidos' && name === 'etapa' && tab === 'done') return false;
+  if (path === '/vendedor/productos' && name === 'estado' && tab === 'stock') return false;
+  const filters = queues[path];
+  return !!filters && Object.hasOwn(filters, name) && filters[name]!.includes(value);
+}
+
 // Only local panel pages and their known query fields survive authentication.
 export function safePanelReturn(raw: string | null): string | null {
   if (!raw || !/^\/(admin|vendedor)(?:\/[a-z0-9-]+)*\/?(?:\?|$)/.test(raw) || raw.includes('\\') || raw.includes('#'))
@@ -19,7 +55,8 @@ export function safePanelReturn(raw: string | null): string | null {
   ) {
     return '/sin-acceso';
   }
-  const editor = url.pathname.replace(/\/$/, '') === '/admin/productos/editar';
+  const path = url.pathname.replace(/\/$/, '');
+  const editor = path === '/admin/productos/editar';
   if (
     editor &&
     url.searchParams.has('store') &&
@@ -29,7 +66,7 @@ export function safePanelReturn(raw: string | null): string | null {
   for (const [name, value] of url.searchParams) {
     if (name === 'id' && validStoreId(value)) result.set(name, value);
     else if (editor && name === 'store' && validStoreId(value)) result.set(name, value);
-    else if (name === 'tab' && /^[a-z0-9-]{1,40}$/.test(value)) result.set(name, value);
+    else if (returnFilter(path, url.searchParams, name, value)) result.set(name, value);
   }
   return url.pathname + (result.size ? '?' + result : '');
 }

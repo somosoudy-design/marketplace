@@ -37,7 +37,7 @@ export function ClaimsBoard(props: BoardProps) {
 }
 function ClaimsForActor({ role, storeId, storeName }: BoardProps) {
   const ugc = useUgc();
-  const [tab, setTab] = useState<'open' | 'closed'>('open');
+  const [tab, setTab] = usePanelTab(['open', 'closed'] as const);
   const group = tab === 'open' ? activeClaims : closedClaims;
   const showPending = role === 'seller' && tab === 'open';
   const [status, setStatus] = usePanelTab<Claim['status'] | '' | 'pendientes'>(
