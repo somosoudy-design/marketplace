@@ -9,6 +9,7 @@ import { addresses, version } from './address-fixture';
 import { buyerSupport, claimKey } from './buyer-claim-fixture';
 import { intactLabels } from './control-labels';
 import { simulateRatings } from './buyer-review-fixture';
+import { opinionFixture } from './review-controls';
 
 const shop = 'http://127.0.0.1:3226';
 const api = 'http://127.0.0.1:54832';
@@ -2113,5 +2114,141 @@ test.describe('Tienda instalada', () => {
     await expect(page.getByTestId('product-card').first()).toBeVisible();
     await expect(page.getByLabel('Ordenar por', { exact: true })).toHaveValue('price_desc');
     expect(await page.evaluate(async () => caches.keys())).toEqual(before);
+  });
+});
+
+test.describe('Controles de opiniones del comprador', () => {
+  const reviewPath = item + '?section=opiniones';
+  const control = (page: Page, reply = false) =>
+    page.getByRole('button', { name: reply ? /Opciones de la respuesta de/ : /Opciones de la opinión de Daniela/ });
+  const dialog = (page: Page) => page.getByRole('dialog');
+  const button = (page: Page, name: string) => dialog(page).getByRole('button', { name, exact: true });
+  test('el invitado puede identificarse y volver sin enviar nada', async ({ page }) => {
+    const { calls } = await opinionFixture(page);
+    await open(page, reviewPath);
+    await control(page).click();
+    const link = dialog(page).getByRole('link', { name: 'Iniciar sesión' });
+    const href = await link.getAttribute('href');
+    expect(new URL(href!, shop).searchParams.get('volver')).toBe(reviewPath);
+    await expect(dialog(page).getByRole('button', { name: /Denunciar|Bloquear/ })).toHaveCount(0);
+    await page.goBack();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page).toHaveURL(shop + reviewPath);
+    expect(calls).toEqual([]);
+  });
+  test('una denuncia interrumpida conserva su intención al cerrar y reabrir y no se reenvía sola', async ({ page }) => {
+    const { calls, state, other } = await opinionFixture(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page);
+    await open(page, reviewPath);
+    await expect(page.getByRole('button', { name: /Opciones de la opinión de Cliente/ })).toHaveCount(0);
+    await expect(page.locator('.review-summary .review-star-part')).toHaveCount(1);
+    await control(page).click();
+    await button(page, 'Denunciar opinión').click();
+    await expect(button(page, 'Enviar denuncia')).toBeDisabled();
+    await dialog(page).getByLabel('Motivo').selectOption('spam');
+    await dialog(page).getByRole('textbox').fill('  Contenido repetido  ');
+    await fits(page);
+    state.miss = true;
+    await button(page, 'Enviar denuncia').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('No pudimos confirmar');
+    expect(calls).toHaveLength(1);
+    await button(page, 'Cerrar').click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(control(page)).toBeFocused();
+    await control(page).click();
+    await button(page, 'Denunciar opinión').click();
+    await expect(dialog(page).getByLabel('Motivo')).toBeDisabled();
+    await expect(dialog(page).getByRole('textbox')).toHaveValue('Contenido repetido');
+    const disk = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]));
+    expect(disk).not.toContain('Contenido repetido');
+    expect(calls).toHaveLength(1);
+    state.slow = 350;
+    await button(page, 'Reintentar envío').evaluate((b: HTMLButtonElement) => {
+      b.click();
+      b.click();
+    });
+    await expect(dialog(page)).toHaveAccessibleName('Denuncia recibida');
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual(calls[0]);
+    expect(calls[0]).toEqual({
+      method: 'ugc_report',
+      payload: {
+        p_review_id: other.id,
+        p_reason: 'spam',
+        p_detail: 'Contenido repetido',
+        p_request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        p_target: 'review',
+      },
+    });
+  });
+  test('distingue la respuesta de la tienda del autor y permite retirar el bloqueo', async ({ page }) => {
+    const { calls, blocks, other } = await opinionFixture(page);
+    await page.setViewportSize({ width: 390, height: 710 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await signIn(page);
+    await open(page, reviewPath);
+    await control(page, true).click();
+    await expect(button(page, 'Denunciar respuesta')).toBeVisible();
+    await expect(button(page, 'Denunciar tienda')).toBeVisible();
+    await button(page, 'Bloquear respuestas').click();
+    await button(page, 'Cancelar').click();
+    expect(calls).toEqual([]);
+    await button(page, 'Bloquear respuestas').click();
+    await button(page, 'Bloquear respuestas').click();
+    await expect(dialog(page)).toHaveAccessibleName('Bloqueo aplicado');
+    await expect(page.getByText(other.reply_body, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(other.body, { exact: true })).toBeVisible();
+    expect(calls).toEqual([{ method: 'ugc_block', payload: { p_review_id: other.id, p_target: 'store_author' } }]);
+    const block = [...blocks.keys()][0];
+    await dialog(page).getByRole('link', { name: 'Gestionar bloqueos' }).click();
+    await page.getByRole('button', { name: 'Bloqueos de opiniones' }).click();
+    await dialog(page)
+      .getByRole('button', { name: /Respuestas de tienda/ })
+      .click();
+    await fits(page);
+    await button(page, 'Retirar bloqueo').click();
+    await expect(dialog(page)).toContainText('Bloqueo retirado.');
+    await expect(dialog(page)).toContainText('No tienes bloqueos de opiniones.');
+    expect(calls[1]).toEqual({ method: 'ugc_unblock', payload: { p_block_id: block } });
+    await open(page, reviewPath);
+    await expect(page.getByText(other.reply_body, { exact: true })).toBeVisible();
+  });
+  test('actualiza el contenido si se pierde la confirmación de un bloqueo y conserva el promedio', async ({ page }) => {
+    const { calls, state, other } = await opinionFixture(page);
+    state.lost = true;
+    state.hideMine = true;
+    await signIn(page);
+    await open(page, reviewPath);
+    await control(page).click();
+    await button(page, 'Bloquear autor').click();
+    await button(page, 'Bloquear autor').click();
+    await expect(dialog(page)).toContainText('No pudimos confirmar el cambio');
+    await expect(dialog(page)).not.toHaveAccessibleName('Bloqueo aplicado');
+    await button(page, 'Cerrar').click();
+    await expect(page.getByText(other.body, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/El promedio incluye/)).toBeVisible();
+    await expect(page.locator('.review-summary')).toContainText('1 opinión');
+    expect(calls).toHaveLength(1);
+  });
+  test('un error de disponibilidad admite reintentar y el control apagado impide cualquier envío', async ({ page }) => {
+    const { state, calls } = await opinionFixture(page);
+    await signIn(page);
+    await open(page, reviewPath);
+    state.fail = true;
+    await control(page).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('No pudimos consultar');
+    state.fail = false;
+    await button(page, 'Volver a intentar').click();
+    await button(page, 'Denunciar autor').click();
+    await dialog(page).getByLabel('Motivo').selectOption('hate');
+    state.enabled = false;
+    await button(page, 'Enviar denuncia').click();
+    await expect(dialog(page).getByRole('alert')).toContainText('no están disponibles');
+    await button(page, 'Cerrar').click();
+    await control(page).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('no están disponibles');
+    await expect(dialog(page).getByRole('button', { name: /Denunciar|Bloquear/ })).toHaveCount(0);
+    expect(calls).toEqual([]);
   });
 });

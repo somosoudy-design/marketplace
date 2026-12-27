@@ -21,6 +21,9 @@ import { authHref } from '@/lib/auth-return';
 import { env } from '@/lib/env';
 import { QueryError } from './buyer';
 import { ReviewForm } from './order-opinion';
+import { ReviewOptions, OpinionControls, type OpinionMenu } from './review-safety';
+import { listenToVisibility } from '@/lib/review-actions';
+import { storeDisplayName } from '@/lib/store-presentation';
 import './product-reviews.css';
 
 const PAGE = 8;
@@ -34,12 +37,31 @@ function Rating({ value }: { value: number }) {
       aria-label={`${value.toLocaleString('es-VE', { maximumFractionDigits: 1 })} de 5 estrellas`}
     >
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} size={16} aria-hidden="true" fill={i <= Math.round(value) ? 'currentColor' : 'none'} />
+        <span key={i} className="review-star">
+          <Star size={16} aria-hidden="true" fill={i <= value ? 'currentColor' : 'none'} />
+          {i > value && i - 1 < value && (
+            <Star
+              aria-hidden="true"
+              size={16}
+              className="review-star-part"
+              fill="currentColor"
+              style={{ clipPath: 'inset(0 ' + (i - value) * 100 + '% 0 0)' }}
+            />
+          )}
+        </span>
       ))}
     </span>
   );
 }
-function ReviewEntry({ review: r, store }: { review: PublicReview; store: StoreIdentityData }) {
+function ReviewEntry({
+  review: r,
+  store,
+  open,
+}: {
+  review: PublicReview;
+  store: StoreIdentityData;
+  open: (menu: OpinionMenu) => void;
+}) {
   const variant = variantDisplayTitle(r.variant_title);
   return (
     <article className="review-entry" data-testid={`product-review-${r.id}`}>
@@ -48,6 +70,7 @@ function ReviewEntry({ review: r, store }: { review: PublicReview; store: StoreI
         <time dateTime={r.created_at}>
           {new Date(r.created_at).toLocaleDateString('es-VE', { day: 'numeric', month: 'short', year: 'numeric' })}
         </time>
+        <ReviewOptions review={r} source="review" name={r.author} open={open} />
       </div>
       {r.body ? <p className="review-body">{r.body}</p> : <p className="muted">Sin comentario, solo calificación.</p>}
       <p className="review-author">
@@ -60,7 +83,10 @@ function ReviewEntry({ review: r, store }: { review: PublicReview; store: StoreI
       </p>
       {r.reply_body && (
         <div className="review-reply">
-          <StoreIdentity store={store} as="strong" caption="Respuesta de" />
+          <div className="opinion-reply-top">
+            <StoreIdentity store={store} as="strong" caption="Respuesta de" />
+            <ReviewOptions review={r} source="reply" name={storeDisplayName(store)} open={open} />
+          </div>
           <p>{r.reply_body}</p>
         </div>
       )}
@@ -95,9 +121,12 @@ function ProductReviewsSession({
   const [selectedPurchase, setSelectedPurchase] = useState<RatedItem | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
   const [notice, setNotice] = useState('');
+  const [menu, setMenu] = useState<OpinionMenu | null>(null);
+  useEffect(() => (buyerId ? listenToVisibility(qc, buyerId) : undefined), [qc, buyerId]);
   const [editorBusy, setEditorBusy] = useState(false);
   const back = new URLSearchParams(params?.toString());
   back.set('section', 'opiniones');
+  const login = authHref('/cuenta', (routePath ?? '/p/' + encodeURIComponent(slug)) + '?' + back);
   const own = useQuery({
     queryKey: ownKey(productId, buyerId ?? ''),
     enabled: ready && !!buyerId,
@@ -110,6 +139,8 @@ function ProductReviewsSession({
   const opinions = useInfiniteQuery({
     queryKey: reviewKey(productId, buyerId),
     enabled: ready,
+    refetchOnWindowFocus: buyerId ? 'always' : false,
+    gcTime: buyerId ? 0 : undefined,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       if (buyerId) {
@@ -144,6 +175,17 @@ function ProductReviewsSession({
   const items = [
     ...new Map((opinions.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [item.id, item])).values(),
   ];
+  const focused = menu && items.find((item) => item.id === menu.review.id);
+  const fresh =
+    !!focused &&
+    opinions.isSuccess &&
+    opinions.fetchStatus === 'idle' &&
+    (menu?.source === 'reply'
+      ? focused.reply_body === menu.review.reply_body && focused.reply_at === menu.review.reply_at
+      : focused.mine === false &&
+        focused.author === menu?.review.author &&
+        focused.body === menu.review.body &&
+        focused.rating === menu.review.rating);
   useEffect(() => {
     if (params?.get('section') !== 'opiniones' || returned.current || !ready || (buyerId && !own.isFetched)) return;
     returned.current = true;
@@ -174,11 +216,7 @@ function ProductReviewsSession({
           )}
         </div>
         {ready && !buyerId ? (
-          <Link
-            prefetch={false}
-            className="button secondary"
-            href={authHref('/cuenta', (routePath ?? '/p/' + encodeURIComponent(slug)) + '?' + back)}
-          >
+          <Link prefetch={false} className="button secondary" href={login}>
             Calificar mi compra
           </Link>
         ) : ready && first && !editing ? (
@@ -298,9 +336,18 @@ function ProductReviewsSession({
           />
         </div>
       )}
+      {menu && <OpinionControls menu={menu} actor={buyerId} login={login} fresh={fresh} close={() => setMenu(null)} />}
+      {buyerId && !!summary?.count && !items.length && opinions.isSuccess && (
+        <p className="review-eligibility">
+          El promedio incluye todas las calificaciones. No hay opiniones visibles para tu cuenta.{' '}
+          <Link prefetch={false} href="/cuenta/preferencias">
+            Revisar bloqueos
+          </Link>
+        </p>
+      )}
       <div className="review-list">
         {items.map((review) => (
-          <ReviewEntry key={review.id} review={review} store={store} />
+          <ReviewEntry key={review.id} review={review} store={store} open={setMenu} />
         ))}
       </div>
       {opinions.isError && opinions.data && !opinions.isFetchNextPageError && (

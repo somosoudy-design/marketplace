@@ -897,6 +897,7 @@ test('community cards keep the same compact layout during guest reads and expose
   const props = { productId: 'p', routePath: '/p/i/DxHmVhBDSDmB62i1faFWZg', slug: 'item', seller: 'Mayami', store: { name: 'Mayami' } };
   const ports = {
     react: React, 'next/link': { default: Link }, 'next/navigation': { useSearchParams: () => new URLSearchParams('v=yxTsjftYSruZo-kZVraT5g') },
+    './review-safety': {}, '@/lib/review-actions': {}, '@/lib/store-presentation': {},
     './product-reviews.css': {}, './order-opinion': {}, './store-badge': {}, './buyer': {}, '@kora/core': {}, '@kora/api': {},
     'lucide-react': req('lucide-react'), '@/lib/actor-api': {}, '@/lib/env': {},
     '@/lib/providers': { useAccount: () => ({ ready: true, session: null }) },
@@ -919,6 +920,12 @@ test('community cards keep the same compact layout during guest reads and expose
     const html = render();
     assert.match(html, /data-quiet="true"/);
     assert.equal(html.split(message).length, 2);
+    if (section === 'opiniones') {
+      data = { isSuccess: true, data: { pages: [{ summary: { count: 2, avg: 4.5 }, items: [] }] } };
+      const ratings = render();
+      assert.match(ratings, /4,5 de 5 estrellas/);
+      assert.equal(ratings.split('review-star-part').length, 2);
+    }
     assert.ok(html.includes(label));
     assert.ok(html.includes('/cuenta?volver=' + encodeURIComponent(props.routePath + '?v=yxTsjftYSruZo-kZVraT5g&section=' + section)));
   }

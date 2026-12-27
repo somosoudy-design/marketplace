@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Integrar denuncias y bloqueos reversibles en las opiniones y preferencias
+
+Trabajo en curso. S16 ea89b24 publicada en mayami.app, versión 8f3f6587-20c1-4815-9dc2-17a523749317. 292 recorridos, 40 respuestas, 46 comprobaciones visuales y 4 cortes con recuperación en el dominio. La protección de opiniones web y el contrato compartido quedan verificados en local (352 API, 318 tienda, 50 recorridos enfocados). Se usaron datos simulados.
+
+Próxima acción. Adaptar estos controles a la aplicación y estabilizar fotos y precios al recuperar conexión. Validar antes de publicar la web con las ofertas privadas integradas fuera de Git.
+
 ## 26 diciembre 2026 · Facilitar el regreso al catálogo tras un corte de conexión
 
 Trabajo en curso. S15 quedó publicada y comprobada en mayami.app (b7457f8, b907a4da-fac8-4d81-a5fd-b6363c50886b, 290 recorridos, 40 respuestas y 46 comprobaciones visuales). S16 añade los accesos de la tienda instalada, aviso de conexión y recuperación restringida de documentos sin almacenar ni repetir acciones. Pasaron las pruebas locales y los recorridos de desconexión en ambos motores.

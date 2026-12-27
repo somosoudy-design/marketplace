@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { captureBuyerApi } from '@/lib/actor-api';
 import { Buyer } from './buyer';
+import { ManageOpinionBlocks } from './review-safety';
 import './buyer-preferences.css';
 
 const choices = [
@@ -228,6 +229,7 @@ function Settings({ id }: { id: string }) {
         </p>
       ) : null}
       <section className="preferences-help" aria-label="Cuenta y datos">
+        <ManageOpinionBlocks actor={id} />
         <Link prefetch={false} href="/privacidad">
           <ShieldCheck size={19} />
           Política de privacidad

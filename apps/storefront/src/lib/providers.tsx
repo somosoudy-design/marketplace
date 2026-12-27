@@ -1,4 +1,5 @@
 'use client';
+import { reviewActions } from './review-actions';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
@@ -75,6 +76,7 @@ function Account({ children }: { children: ReactNode }) {
       const actor = session?.user.id ?? null;
       if (identity !== actor) {
         identity = actor; cartRun++; favoritesRun++;
+        reviewActions.session(actor);
         void qc.cancelQueries(); qc.clear();
         setState({ ...empty, session, ready: true, cartSyncing: !!actor, favoritesSyncing: !!actor });
         if (actor) { schedule(actor, 'cart'); schedule(actor, 'favorites'); }

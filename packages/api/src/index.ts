@@ -11,6 +11,7 @@ export * from './email-auth-url';
 export * from './google-web-ports';
 export * from './ugc';
 export * from './ugc-state';
+export * from './review-safety';
 export * from './claim-ugc';
 export * from './buyer-claims';
 export * from './buyer-reviews';

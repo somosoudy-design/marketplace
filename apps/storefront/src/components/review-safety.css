@@ -1,0 +1,344 @@
+.review-options {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: none;
+  cursor: pointer;
+}
+.review-entry-meta .review-options,
+.opinion-reply-top .review-options {
+  margin: -8px -6px -8px auto;
+}
+.review-entry .review-entry-meta {
+  column-gap: 8px;
+  row-gap: 6px;
+}
+.opinion-reply-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.opinion-reply-top .store-identity {
+  min-width: 0;
+  flex: 1;
+}
+.opinion-reply-top .store-identity-name {
+  overflow-wrap: anywhere;
+}
+.manage-opinion-blocks {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+.manage-opinion-blocks svg:last-child {
+  margin-left: auto;
+}
+html:has(.opinion-controls[open]) {
+  overflow: hidden;
+}
+.opinion-controls {
+  color: var(--text);
+  font: inherit;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(448px, calc(100% - 32px));
+  max-width: 100%;
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 16px 64px #16102e30;
+  margin: auto;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 68px 15px;
+}
+.opinion-controls::backdrop {
+  background: rgb(14 9 30/0.5);
+}
+.opinion-controls > header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.opinion-controls > header h2 {
+  margin: 0;
+  flex: 1;
+  line-height: 1.26;
+  letter-spacing: -0.03em;
+  font-size: 20px;
+  color: var(--text);
+  text-align: left;
+}
+.opinion-controls h2:focus {
+  outline: 0;
+}
+.opinion-controls h2:first-child {
+  margin-left: 10px;
+}
+.opinion-controls-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 22px 22px;
+  text-align: left;
+}
+.opinion-controls-body p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+.opinion-controls-body .button {
+  width: 100%;
+  font-size: 15px;
+  white-space: normal;
+  min-height: 46px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.32;
+}
+.opinion-controls .button + .button {
+  margin-top: -7px;
+}
+.opinion-controls .opinion-error {
+  color: var(--danger);
+}
+.opinion-controls-body label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+}
+.opinion-controls-body label > span,
+.opinion-controls-body small {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.opinion-controls-body small {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.opinion-controls-body select,
+.opinion-controls-body textarea {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 400;
+  padding: 10px 12px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 11px;
+  margin-top: 7px;
+  resize: vertical;
+}
+.opinion-controls [disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+.opinion-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.opinion-actions button,
+.opinion-settings {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 54px;
+  text-align: left;
+  padding: 10px 6px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+}
+.opinion-actions button + button {
+  border-top: 1px solid var(--border);
+}
+.opinion-actions svg,
+.opinion-confirmed svg {
+  flex: none;
+  color: var(--brand-pressed);
+}
+.opinion-actions svg {
+  width: 19px;
+  height: 19px;
+}
+.opinion-actions svg:last-child,
+.opinion-settings svg {
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.opinion-actions small {
+  margin-top: 2px;
+}
+.opinion-actions button span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.opinion-context {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface-sunken);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.opinion-context strong,
+.opinion-context span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-secondary);
+}
+.opinion-context strong {
+  font-size: 13px;
+  color: var(--text);
+}
+.opinion-settings {
+  color: var(--brand-pressed);
+  min-height: 44px;
+  padding: 0;
+}
+.opinion-confirmed {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.opinion-confirmed svg {
+  color: var(--success);
+}
+@media (max-width: 670px) {
+  .manage-opinion-blocks {
+    width: 100%;
+  }
+  .preferences-help .manage-opinion-blocks + a {
+    border-top: 1px solid var(--border);
+  }
+  .opinion-controls {
+    width: 100%;
+    max-height: calc(100dvh - 18px - env(safe-area-inset-top));
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .opinion-controls-body {
+    padding: 16px max(16px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    gap: 13px;
+  }
+  .opinion-controls > header {
+    padding: 7px 8px;
+  }
+  .opinion-controls > header h2 {
+    font-size: 18px;
+  }
+  .opinion-controls h2:first-child {
+    margin-left: 8px;
+  }
+}
+@media (max-width: 355px) {
+  .opinion-controls-body small {
+    font-size: 12px;
+  }
+  .opinion-controls-body select {
+    padding-inline: 6px;
+  }
+  .opinion-context span {
+    -webkit-line-clamp: 1;
+  }
+}
+@media (hover: hover) {
+  .review-options:not(:disabled):hover {
+    background: var(--brand-soft);
+    color: var(--brand-pressed);
+  }
+  .manage-opinion-blocks:hover,
+  .opinion-actions button:not(:disabled):hover {
+    color: var(--brand-pressed);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opinion-controls[open] {
+    animation: appear-opinion 0.16s ease-out;
+  }
+  @keyframes appear-opinion {
+    from {
+      opacity: 0.6;
+      transform: translateY(12px);
+    }
+  }
+}
+
+.review-star {
+  display: inline-flex;
+  position: relative;
+}
+.review-star-part {
+  position: absolute;
+  inset: 0;
+}
+#product-reviews-heading:focus {
+  outline: 0;
+}
+.opinion-reply-top .store-identity-label {
+  display: block;
+  line-height: 1.4;
+}
+.opinion-reply-top .store-identity-caption,
+.opinion-reply-top .store-identity-name {
+  display: inline;
+  white-space: normal;
+  overflow: visible;
+}
+.opinion-reply-top .store-identity-caption {
+  margin-right: 4px;
+}
+.opinion-reply-top .store-identity {
+  align-items: baseline;
+}
+.opinion-reply-top .store-seal {
+  align-self: center;
+}
+.opinion-controls-body small span {
+  margin-left: auto;
+}
