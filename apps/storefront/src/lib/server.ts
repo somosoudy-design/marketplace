@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { catalogFetch } from './public-read';
 import { resolvePublicStore } from '@kora/core';
 import { createApi, createKoraClient } from '@kora/api';
 import { env, configured } from './env';
@@ -14,7 +15,7 @@ export const publicApi = cache(() => {
       detectSessionInUrl: false,
       retryReads: false,
       storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+      fetch: catalogFetch(env.url),
     }),
   );
 });

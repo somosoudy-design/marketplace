@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { canFeature, collectionHighlights } from '@kora/api';
+import { canFeature, collectionHighlights, type CategorySummary, type ProductCard } from '@kora/api';
 import { HomeCollections } from '@/components/home-collections';
 import { publicStorePath } from '@kora/core';
 import type { Metadata } from 'next';
@@ -8,7 +8,7 @@ import { categorySymbol, type CategorySymbol } from '@kora/design-tokens';
 import { StoreIdentity } from '@/components/store-badge';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { StoreAvatar } from '@/components/store-avatar';
-import { publicApi, publicCategories } from '@/lib/server';
+import { publicApi, publicCategories, publicCatalogMetadata } from '@/lib/server';
 import { departmentName } from '@/lib/catalog-taxonomy';
 import { populatedCategories } from '@/lib/site-index';
 import { productSharePath } from '@/lib/product-link';
@@ -16,7 +16,8 @@ import { HomeCampaigns } from '@/components/home-campaigns';
 import { LinkProgress } from '@/components/link-progress';
 import { ProductPhoto } from '@/components/photo';
 import { Failure } from '@/components/states';
-import { readDiscovery } from '@/lib/discovery-server';
+import { ProductGrid } from '@/components/product-card';
+import { featuredTabletId, readDiscovery } from '@/lib/discovery-server';
 import { DiscoveryFeed } from '@/components/discovery-feed';
 import { categoryNavigationMask } from '@/lib/category-navigation-art';
 const symbols = {
@@ -46,7 +47,23 @@ const symbols = {
   'monitor-smartphone': MonitorSmartphone,
 } satisfies Record<CategorySymbol, LucideIcon>;
 
-const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
+// The home feed and the rotating catalog are independent. Never show a price
+// or purchase action from a fallback item without its current public options.
+async function otherProducts(recommended: ProductCard[]) {
+  const cards = [...new Map(recommended.filter(canFeature).map(p => [p.id, p])).values()].slice(0, 12);
+  if (!cards.length) return null;
+  const metadata = await publicCatalogMetadata(cards.map(p => p.id)).catch(() => null);
+  if (!metadata || !cards.some(p => metadata[p.id])) return null;
+  return (
+    <section className="wrap catalog-section discovery-group">
+      <div className="section-heading">
+        <h2>Productos destacados</h2>
+        <Link prefetch={false} className="home-more" href="/buscar">Ver todo <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </div>
+      <ProductGrid products={cards.filter(p => metadata[p.id])} metadata={metadata} />
+    </section>
+  );
+}
 
 export const dynamic = 'force-dynamic';
 const title = 'MAYAMI · Tecnología, belleza y hogar en Venezuela';
@@ -81,9 +98,16 @@ export default async function Home() {
     readDiscovery(seed, 0).catch(() => null),
     publicCategories().catch(() => null),
   ]);
-  if (!home && !discovery) return <Failure />;
-  const visible = discovery?.categoryIds && taxonomy ? populatedCategories(discovery.categoryIds, taxonomy) : null;
-  const categories = (home?.categories ?? []).filter(c => !visible || visible.has(c.id));
+  if (!home && !discovery && !taxonomy?.length) return <Failure />;
+  // In a partial outage the active taxonomy may also contain empty departments.
+  // A failed or truncated coverage check must not hide real links.
+  const ids = discovery?.categoryIds ?? (!home && !discovery && taxonomy
+    ? await catalog.categoryCoverage().catch(() => null) : null);
+  const visible = ids && taxonomy ? populatedCategories(ids, taxonomy) : null;
+  const roots: CategorySummary[] = home?.categories ?? (taxonomy ?? []).filter(c => !c.parent_id && c.active);
+  const categories = roots.filter(c => !visible || visible.has(c.id));
+  const parents = new Map(taxonomy?.map(c => [c.id, c.parent_id]));
+  const fallback = discovery ? null : await otherProducts(home?.recommended ?? []);
   const categoryProducts = discovery?.categoryProducts ?? [];
   const highlights = collectionHighlights(home?.collections ?? []);
   const collections = highlights.length ? <HomeCollections blocks={highlights} /> : null;
@@ -91,13 +115,14 @@ export default async function Home() {
     && /\bYQ10S\s*MAX\b/i.test(tablet.title) && /\b128\s*GB\b/i.test(tablet.title)
     ? productSharePath(tablet.slug, undefined, tablet.id)
     : undefined;
-  const stores = home && home.stores.length > 0 ? (
+  const listings = home?.stores ?? discovery?.stores ?? [];
+  const stores = listings.length > 0 ? (
     <section id="tiendas" className="wrap catalog-section home-stores" aria-labelledby="home-stores-title">
       <div className="section-heading">
         <h2 id="home-stores-title">Tiendas</h2><a href="#explorar" className="home-more">Volver arriba <ArrowUp size={16} aria-hidden="true" /></a>
       </div>
       <div className="store-list">
-        {home.stores.map((s) => (
+        {listings.map((s) => (
           <div className="store-list-entry" key={s.id}>
             <StoreAvatar id={s.id} name={storeDisplayName(s)} path={s.logo_path} />
             <div>
@@ -123,7 +148,8 @@ export default async function Home() {
           <nav className="market-category-feature" aria-label="Categorías">
             {categories.map((c) => {
               const CategoryIcon = symbols[categorySymbol(c.icon, c.slug)];
-              const product = categoryProducts.find((p) => p.image_path && p.category_id === c.id);
+              const product = categoryProducts.find((p) => p.image_path && p.category_id === c.id)
+                ?? categoryProducts.find((p) => p.image_path && parents.get(p.category_id) === c.id);
               const photoPath =
                 product?.image_path ?? (c.image_path && !c.image_path.startsWith('demo/') ? c.image_path : null);
               return (
@@ -166,10 +192,10 @@ export default async function Home() {
         }}>{stores}</DiscoveryFeed>
       ) : (
         <>
-          <section className="wrap home-recovery" role="status">
+          {fallback ?? <section className="wrap home-recovery" role="status">
             <p>No pudimos cargar las recomendaciones.</p>
             <Link prefetch={false} href="/buscar" className="button">Explorar el catálogo</Link>
-          </section>
+          </section>}
           {collections}
           {stores}
         </>

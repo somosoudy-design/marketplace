@@ -13,17 +13,17 @@ export function HomeCampaigns({ categories, tabletHref }: { categories: Readonly
     <section className="campaigns" aria-label="Descubre MAYAMI">
       <div className={tabletHref ? "campaign-lead campaign-tablet-feature" : "campaign-lead"}>
         <div className="campaign-copy">
-          <span className="campaign-label">{tabletHref ? 'Tecnología' : 'Descubre MAYAMI'}</span>
-          <h1>{tabletHref ? <>Tablet <span>YQ10S MAX</span></> : <>Tus favoritos,<br />a un toque.</>}</h1>
-          <p>{tabletHref ? '128 GB con teclado, mouse, lápiz y funda.' : 'Tecnología, belleza y mucho más, en un solo lugar.'}</p>
-          <Link href={tabletHref ?? '/buscar'} prefetch={false} className="campaign-button">
-            {tabletHref ? 'Ver tablet' : 'Explorar productos'} <ArrowRight size={19} aria-hidden="true" /><LinkProgress />
+          <span className="campaign-label">{tabletHref ? 'Tecnología' : 'Catálogo'}</span>
+          <h1>{tabletHref ? <>Tablet <span>YQ10S MAX</span></> : <>Lo nuevo<br />en MAYAMI</>}</h1>
+          <p>{tabletHref ? '128 GB con teclado, mouse, lápiz y funda.' : 'Tecnología, belleza y mucho más.'}</p>
+          <Link href={tabletHref ?? '/buscar?sort=newest'} prefetch={false} className="campaign-button">
+            {tabletHref ? 'Ver tablet' : 'Explorar'} <ArrowRight size={19} aria-hidden="true" /><LinkProgress />
           </Link>
         </div>
         <div className="campaign-studio" aria-hidden="true">
           {tabletHref
             ? <img className="campaign-tablet" src="/campaigns/tablet.webp" width="800" height="600" alt="" fetchPriority="high" />
-            : <img className="campaign-fragrance" src="/campaigns/mandarin.webp" width="335" height="470" alt="" fetchPriority="high" />}
+            : <div className="campaign-bag"><span /></div>}
         </div>
       </div>
       {features.filter(({ slug }) => categories.some(c => c.slug === slug)).map(({ slug, label, title, photo }) => (

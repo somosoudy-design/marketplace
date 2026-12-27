@@ -193,10 +193,8 @@
 .search-page .category-back:hover { background: var(--brand-soft); }
 .search-page .available-shortcut:hover { text-decoration: underline; text-underline-offset: 3px; }
 .search-page .available-shortcut.selected-availability {
-  padding-inline: 10px; border-radius: 12px; gap: 5px;
-  background: var(--brand-soft); text-decoration: none;
+  gap: 6px; text-decoration: none;
 }
-.search-page .available-shortcut.selected-availability:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .search-page .active-filters a {
   color: var(--brand); background: var(--brand-soft); border-color: transparent; font-weight: 600;
 }
@@ -241,7 +239,6 @@
   .search-page .available-shortcut { font-size: 12px; }
 }
 @media (max-width: 359px) {
-  .search-page .selected-availability svg:first-child { display: none; }
   .search-page .search-heading h1 { font-size: 19px; }
   .search-page .search-heading .category-back { margin-inline: -12px -10px; }
   .search-page .search-heading .available-shortcut { gap: 4px; }
@@ -369,13 +366,21 @@
 .search-page .stock-filter {
   text-decoration:none;gap:7px;
   color:var(--text-secondary);
-  font-weight:550;
+  font-weight:600;
 }
-.search-page .stock-filter-empty {
-  box-sizing:border-box;display:inline-block;flex:none;
-  width:16px;height:16px;border:1.5px solid var(--text-muted);
-  border-radius:5px;background:var(--surface);
+.search-page .stock-track {
+  display:inline-flex;align-items:center;flex:none;
+  box-sizing:border-box;padding-inline:2px;width:32px;height:19px;
+  border:1px solid var(--text-muted);border-radius:20px;background:var(--surface);
 }
+.stock-track::before {
+  content:'';border-radius:50%;width:13px;height:13px;
+  flex:none;background:var(--text-muted);
+}
+.selected-availability .stock-track {background:var(--brand);border-color:var(--brand)}
+.selected-availability .stock-track::before {transform:translateX(13px);background:var(--surface)}
+.category-reload {margin:8px 0;color:var(--text-secondary);font-size:13px;line-height:1.45}
+.category-reload a {display:inline-flex;align-items:center;min-height:44px}
 .search-page .stock-filter:hover {color:var(--brand);text-decoration:none}
 .search-page .stock-filter:hover .stock-filter-empty {border-color:currentColor}
 .search-page .stock-filter.selected-availability {color:var(--brand-pressed);font-weight:650}
@@ -433,7 +438,6 @@
 }
 @media(max-width:359px){
   .search-page .search-heading .stock-filter {font-size:12px;gap:6px}
-  .search-page .stock-filter-empty{width:15px;height:15px}
   .search-page .filter-body,.search-page .filter-draft,.search-page .filter-actions {padding-inline:16px}
 }
 /* Touch browsers have an additional sticky masthead. Preserve room for
@@ -454,7 +458,10 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .search-page .filter-category-fold>summary::after {transition:transform .16s ease}
-  .search-page .stock-filter-empty{transition:border-color .16s ease}
+  .search-page .stock-track{transition:border-color .16s ease}
+  .stock-track::before{transition:transform .16s ease,background-color .16s ease}
+  .stock-filter:active .stock-filter-empty::before{transform:translateX(5px);background:var(--brand)}
+  .selected-availability:active .stock-track::before{transform:translateX(8px)}
 }
 
 /* A software keyboard can leave the layout viewport unchanged. */

@@ -1,7 +1,34 @@
 import 'server-only';
-import type { CatalogMetadata, ProductCard } from '@kora/api';
+import { canFeature, type CatalogMetadata, type ProductCard, type StoreSummary } from '@kora/api';
 import { publicApi, publicCatalogMetadata } from './server';
 import { DISCOVERY_BATCH, DISCOVERY_WINDOW, discoveryWindow, prioritizeDiscovery } from './discovery';
+
+export const featuredTabletId = 'b1b4a794-c740-47e9-ae57-1c1e3089b80d';
+const artwork = new Set([featuredTabletId, '0f11e656-1043-4839-81eb-68b57da15666']); // Tablet and Monstera.
+
+// Use the same public rows for navigation even when the promotions service
+// fails. Pick eligible images independently of the random order of the feed.
+function navigation(products: ProductCard[]) {
+  const shops = new Map<string, Pick<StoreSummary, 'id' | 'name' | 'slug' | 'kind' | 'logo_path' | 'tagline'>>();
+  const photos = new Map<string, ProductCard>();
+  const ids = new Set<string>();
+  for (const item of products) {
+    if (item.is_demo !== false || item.moderation_status !== 'published' || item.store_status !== 'active') continue;
+    ids.add(item.category_id);
+    if (item.store_id && item.store_slug && item.store_name && !shops.has(item.store_id)) {
+      shops.set(item.store_id, {
+        id: item.store_id, name: item.store_name, slug: item.store_slug, kind: item.store_kind,
+        logo_path: null, tagline: null,
+      });
+    }
+    if (!item.image_path || item.image_path.startsWith('demo/') || !canFeature(item)) continue;
+    const current = photos.get(item.category_id);
+    if (!current || (artwork.has(item.id) && !artwork.has(current.id)) ||
+        (artwork.has(item.id) === artwork.has(current.id) && (item.popularity > current.popularity ||
+          (item.popularity === current.popularity && item.id < current.id)))) photos.set(item.category_id, item);
+  }
+  return { categoryIds: [...ids], categoryProducts: [...photos.values()], stores: [...shops.values()] };
+}
 
 async function planDiscovery(catalog: ReturnType<typeof publicApi>['catalog'], seed: string, start: number) {
   const ranked = new Map<string, ProductCard>();
@@ -15,19 +42,23 @@ async function planDiscovery(catalog: ReturnType<typeof publicApi>['catalog'], s
     if (rows.length < DISCOVERY_WINDOW) break;
   }
   const products = [...ranked.values()];
-  const categoryCandidates = start === 0 ? products.slice(0, DISCOVERY_BATCH) : [];
+  const links = start === 0 ? navigation(products) : undefined;
+  const firstBatch = links ? products.slice(0, DISCOVERY_BATCH) : [];
   const requested = new Set([
     ...products.filter(product => product.availability === 'available').map(product => product.id),
-    ...categoryCandidates.map(product => product.id),
+    ...firstBatch.map(product => product.id),
   ]);
+  // Add images only if they fit the last metadata batch. Never issue a new read just for decoration.
+  const room = Math.ceil(requested.size / 100) * 100;
+  for (const card of links?.categoryProducts ?? []) {
+    if (requested.size >= room) break;
+    requested.add(card.id);
+  }
   const metadata = await publicCatalogMetadata([...requested]);
   return {
     ranked, metadata, requested,
-    categoryIds: start === 0 ? [...new Set(products.filter(p =>
-      !p.is_demo && p.moderation_status === 'published' && p.store_status === 'active'
-    ).map(p => p.category_id))] : undefined,
+    navigation: links ? { ...links, categoryProducts: links.categoryProducts.filter(p => metadata[p.id]) } : undefined,
     windowIds: prioritizeDiscovery(products, metadata).slice(start, start + DISCOVERY_WINDOW).map(product => product.id),
-    categoryProducts: categoryCandidates.filter(product => metadata[product.id]),
   };
 }
 
@@ -47,7 +78,7 @@ export async function readDiscovery(seed: string, offset: number, savedWindow?: 
     missing.length ? publicCatalogMetadata(missing) : {},
   ]);
   const available: Record<string, CatalogMetadata> = { ...plan?.metadata, ...extra };
-  const products = rows.filter(p => p.moderation_status === 'published' && p.store_status === 'active' && available[p.id]);
+  const products = rows.filter(p => !p.is_demo && p.moderation_status === 'published' && p.store_status === 'active' && available[p.id]);
   // Never serialize the rest of the ranked window to the client.
   const metadata = Object.fromEntries(products.map(p => [p.id, available[p.id]!]));
   return {
@@ -56,7 +87,6 @@ export async function readDiscovery(seed: string, offset: number, savedWindow?: 
     windowIds,
     next: offset + DISCOVERY_BATCH,
     hasMore: within + DISCOVERY_BATCH < windowIds.length || windowIds.length === DISCOVERY_WINDOW,
-    categoryProducts: offset === 0 ? plan?.categoryProducts : undefined,
-    categoryIds: offset === 0 ? plan?.categoryIds : undefined,
+    ...(offset === 0 ? plan?.navigation : undefined),
   };
 }

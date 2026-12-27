@@ -1,7 +1,7 @@
 import './search.css';
 import { priceRange } from '@/lib/catalog-price-range';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronDown, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, X } from 'lucide-react';
 import type { SearchSort, Store } from '@kora/api';
 import { publicStorePath } from '@kora/core';
 import { catalogTerms } from '@/lib/search-suggestions';
@@ -66,14 +66,14 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const noCollection = <div className="wrap search-page"><Empty primary title="Esta colección no está disponible"
     text="Puedes seguir explorando los productos del catálogo." href={routePath} action={profile ? 'Ver productos de la tienda' : 'Ver todo el catálogo'} /></div>;
   if (Array.isArray(s.collection)) return noCollection;
-  let products, categories, storeDetails, covered, selection;
+  let products, taxonomy, storeDetails, covered, selection;
   try {
     const api = publicApi();
     if (collection && !showStoreAbout) {
       selection = await publicCollection(collection);
       if (!selection) return noCollection;
     }
-    [products, categories, storeDetails, covered] = await Promise.all([
+    [products, taxonomy, storeDetails, covered] = await Promise.all([
       invalidRange || showStoreAbout ? Promise.resolve([]) :
         !q && !collection && !availability && minimum == null && maximum == null && sort === 'relevance'
         ? publicListing(category, store, page) : api.catalog.search({
@@ -88,7 +88,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
         limit: 25,
         offset: (page - 1) * 24,
       }),
-      showStoreAbout ? Promise.resolve([]) : publicCategories(),
+      showStoreAbout ? Promise.resolve([]) : publicCategories().catch(() => null),
       profile ? Promise.resolve(profile) : store ? api.catalog.store(store) : Promise.resolve(null),
       showStoreAbout ? null : api.catalog.categoryCoverage(store || undefined).catch(() => null),
     ]);
@@ -108,6 +108,8 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       <StoreProfile store={storeDetails} catalogHref={productsTab} aboutHref={aboutTab} showAbout />
     </div>
   );
+  // Losing the filter menu must not discard the results, store or active category.
+  const categories = (taxonomy ?? []).map(c => ({ ...c, name: departmentName(c) }));
   // An unfiltered miss shouldn't leave the customer sorting an empty grid.
   const priceFilter = invalidRange || minimum != null || maximum != null;
   const canClear = !!availability || priceFilter;
@@ -123,7 +125,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
       .slice(0, 4);
     return <div className="wrap search-page">
       <div className="search-empty search-miss">
-        <Empty primary title={q ? 'No encontramos productos' : selected ? `Aún no hay productos en ${departmentName(selected)}` : 'Esta categoría no está disponible'}
+        <Empty primary title={q ? 'No encontramos productos' : selected ? `Aún no hay productos en ${selected.name}` : !taxonomy ? 'No encontramos productos' : 'Esta categoría no está disponible'}
           text={q ? 'Prueba con la marca o con menos palabras.' : alternatives.length ? 'Busca en todo el catálogo o elige otra categoría.' : 'Busca por nombre o marca en todo el catálogo.'}
           href="/buscar" action="Ver todo el catálogo">
           {q ? <EditHeaderQuery /> : <SearchRetry action={routePath} query="" label="Buscar en todo el catálogo">{null}</SearchRetry>}
@@ -140,10 +142,12 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   products = products.slice(0, 24);
   let metadata;
   try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href={routePath} message="No pudimos cargar las opciones del catálogo." />; }
-  categories = categories.map(category => ({ ...category, name: departmentName(category) }));
   const visibleProducts = products.filter(product => metadata[product.id]);
   const count = visibleProducts.length;
   const selectedCategory = categories.find(c => c.slug === category);
+  const match = !taxonomy && category && visibleProducts.find(p => p.category_slug === category);
+  const categoryLabel = selectedCategory?.name || (match && match.category_name
+    ? departmentName({ name: match.category_name, slug: category }) : category);
   const sectionTitle = selectedCategory?.name || (selection ? selection.title : availability === 'on_order' ? 'Por encargo' : sort === 'newest' ? 'Novedades' : 'Catálogo');
   const storeName = storeDetails && storeDisplayName(storeDetails);
   const title = q ? <>Resultados<span className="search-query-name"> para “{q}”</span></> : storeName ? `Productos de ${storeName}` : sectionTitle;
@@ -199,7 +203,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   const orderHeading = availability === 'on_order' && !q && !category && !collection && !storeDetails;
   const activeFilters = [
     ...(selection && !collectionHeading ? [{ label: selection.title, remove: ['collection'] }] : []),
-    ...(category && !categoryHeading ? [{ label: categories.find(c => c.slug === category)?.name || category, remove: ['category'] }] : []),
+    ...(category && !categoryHeading ? [{ label: categoryLabel, remove: ['category'] }] : []),
     ...(availability && !onlyAvailable && !orderHeading ? [{ label: availabilities[availability], remove: ['availability'] }] : []),
     ...(priceFilter && !invalidRange ? [{
       label: minimum != null && maximum != null ? `USD ${amountLabel(minimum)}–${amountLabel(maximum)}` : minimum != null ? `Desde USD ${amountLabel(minimum)}` : `Hasta USD ${amountLabel(maximum)}`,
@@ -258,7 +262,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             {onlyMatch && <EditHeaderQuery inline />}
             {onlyAvailable && <Link className="available-shortcut selected-availability stock-filter" prefetch={false}
               href={filteredUrl(['availability'])} aria-label="Quitar filtro Disponible">
-              <CheckCircle2 size={15} aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
+              <span className="stock-track" aria-hidden="true" /> Disponible <X size={15} aria-hidden="true" />
             </Link>}
             {orderHeading && <Link className="available-shortcut" prefetch={false}
               href={filteredUrl(['availability'])} aria-label="Ver todos, quitar filtro Por encargo">
@@ -266,15 +270,18 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             </Link>}
             {showTools && showAvailable && !collectionHeading && <Link className="available-shortcut stock-filter" prefetch={false}
               href={catalogHref(routePath, availableParams)} aria-label="Solo disponibles">
-              <span className="stock-filter-empty" aria-hidden="true" /> Solo disponibles
+              <span className="stock-track stock-filter-empty" aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
         {showTools && <div className="catalog-tools"><SearchFilters action={routePath}
-            categoryLabel={selectedCategory?.name || 'Todas las categorías'} categories={
+            categoryLabel={categoryLabel || 'Todas las categorías'} categories={
             <fieldset className="filter-categories">
               <legend>Categoría</legend>
               <div className="filter-category-list">
                 <label><input type="radio" name="category" value="" defaultChecked={!category} />Todas las categorías</label>
+                {category && !selectedCategory && <label>
+                  <input type="radio" name="category" value={category} defaultChecked />{categoryLabel}
+                </label>}
                 {groups.map(({ parent, children }) => (
                   <div className="category-family" key={parent.id}>
                     <label>
@@ -293,6 +300,9 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
                   </div>
                 ))}
               </div>
+              {!taxonomy && <p className="category-reload">
+                No cargaron todas las categorías. <a className="text-link" href={productsTab}>Volver a intentar</a>
+              </p>}
             </fieldset>
             } initialProblem={issue ? { message: issue, field } : undefined} key={`filters-${JSON.stringify(s)}`} active={activeFilters.filter(filter => !filter.remove.includes('collection')).length + Number(onlyAvailable)} clearHref={canClear ? clearUrl : undefined} applied={[category, availability ?? '', single(s.min), single(s.max)]}>
             {q && <input type="hidden" name="q" value={q} />}

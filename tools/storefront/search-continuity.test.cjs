@@ -130,11 +130,11 @@ const Search = load('app/buscar/catalog-results.tsx', {
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   './search.css': {}, 'next/link': { default: Link },
   'lucide-react': { ArrowRight: () => null, CheckCircle2: () => null, ChevronDown: () => null, SlidersHorizontal: () => null, X: () => null },
-  '@/lib/server': { publicCategories: async () => categoryRows,
+  '@/lib/server': { publicCategories: async () => { if (categoryRows == null) throw Error('Offline'); return categoryRows; },
     publicCollection: async slug => slug === 'vencida' ? null : { slug, title: 'Sonido en casa', subtitle: 'Selección semanal' },
     publicListing: async (category, store, page) => { searchCalls.push({ category, store, offset: (page - 1) * 24, limit: 25 }); return searchRows; },
     publicApi: () => ({ catalog: { categoryCoverage: async store => typeof coveredRows === 'function' ? coveredRows(store) : coveredRows, search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
-  '@/components/product-card': { ProductGrid: () => null },
+  '@/components/product-card': { ProductGrid: ({ products }) => React.createElement('div', { 'data-items': products.length }) },
   '@/components/states': { Empty, Failure: () => null },
   '@/components/search-filters': actualFilters,
   '@/components/search-sort': actualSort,
@@ -980,4 +980,21 @@ test('suggestions omit records marked hidden even if an upstream response contai
   ]);
   const rows = await (await post(previewRequest('prueba'))).json();
   assert.deepEqual(rows.map(r=>r.title), ['Visible']);
+});
+
+test('a missing category menu still allows the same store, product list and filters to be edited or retried', async () => {
+  try {
+    categoryRows = null;
+    searchRows = [{ id:'one', category_name: 'Audio', category_slug: 'audio' }, { id:'two' }];
+    const html = await markup({ category: 'audio', min: '15', sort: 'price_desc', store: 'milyedent', page:'2' });
+    assert.match(html, /data-items="2"/);
+    assert.match(html, /<input[^>]*checked=""[^>]*value="audio"[^>]*\/>Audio/);
+    assert.match(html, /Quitar filtro Audio/);
+    assert.match(html, /href="\/buscar\?category=audio&amp;min=15&amp;sort=price_desc&amp;store=milyedent&amp;page=2">Volver a intentar/);
+    assert.match(html, /name="min"[^>]*value="15"/);
+    assert.match(html, /value="price_desc" selected=""/);
+    assert.match(await markup({}), /Catálogo/);
+    searchRows = [];
+    assert.doesNotMatch(await markup({category:'audio'}), /Esta categoría no está disponible/);
+  } finally { categoryRows = []; searchRows = []; }
 });

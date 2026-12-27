@@ -14,7 +14,7 @@ const categories = ['Tecnología', 'Audio', 'Belleza', 'Odontología', 'Hogar', 
     id: `category-${i}`,
     name,
     slug: ['tecnologia', 'audio', 'belleza', 'odontologia', 'hogar', 'mascotas', 'accesorios'][i],
-    image_path: null,
+    image_path: null, active: true, parent_id: null,
   }),
 );
 let homeCategories = categories;
@@ -23,6 +23,7 @@ const ports = {
   '@kora/api': loadSource('packages/api/src/collections.ts', {
     '@kora/core': require('../../packages/core/src/availability.ts'),
   }),
+  '@/components/product-card': { ProductGrid: ({ products }) => React.createElement('div', null, products.map(p => p.title).join('|')) },
   '@/components/home-collections': { HomeCollections: () => null },
   '@kora/core': require('../../packages/core/src/store-link.ts'),
   '@kora/design-tokens': require('../../packages/design-tokens/src/index.ts'),
@@ -40,7 +41,7 @@ const ports = {
     publicApi: () => ({ catalog: { home: async () => ({ categories: homeCategories, stores: [] }), cardsByIds: async () => [] } }),
   },
   '@/lib/store-presentation': require('../../apps/storefront/src/lib/store-presentation.ts'),
-  '@/components/store-badge': { StoreIdentity: () => null },
+  '@/components/store-badge': { StoreIdentity: ({store,href}) => React.createElement('a', {href}, store.name) },
   '@/components/store-avatar': { StoreAvatar: () => null },
   '@/components/home-campaigns': { HomeCampaigns: () => null },
   '@/components/link-progress': { LinkProgress: () => null },
@@ -55,13 +56,13 @@ const ports = {
   },
   '@/components/states': { Failure: () => React.createElement('p', null, 'Error') },
   '@/lib/discovery-server': { readDiscovery: async () => ({ products: [], categoryProducts: products }) },
-  '@/components/discovery-feed': { DiscoveryFeed: () => null },
+  '@/components/discovery-feed': { DiscoveryFeed: ({children}) => children },
   '@/lib/category-navigation-art': { categoryNavigationMask: (slug, path) => `${slug}:${path}` },
 };
 const m = { exports: {} };
 new vm.Script(
   ts.transpileModule(fs.readFileSync(root + '/apps/storefront/src/app/page.tsx', 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText,
 ).runInNewContext({
   exports: m.exports,
@@ -207,7 +208,7 @@ test('one precomputed rank per ID preserves existing visit order, ties and dupli
 function discoveryFixture(immediateIndexes) {
   const reads = { cards: 0, metadata: 0 };
   const catalogue = Array.from({ length: 79 }, (_, index) => ({
-    id: String(index),
+    id: String(index), is_demo: false, category_id:'photo-'+index,
     availability: immediateIndexes.includes(index) || index === 16 ? 'available' : 'on_order',
     moderation_status: 'published',
     store_status: 'active',
@@ -220,6 +221,7 @@ function discoveryFixture(immediateIndexes) {
     }],
   }]));
   const { readDiscovery } = loadSource('apps/storefront/src/lib/discovery-server.ts', {
+    '@kora/api': ports['@kora/api'],
     'server-only': {},
     './discovery': discovery,
     './server': {
@@ -262,7 +264,8 @@ test('Inicio prioritizes genuinely purchasable stock across windows and preserve
   assert.deepEqual(first.products.map(p => p.id), expectedAvailable.slice(0, 12));
   assert.deepEqual(second.products.map(p => p.id), [...expectedAvailable.slice(12), ...expectedLater.slice(0, 11)]);
   assert.deepEqual([...first.windowIds, ...nextWindow.windowIds], [...expectedAvailable, ...expectedLater]);
-  assert.deepEqual(first.categoryProducts.map(p => p.id), previousRank.slice(0, 12));
+  assert.equal(first.categoryProducts.length, 0, 'cards without image paths are never artwork');
+  assert.equal(second.stores, undefined);
 });
 
 test('Inicio starts with orders when no variant is immediately purchasable', async () => {
@@ -290,13 +293,102 @@ test('Inicio keeps category links and a catalog fallback when discovery fails', 
 test('Inicio retains catalog navigation if promotions and categories cannot load', async () => {
   const source = ports['@/lib/server'];
   const original = source.publicApi;
+  const existing = source.publicCategories;
   try {
     const offline = async () => { throw Error('offline'); };
+    source.publicCategories = offline;
     source.publicApi = () => ({ catalog: { home: offline, cardsByIds: offline } });
     const html = await render();
     assert.match(html, /href="\/buscar"/);
     assert.doesNotMatch(html, /market-category-tile|<p>Error/);
   } finally {
     source.publicApi = original;
+    source.publicCategories = existing;
   }
+});
+
+test('Inicio recovers the same departments and verified store links if the promotion read fails', async () => {
+  const server = ports['@/lib/server'];
+  const feed = ports['@/lib/discovery-server'];
+  const original = { ...server };
+  const restore = feed.readDiscovery;
+  try {
+    server.publicApi = () => ({ catalog: { home: async () => { throw Error('offline'); }, cardsByIds: async () => [] } });
+    server.publicCategories = async () => [...categories, {id:'child', active:true, slug:'cables', parent_id:categories[0].id}];
+    feed.readDiscovery = async () => ({
+      categoryIds: ['child', categories[1].id], products: [],
+      stores: [{id:'local', slug:'casa', name:'Tienda local', kind:'seller'}],
+      categoryProducts: [{id:'card', image_path:'path/image.jpg', category_id:'child'}],
+    });
+    const html = await render();
+    assert.match(html, /category=tecnologia/);
+    assert.match(html, /data-photo-id="card"/);
+    assert.match(html, /category=audio/);
+    assert.doesNotMatch(html, /category=(cables|mascotas)/);
+    assert.match(html, /href="\/tienda\/casa">Tienda local/);
+  } finally { Object.assign(server, original); feed.readDiscovery = restore; }
+});
+
+test('only current checked recommended products appear when the rotating feed is offline', async () => {
+  const server = ports['@/lib/server'];
+  const feed = ports['@/lib/discovery-server'];
+  const original = server.publicApi;
+  const restore = feed.readDiscovery;
+  const card = { moderation_status:'published',store_status:'active',is_demo:false,price_usd:9,availability:'available',stock_total:2 };
+  try {
+    feed.readDiscovery = async () => { throw Error('offline'); };
+    server.publicApi = () => ({ catalog: {
+      home: async () => ({ categories, recommended:[
+        {...card, id:'first',title:'Vigente'}, {...card,id:'hidden',title:'Retirado'},
+        {...card,id:'fake',is_demo:true,title:'Muestra'}, {...card,id:'closed',store_status:'paused',title:'Pausado'},
+      ] }), cardsByIds: async () => [],
+    } });
+    const calls = [];
+    server.publicCatalogMetadata = async ids => { calls.push(Array.from(ids)); return { first:{} }; };
+    const html = await render();
+    assert.deepEqual(calls, [['first','hidden']]);
+    assert.match(html, /Productos destacados/);
+    assert.match(html, /Vigente/);
+    assert.doesNotMatch(html, /Retirado|Muestra|Pausado|No pudimos/);
+    server.publicCatalogMetadata = async () => { throw Error('offline'); };
+    const withoutOptions = await render();
+    assert.doesNotMatch(withoutOptions, /Vigente|Retirado|Muestra|Pausado/);
+    assert.match(withoutOptions, /Explorar el catálogo/);
+  } finally { server.publicApi = original; delete server.publicCatalogMetadata; feed.readDiscovery = restore; }
+});
+
+test('only published real sellers are used for recovery and artwork stays stable across visits without extra reads', async () => {
+  const { catalogue, readDiscovery, reads } = discoveryFixture([0,1,2,3,4,5]);
+  for (let i = 0; i < 6; i++) Object.assign(catalogue[i], {
+    store_id:'a', store_slug:'real', store_name:'Tienda real', store_kind:'seller',
+    image_path:i + '.webp', category_id:'audio', price_usd:5, stock_total:2, popularity:i,
+  });
+  Object.assign(catalogue[3], { store_id:'closed', store_status:'suspended' });
+  Object.assign(catalogue[4], { store_id:'sample', is_demo:true });
+  Object.assign(catalogue[5], { store_id:'draft', moderation_status:'draft' });
+  for (const seed of ['one','two']) {
+    const first = await readDiscovery(seed, 0);
+    assert.deepEqual(Array.from(first.stores, s => s.id), ['a']);
+    assert.deepEqual(Array.from(first.categoryProducts, item => item.id), ['2']);
+  }
+  assert.deepEqual(reads, { cards:0, metadata:2 });
+});
+
+test('when both feeds fail, prefer confirmed coverage over linking to an empty department', async () => {
+  const server = ports['@/lib/server'];
+  const feed = ports['@/lib/discovery-server'];
+  const original = server.publicApi;
+  const restore = feed.readDiscovery;
+  try {
+    const offline = async () => { throw Error('offline'); };
+    const catalog = { home:offline, cardsByIds:offline, categoryCoverage:async () => [categories[1].id] };
+    feed.readDiscovery = offline;
+    server.publicApi = () => ({ catalog });
+    const html = await render();
+    assert.match(html, /category=audio/);
+    assert.doesNotMatch(html, /category=mascotas/);
+    assert.match(html, /Explorar el catálogo/);
+    catalog.categoryCoverage = offline;
+    assert.match(await render(), /category=mascotas/);
+  } finally { server.publicApi = original; feed.readDiscovery = restore; }
 });

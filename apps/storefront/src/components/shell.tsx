@@ -88,7 +88,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         Ir al contenido
       </a>
       <header ref={header} className={`header${focused ? ' header-focused' : ''}${accessForm ? ' header-access' : ''}`}>
-        <div className="header-inner" data-search-open={searchOpen || undefined}>
+        <div className="header-inner" data-home={pathname === '/' || undefined} data-search-open={searchOpen || undefined}>
           <Suspense fallback={null}><ListingReturn pathname={pathname} /></Suspense>
           <Link prefetch={false} href="/" className="wordmark" aria-label={`${brand.name}, inicio`}>
             <BrandMark key={mobileNavigation || product ? 'compact' : 'full'} inverse compact={mobileNavigation || product} />

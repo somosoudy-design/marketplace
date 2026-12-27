@@ -2029,3 +2029,46 @@ test('Cambio interrumpido · otra pestaña conserva la reserva mientras la prime
     await cart.close();
   }
 });
+
+test.describe('Inicio compacto', () => {
+  test.use({ hasTouch: true });
+  for (const width of [320, 380, 428])
+    test('la búsqueda se amplía manteniendo el botón y los accesos a ' + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: 730 });
+      await signIn(page);
+      await open(page, '/');
+      const favorites = page.locator('.header-favorites');
+      const bell = page.locator('.header .notification-link');
+      for (const link of [favorites, bell]) {
+        await expect(link).toBeInViewport();
+        const box = await link.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+      }
+      const hero = page.locator('.campaign-lead');
+      await expect(hero.locator('.campaign-bag')).toBeVisible();
+      const picture = await hero.locator('.campaign-studio').boundingBox();
+      const action = await hero.getByRole('link').boundingBox();
+      expect(action!.x + action!.width).toBeLessThanOrEqual(picture!.x);
+      expect(action!.height).toBeLessThan(50);
+      const input = page.getByRole('combobox', { name: 'Buscar productos' });
+      const submit = page.locator('#header-search button[type="submit"]');
+      const before = await submit.boundingBox();
+      const narrow = await input.boundingBox();
+      await input.tap();
+      await expect(page.getByRole('listbox', { name: 'Sugerencias' })).toBeVisible();
+      await input.fill('USB-C');
+      await expect(page.locator('.search-preview mark').first()).toBeVisible();
+      expect((await input.boundingBox())!.width).toBeGreaterThan(narrow!.width + 35);
+      expect(Math.abs((await submit.boundingBox())!.x - before!.x)).toBeLessThan(1);
+      await fits(page);
+      await submit.tap();
+      await expect(page).toHaveURL(/\/buscar\?q=USB-C/i);
+      await expect(page.getByTestId('product-card').first()).toBeVisible();
+      await page.goBack();
+      await expect(favorites).toBeVisible();
+      await favorites.tap();
+      await expect(page).toHaveURL(/\/favoritos$/);
+      await fits(page);
+    });
+});

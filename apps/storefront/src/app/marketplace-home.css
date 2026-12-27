@@ -149,7 +149,7 @@
   min-width: 44px; min-height: 44px; margin: 0; font-size: 13px; white-space: nowrap;
 }
 @media (max-width: 359px) {
-  .discovery-category-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .discovery-group .discovery-category-link { font-size: 12px; }
 }
 .discovery-spotlight { margin-block: 32px; }
 .market-home .discovery-spotlight .market-hero h2 { font-size: clamp(24px,3vw,38px); line-height:1.15; }
@@ -158,7 +158,7 @@
 .discovery-end { display: flex; align-items: center; justify-content: center; gap: 10px 24px; flex-wrap: wrap; }
 .discovery-more button { min-width:180px; }
 
-/* One compact navigation for every category, with the same presentation at every width. */
+/* One navigation for all departments. Use horizontal icon labels on small screens. */
 .market-home .home-categories { margin: 18px 0 24px; }
 .home-section-title, .home-stores .section-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -173,36 +173,43 @@
 }
 .market-category-feature > a {
   flex: 1 0 calc(12.5% - 9px);
-  display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 5px;
-  padding: 8px 2px; text-align: center; background: var(--surface); color: var(--text);
+  display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px;
+  padding: 10px 6px; text-align: center; background: var(--surface); color: var(--text);
   border-radius: 14px; border: 1px solid var(--border); text-decoration: none;
 }
 .market-category-feature .market-category-art, .market-category-feature .home-all span {
-  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px;
   color: var(--brand); background: var(--brand-soft); overflow: hidden;
 }
-.market-category-art .product-photo { width: 100%; height: 100%; border-radius: 0; background: #faf8fd; }
+.market-category-art .product-photo { width: 100%; height: 100%; border-radius: 0; background: var(--surface); }
+.market-category-art .product-photo img { object-fit: contain; }
 .market-category-art .photo-missing { justify-content: center; padding: 0; font-size: 0; gap: 0; }
 .market-category-feature .market-category-icon { width: 26px; height: 26px; }
 .market-category-feature h2, .market-category-feature .home-all {
-  text-wrap: balance; margin: 0; font-size: 13px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere;
+  text-wrap: balance; margin: 0; font-size: 14px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere;
 }
 .market-category-feature .home-all { color: var(--brand); }
 .market-category-feature a:is(:hover,:focus-visible) { border-color: var(--brand); color: var(--brand); }
 .market-home .home-stores { scroll-margin-top: 100px; }
 .home-recovery { text-align: center; padding-block: 24px; }
 .home-recovery p { margin-bottom: 14px; }
+@media (min-width: 861px) and (max-width: 1020px) {
+  .market-category-feature:has(> a:nth-child(7)) > a { flex-basis: calc(25% - 8px); }
+}
 @media (max-width: 860px) {
-  .market-home .market-category-feature { gap: 8px; }
-  .market-category-feature > a { flex-basis: calc(25% - 6px); }
-  .market-category-feature .market-category-art, .market-category-feature .home-all span { width: 44px; height: 44px; }
-  .market-category-feature > a { padding: 5px 0; border-radius: 11px; }
-  .market-category-feature h2, .market-category-feature .home-all { font-size: 12px; }
-  .market-category-feature .market-category-icon { width: 23px; height: 23px; stroke-width: 1.8; }
-  .market-category-feature > a { background: transparent; border-color: transparent; padding: 4px 0; gap: 6px; }
-  .market-category-feature > a:is(:hover, :focus-visible) { background: var(--surface); }
+  .market-home .market-category-feature { gap: 7px; margin-top: 3px; }
+  .market-category-feature > a {
+    flex-basis: calc(50% - 4px); flex-direction: row; text-align: start;
+    min-height: 46px; gap: 8px; padding: 6px 8px;
+  }
+  .market-category-feature h2, .market-category-feature .home-all {
+    font-size: 12px; letter-spacing: -.02em; line-height: 1.3;
+  }
+  .market-category-feature .market-category-icon, .market-category-feature .home-all svg {
+    width: 19px; height: 19px; stroke-width: 1.8;
+  }
   .market-category-feature .market-category-art, .market-category-feature .home-all span {
-    width: 46px; height: 46px; border-radius: 16px; color: var(--brand-pressed);
+    flex: none; width: 32px; height: 32px; border-radius: 10px; color: var(--brand-pressed);
   }
   .market-category-feature [data-department="tecnologia"] .market-category-art { background: #e3efff; color: #245dc1; }
   .market-category-feature [data-department="belleza"] .market-category-art { background: #ffe5ef; color: #a93068; }
@@ -210,24 +217,17 @@
   .market-category-feature [data-department="mascotas"] .market-category-art { background: #fcf0ce; color: #885613; }
   .market-category-feature [data-department="odontologia"] .market-category-art { background: #daf4f3; color: #096968; }
   .market-category-feature [data-department="accesorios"] .market-category-art { background: #e4ecff; color: #4551aa; }
-  .market-category-feature .home-all span { background: var(--surface); border: 1px solid var(--border-strong); }
-  .market-home .home-categories { margin: 8px 0 12px; }
+  .market-home .home-categories { margin: 6px 0 9px; }
   .market-home .home-more { font-size: 13px; }
 }
-@media (max-width: 400px) {
-  .market-home .market-category-feature { gap: 5px; }
-  .market-category-feature h2, .market-category-feature .home-all { font-size: 11px; }
+@media (min-width: 508px) and (max-width: 860px) {
+  .market-category-feature > a { flex-basis: calc(33.333% - 5px); }
+  .market-category-feature h2, .market-category-feature .home-all { font-size: 13px; }
 }
-@media (max-width: 860px) {
-  .market-home .market-category-feature:has(> a:nth-child(6):last-child) {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-  }
-  .market-category-feature:has(> a:nth-child(6):last-child) :is(h2, .home-all) {
-    font-size: 12px;
-  }
+@media (min-width: 688px) and (max-width: 860px) {
+  .market-category-feature:has(> a:nth-child(7)) > a { flex-basis: calc(25% - 6px); }
 }
 @media (max-width: 359px) {
-  .market-category-feature > a { flex-basis: calc(33.333% - 4px); }
   .home-section-title h2 { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -255,8 +255,23 @@
   .app-shell-mobile .searchbox input { padding-inline: 0; }
   .app-shell-mobile .header .account-nav { order: 0; }
   .app-shell-mobile .notification-link { margin-left: 4px; }
+  .app-shell-mobile .header-inner[data-home] .account-nav { gap: 2px; }
+  .app-shell-mobile .header-inner[data-home] .account-nav .header-favorites {
+    display: inline-flex; justify-content: center; align-items: center;
+    width: 44px; min-height: 44px; margin-left: 4px; border-radius: 14px;
+  }
+  .app-shell-mobile .header-inner[data-home] .account-nav:not(:has(.notification-link)) .header-favorites { margin-right: -5px; }
+  .app-shell-mobile .header-inner[data-home] .account-nav .header-favorites span { display: none; }
+  .app-shell-mobile .header-inner[data-home] .account-nav .header-favorites:hover { background: #ffffff1f; }
 }
 @media (max-width: 379px) {
   .app-shell-mobile .header .wordmark { width: 44px; justify-content: center; margin-right: 6px; }
   .app-shell-mobile .header .brand-artwork { width: 28px; }
+}
+
+@media (max-width: 520px) {
+  /* Make room to type without moving the submit button out from under a tap. */
+  .app-shell-mobile .header-inner:has(.searchbox input[aria-expanded="true"]) .wordmark {
+    width: 0; margin: 0; visibility: hidden; overflow: hidden;
+  }
 }

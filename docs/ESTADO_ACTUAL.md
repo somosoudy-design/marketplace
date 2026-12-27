@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Mantener el catálogo visible y los controles al alcance en el inicio
+
+Trabajo en curso. 328751a publicado y revisado (40 respuestas y 46 pantallas en la repetición). 270 recorridos de la app de prueba completados. El inicio conserva los enlaces y productos que siguen disponibles si falla otra fuente. Se ampliaron el campo al escribir y los accesos móviles, se ajustó el encuadre y se corrigió el filtro rápido. Pasaron 314 pruebas de tienda, tipos, lint, 26 recorridos dirigidos, 12 fallos simulados y 40 revisiones de accesibilidad en dos motores.
+
+Próxima acción. Comprobar esta entrega con el ajuste de ofertas fuera de Git. Revisar la navegación sin conexión y la continuidad de las consultas y opiniones.
+
 ## 26 diciembre 2026 · Distinguir una carga lenta de una opción agotada en la app
 
 Trabajo en curso. Corregidos los avisos prematuros de indisponibilidad en cuadrículas y recomendaciones. 10 recorridos dirigidos de espera, selección de favoritos y error de red, así como tipos y lint de la app. En la tienda, 32 comprobaciones de accesibilidad de la recuperación de carrito y 40 de respuesta en la copia preparada.
