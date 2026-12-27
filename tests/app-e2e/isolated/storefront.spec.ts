@@ -1147,7 +1147,7 @@ test('enlace de ficha sin tienda definida, variante ajena o respuesta parcial', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elige la tienda');
   await page.goto('/p/incompleto');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('No pudimos cargar el producto.');
-  await expect(page.getByRole('button', { name: 'Volver a intentar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a intentar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Audífonos/ })).toHaveCount(0);
 });
 
@@ -2743,3 +2743,99 @@ test('Recuperación de la tienda · si falla la cabecera se puede volver al mism
   await expect(page.getByRole('heading', { level: 1, name: 'Audio', exact: true })).toBeVisible();
   await fits(page);
 });
+
+for (const outcome of ['disconnected', 'unconfirmed', 'normal']) {
+  test('Salir de cuenta · ' + outcome, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signIn(page);
+    const logout = page.getByRole('button', { name: 'Cerrar sesión', exact: true });
+    let attempts = 0;
+    const calls: string[] = [];
+    await page.route(api + '/auth/v1/logout**', async (route) => {
+      const r = route.request();
+      if (r.method() !== 'POST') return route.fallback();
+      attempts++;
+      calls.push('exit');
+      if (outcome === 'disconnected' && attempts === 1) return route.abort('internetdisconnected');
+      await new Promise((r) => setTimeout(r, 240));
+      const err = outcome === 'unconfirmed' && attempts === 1;
+      return route.fulfill({
+        status: err ? 400 : 200,
+        json: err ? { message: 'local failure' } : {},
+        headers: { 'access-control-allow-origin': '*' },
+      });
+    });
+    const entrance = page.getByRole('heading', { name: 'Entra a tu cuenta' });
+    const notice = page.getByText('Sesión cerrada en este dispositivo');
+    if (outcome === 'disconnected') await context.setOffline(true);
+    try {
+      await logout.click();
+      await expect(entrance).toBeVisible();
+      if (outcome !== 'normal') {
+        await expect(notice).toBeInViewport();
+        await expect(page.getByText(/No pudimos confirmar el cierre en otros/)).toBeVisible();
+        await expect(page.getByText(/local failure/)).toHaveCount(0);
+      } else await expect(notice).toHaveCount(0);
+      await expect(page.getByText(/buyer@example.com/)).toHaveCount(0);
+      await expect(page.getByText(/Esperando conexión/)).toHaveCount(0);
+      await fits(page);
+    } finally {
+      if (outcome === 'disconnected') await context.setOffline(false);
+    }
+    await page.waitForLoadState('networkidle');
+    expect(attempts).toBe(1);
+    // In-place reentry without a reload must not carry the warning into the next session.
+    const control = page.getByRole('button', { name: 'Continuar con correo' });
+    if (await control.isVisible()) await control.click();
+    await page.locator('main input[type=email]').fill('buyer@example.com');
+    await page.locator('main input[type=password]').fill('LocalFixture-26');
+    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Mi cuenta', level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(notice).toHaveCount(0);
+    expect(calls).toEqual(['exit']);
+    await logout.click();
+    await expect(entrance).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    expect(attempts).toBe(2);
+  });
+}
+
+for (const script of [true, false]) {
+  test.describe('Reintentar ficha con respuesta incompleta · ' + (script ? 'interactiva' : 'sin scripts'), () => {
+    test.use({ javaScriptEnabled: script });
+    test('conserva la dirección y la variante, y ofrece salida al catálogo', async ({ page, context }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      const target = '/p/incompleto?v=oKAAAAAAQACAAAAAAAABEQ';
+      await page.goto(target);
+      await page.waitForLoadState('networkidle');
+      const title = page.getByRole('heading', { level: 1, name: 'No pudimos cargar el producto.' });
+      const retry = page.getByRole('link', { name: 'Volver a intentar' });
+      const browse = page.getByRole('link', { name: 'Explorar el catálogo', exact: true });
+      await expect(title).toBeVisible();
+      await expect(retry).toBeInViewport({ ratio: 1 });
+      await expect(browse).toHaveAttribute('href', '/buscar');
+      await expect(page.getByTestId('product-card')).toHaveCount(0);
+      if (script) {
+        await context.setOffline(true);
+        await retry.click();
+        await expect(page.getByText(/Cuando vuelva internet, podrás intentarlo/)).toBeVisible();
+        await expect(page.locator('.store-offline')).not.toBeVisible();
+        await context.setOffline(false);
+        await expect(page.getByText('Ya tienes conexión. Vuelve a intentarlo.')).toBeVisible();
+      }
+      const request = page.waitForRequest((r) => new URL(r.url()).pathname === '/p/incompleto' && r.method() === 'GET');
+      await retry.click();
+      const requested = new URL((await request).url());
+      expect(requested.searchParams.get('v')).toBe('oKAAAAAAQACAAAAAAAABEQ');
+      await expect(title).toBeVisible();
+      await expect(page).toHaveURL(shop + target);
+      await expect(retry).toBeVisible();
+      if (script) await expect(page.getByText(/Todavía no responde/)).toBeVisible();
+      await fits(page);
+      await browse.click();
+      await expect(page).toHaveURL(shop + '/buscar');
+      await expect(page.getByTestId('product-card').first()).toBeVisible();
+    });
+  });
+}

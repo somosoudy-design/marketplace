@@ -279,6 +279,9 @@
 .header .store-offline {
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px;
   font-size: 13px; line-height: 1.4; font-weight: 600;
-  background: var(--brand-soft); color: var(--brand-pressed);
+  background: var(--surface-raised); color: var(--brand-pressed);
+  background: color-mix(in srgb, var(--brand) 11%, var(--surface));
 }
 .store-offline svg { flex: none; }
+/* On a full outage the page itself already explains the offline state. */
+.app-shell:has(.catalog-recovery) .header .store-offline { display: none; }

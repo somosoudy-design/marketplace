@@ -7,7 +7,7 @@ import { listingMetadata } from '@/lib/catalog-seo';
 import { storeSnippet } from '@/lib/catalog-copy';
 import { env } from '@/lib/env';
 import { storeDisplayName } from '@/lib/store-presentation';
-import { Failure } from '@/components/states';
+import { Failure } from '@/components/catalog-failure';
 import CatalogResults, { catalogHref, storeQueryParams, type CatalogQuery } from '../../buscar/catalog-results';
 
 export const dynamic = 'force-dynamic';

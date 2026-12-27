@@ -1,5 +1,13 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Separa la interrupción del catálogo de un producto retirado
+
+Trabajo en curso. Panel 6b53c4b publicado al 100 % en eae1de2d-69a1-4420-a306-dd50c231d863. Se verificaron 588 recorridos, 42 respuestas y 74 vistas en local y producción y 16 retornos públicos. App aacd0b7 validada sin publicar, 300 recorridos, 132 pruebas de móvil, 5 de acceso simulado y exportación local iOS y Android con las ofertas privadas.
+
+Tienda en pruebas. Salida sin envío en espera y aviso local, reintento del documento con y sin JavaScript, mensaje de red accesible y señal por solicitud para distinguir un fallo temporal (503) en el Worker. Pasaron 330 pruebas, 12 recorridos dirigidos y 20 vistas sin avisos en el análisis de accesibilidad.
+
+Próxima acción. Simular fallo del proveedor sobre la entrega compilada y validar en ambos navegadores antes de publicar. La versión actual de tienda sigue siendo 0a1723c.
+
 ## 27 diciembre 2026 · Mantén el registro y la verificación bajo control del comprador en la app
 
 Trabajo en curso. Acceso, registro, recuperación, cambio de contraseña y reenvíos esperan una acción al volver internet. La comprobación de códigos acepta separadores y rechaza pegados ambiguos. Se indica el resultado de salida y se vuelve al inicio del perfil. Superadas 132 pruebas unitarias de móvil, 5 de la interfaz de Google y 30 recorridos dirigidos con servicios simulados, tipos y lint. Sin OAuth ni envíos reales.

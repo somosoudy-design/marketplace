@@ -2,7 +2,7 @@ import '@/components/product-detail.css';
 import { choicePage } from '@kora/api';
 import { productSharePath, variantFromShare } from '@kora/core/product-url';
 import { ChooseProduct } from '@/components/choose-product';
-import { Failure } from '@/components/states';
+import { Failure } from '@/components/catalog-failure';
 import { permanentRedirect, redirect } from 'next/navigation';
 import { publicApi, publicProduct, publicProductMatches } from '@/lib/server';
 import { canonicalLegacyPath } from '@/lib/site-index';

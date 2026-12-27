@@ -54,7 +54,7 @@ const ports = {
         'data-mask': alphaMask,
       }),
   },
-  '@/components/states': { Failure: () => React.createElement('p', null, 'Error') },
+  '@/components/catalog-failure': { Failure: () => React.createElement('p', null, 'Error') },
   '@/lib/discovery-server': { readDiscovery: async () => ({ products: [], categoryProducts: products }) },
   '@/components/discovery-feed': { DiscoveryFeed: ({children}) => children },
   '@/lib/category-navigation-art': { categoryNavigationMask: (slug, path) => `${slug}:${path}` },

@@ -3,7 +3,7 @@ import { permanentRedirect } from 'next/navigation';
 import { isOfficialStoreAlias, MAYAMI_STORE_ID, publicStorePath } from '@kora/core';
 import { publicStore } from '@/lib/server';
 import { listingMetadata } from '@/lib/catalog-seo';
-import { Failure } from '@/components/states';
+import { Failure } from '@/components/catalog-failure';
 import CatalogResults, { catalogHref, storeQueryParams, type CatalogQuery } from './catalog-results';
 
 export const dynamic = 'force-dynamic';

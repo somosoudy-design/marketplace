@@ -87,3 +87,21 @@
   .buyer-heading > div { flex-basis: calc(100% - 70px); }
   .account-preferences { width: 100%; }
 }
+
+.account-local-exit {
+  display: block;
+  border-inline-start: 3px solid var(--brand);
+  padding: 8px 12px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--brand-soft);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-local-exit strong { display: block; color: var(--text); }
+.buyer-settings .button[aria-busy='true'] { cursor: progress; }
+@media (max-width: 370px) {
+  .buyer-settings { gap: 6px; }
+  .buyer-settings .button { padding-inline: 10px; font-size: 14px; }
+  .buyer-settings a { font-size: 13px; }
+}

@@ -3,6 +3,7 @@ import { production } from './.open-next/cloudflare/next-env.mjs';
 import { build, publicConfig } from './.open-next/mayami-build.mjs';
 import { securityHeaders, staticPage } from './edge/pages.mjs';
 import { publicEndpoint } from './edge/anonymous.ts';
+import { catalogResponse } from './edge/catalog-response.ts';
 
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from './.open-next/worker.js';
 
@@ -18,7 +19,7 @@ const storefront = {
       for (const [key, value] of Object.entries(securityHeaders)) headers.set(key, value);
       return new Response(request.method === 'HEAD' ? null : api.body, { status: api.status, headers });
     }
-    return next.fetch(request, env, ctx);
+    return catalogResponse(request, url.pathname, env, bindings => next.fetch(request, bindings, ctx));
   },
 };
 

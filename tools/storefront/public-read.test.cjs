@@ -97,3 +97,74 @@ test('a stalled server reaches the time limit, then the final attempt expires to
   await dead;
   assert.equal(n, 2);
 });
+
+const { catalogResponse, unavailableCatalog } = require('../../apps/storefront/edge/catalog-response.ts');
+const doc = (path, init) => new Request('https://mayami.app' + path, init);
+const html = (status = 200) => new Response('<main>contenido</main>', { status, headers: {
+  'content-type': 'text/html; charset=utf-8', 'Content-Security-Policy': "frame-ancestors 'none'",
+  'Cache-Control': 'public, max-age=3600', 'ETag': '"old"', 'last-modified': 'Fri, 11 Dec 2026 09:00:00 GMT',
+} });
+
+test('503 only for a server-declared temporary catalog document, preserving content and security headers', async () => {
+  for (const path of ['/', '/buscar', '/tienda/una-tienda', '/p/otro-producto', '/p/i/abc']) {
+    const bindings = Object.freeze({ ASSETS: { public: true }, marker: 1 });
+    let calls = 0;
+    const body = html();
+    const res = await catalogResponse(doc(path + '?v=xyz'), path, bindings, async scoped => {
+      calls++;
+      assert.equal(scoped.ASSETS, bindings.ASSETS);
+      assert.deepEqual(Object.keys(scoped), Object.keys(bindings));
+      unavailableCatalog(scoped);
+      return body;
+    });
+    assert.equal(calls, 1);
+    assert.equal(res.status, 503);
+    assert.equal(res.body, body.body);
+    assert.equal(res.headers.get('content-security-policy'), "frame-ancestors 'none'");
+    assert.equal(res.headers.get('retry-after'), '60');
+    assert.match(res.headers.get('cache-control'), /no-store/);
+    assert.equal(res.headers.get('etag'), null);
+    assert.equal(res.headers.get('last-modified'), null);
+    assert.equal(await res.text(), '<main>contenido</main>');
+    assert.deepEqual(Object.getOwnPropertySymbols(bindings), []);
+  }
+});
+
+test('one failed read does not affect other pages served concurrently by this worker', async () => {
+  const env = { shared: {} };
+  const [first, second] = await Promise.all([true, false].map(failed => catalogResponse(
+    doc('/buscar', { headers: { 'x-catalog-error': 'true' } }), '/buscar', env, async scoped => {
+      if (failed) unavailableCatalog(scoped);
+      await Promise.resolve();
+      return html();
+    })));
+  assert.equal(first.status, 503);
+  assert.equal(second.status, 200);
+  assert.equal(second.headers.get('retry-after'), null);
+});
+
+test('never convert a missing listing, redirect, account, mutation, flight or non-HTML response', async () => {
+  for (const [path, init, original] of [
+    ['/p/i/abc', {}, html(404)], ['/p/antiguo', {}, html(308)], ['/', {}, html(429)],
+    ['/p/abc', {}, new Response('text', { headers: { 'content-type': 'text/x-component' } })],
+    ['/cuenta', {}, html()], ['/pedidos/compra', {}, html()], ['/api/preview', {}, html()],
+    ['/buscar', { method: 'POST' }, html()], ['/buscar', { headers: { RSC: '1' } }, html()],
+    ['/buscar', { headers: { 'Next-Action': 'mutation' } }, html()],
+    ['/buscar', { headers: { 'Next-Router-Prefetch': '1' } }, html()],
+  ]) {
+    const result = await catalogResponse(doc(path, init), path, {}, async env => {
+      unavailableCatalog(env);
+      return original;
+    });
+    assert.equal(result, original);
+  }
+});
+
+test('temporary HEAD response has the status and no body', async () => {
+  const result = await catalogResponse(doc('/buscar', { method: 'HEAD' }), '/buscar', {}, async scoped => {
+    unavailableCatalog(scoped);
+    return html();
+  });
+  assert.equal(result.status, 503);
+  assert.equal(result.body, null);
+});

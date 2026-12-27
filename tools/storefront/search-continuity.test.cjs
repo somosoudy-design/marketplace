@@ -42,9 +42,9 @@ for (const [route, params, expected] of [['/tienda/mayami', 'q=audio', 'audio'],
   });
 }
 const Link = ({ children, href, prefetch: _prefetch, ...props }) => React.createElement('a', { href, ...props }, children);
-const { Empty } = load('components/states.tsx', {
-  'next/navigation': {}, 'next/link': { default: Link },
-  'lucide-react': Object.fromEntries(['SearchX', 'RefreshCw', 'Heart', 'ShoppingBag', 'Store'].map(name => [name, () => null])),
+const { Empty, CatalogRecovery } = load('components/states.tsx', {
+  react: React, 'next/navigation': { useRouter: () => ({}) }, 'next/link': { default: Link },
+  'lucide-react': Object.fromEntries(['SearchX', 'RefreshCw', 'WifiOff', 'Heart', 'ShoppingBag', 'Store'].map(name => [name, () => null])),
 });
 const searchCalls = [];
 let searchRows = [], categoryRows = [], coveredRows = null;
@@ -135,7 +135,8 @@ const Search = load('app/buscar/catalog-results.tsx', {
     publicListing: async (category, store, page) => { searchCalls.push({ category, store, offset: (page - 1) * 24, limit: 25 }); return searchRows; },
     publicApi: () => ({ catalog: { categoryCoverage: async store => typeof coveredRows === 'function' ? coveredRows(store) : coveredRows, search: async args => { searchCalls.push(args); return searchRows; }, store: async slug => ({ id: slug, slug, name: slug === 'milyedent' ? 'MilyeDent' : 'Tienda conocida', status: 'active', logo_path: null }) } }), publicCatalogMetadata: async ids => Object.fromEntries(ids.map(id => [id, {}])) },
   '@/components/product-card': { ProductGrid: ({ products }) => React.createElement('div', { 'data-items': products.length }) },
-  '@/components/states': { Empty, Failure: () => null },
+  '@/components/states': { Empty },
+  '@/components/catalog-failure': { Failure: () => null },
   '@/components/search-filters': actualFilters,
   '@/components/search-sort': actualSort,
   '@/components/search-retry': load('components/search-retry.tsx', { '@/lib/catalog-navigation': nav }),
@@ -1039,4 +1040,13 @@ test('malformed previews never replace the full search or break the surrounding 
   const result = previewRows([null, { title: 'Cable', slug: 'cable', seller: 9, category: {}, code: 77, mode: 'bad' }]);
   assert.equal(JSON.stringify(result), JSON.stringify([{ title: 'Cable', slug: 'cable' }]));
   assert.equal(suggestionItems('USB', result)[1].href, '/p/cable');
+});
+
+test('server renders a retry link and an independent route even without scripts', () => {
+  for (const [href, alternative] of [['/', '/buscar'], ['/buscar', '/'], ['/p/ejemplo', '/buscar']]) {
+    const html = renderToStaticMarkup(React.createElement(CatalogRecovery, { href, message: 'Prueba' }));
+    assert.match(html, /href=""[^>]*>Volver a intentar<\/a>/);
+    assert.ok(html.includes('href="' + alternative + '"'));
+    assert.ok(!html.includes('href="#"'));
+  }
 });

@@ -21,17 +21,35 @@ function Account() {
   const requested = params.get('volver') ?? '/cuenta';
   // Only same-origin application paths. Prevent scheme-relative redirects and backslash URL tricks.
   const back = safeReturnPath(requested);
+  const actor = session?.user.id;
+  const leaving = useRef(false);
   const logout = useMutation({
-    mutationFn: async () => {
-      const { error } = await browser().runtime.primary(() => browser().client.auth.signOut());
+    // A user on a shared device must not have a pending logout applied to a later session.
+    networkMode: 'always',
+    retry: false,
+    mutationFn: async (expected: string) => {
+      const { client, runtime } = browser();
+      const { error } = await runtime.primary(async () => {
+        if (!alive.current || !(await runtime.currentActor(expected)) || !alive.current)
+          throw new Error('La sesión cambió.');
+        return client.auth.signOut();
+      });
       if (error) throw error;
     },
+    onSettled: () => { leaving.current = false; },
     onSuccess: () => {
       if (!alive.current) return;
       if (window.location.pathname + window.location.search !== '/cuenta') router.replace('/cuenta');
       else window.scrollTo({ top: 0, behavior: 'instant' });
     },
   });
+  const { reset: clearExitResult, isError: unconfirmed } = logout;
+  useEffect(() => {
+    if (actor) clearExitResult();
+  }, [actor, clearExitResult]);
+  useEffect(() => {
+    if (!actor && unconfirmed) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [actor, unconfirmed]);
   if (!configured)
     return (
       <section className="state">
@@ -111,9 +129,13 @@ function Account() {
         </nav>
         <StoreAccountLinks />
         <section className="buyer-settings" aria-label="Gestión de cuenta">
-          <button className="button secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
-            <LogOut size={17} />
-            {logout.isPaused ? 'Esperando conexión…' : logout.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
+          <button type="button" className="button secondary" aria-busy={logout.isPending} disabled={logout.isPending} onClick={() => {
+            if (leaving.current || !actor) return;
+            leaving.current = true;
+            logout.mutate(actor);
+          }}>
+            <LogOut size={17} aria-hidden="true" />
+            {logout.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
           </button>
           <Link prefetch={false} href="/eliminar-cuenta">Eliminar cuenta</Link>
         </section>
@@ -124,7 +146,7 @@ function Account() {
         )}
       </div>
     );
-  return <BuyerLogin key={back} back={back} onSignedIn={() => {
+  return <BuyerLogin key={back} back={back} localExit={unconfirmed} onSignedIn={() => {
     // The session can update before the email mutation completes.
     if (!alive.current) return;
     if (back !== window.location.pathname + window.location.search) router.replace(back);

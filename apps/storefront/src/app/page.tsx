@@ -15,7 +15,7 @@ import { productSharePath } from '@/lib/product-link';
 import { HomeCampaigns } from '@/components/home-campaigns';
 import { LinkProgress } from '@/components/link-progress';
 import { ProductPhoto } from '@/components/photo';
-import { Failure } from '@/components/states';
+import { Failure } from '@/components/catalog-failure';
 import { ProductGrid } from '@/components/product-card';
 import { featuredTabletId, readDiscovery } from '@/lib/discovery-server';
 import { DiscoveryFeed } from '@/components/discovery-feed';

@@ -5,7 +5,7 @@ import { resolveProductSelection, variantDisplayTitle } from '@kora/core';
 import { publicApi, publicCatalogMetadata } from '@/lib/server';
 import { alternativeLink, matchingOffers, needsAlternative, recommendationCandidates, buyableRecommendations } from '@/lib/product-alternative';
 import { ProductDetail } from '@/components/product-detail';
-import { Failure } from '@/components/states';
+import { Failure } from '@/components/catalog-failure';
 import { catalogText } from '@/lib/photos';
 import { storeDisplayName } from '@/lib/store-presentation';
 import { env } from '@/lib/env';

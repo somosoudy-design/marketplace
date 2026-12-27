@@ -12,11 +12,11 @@ import { configured } from '@/lib/env';
 import { AccessHeading, AccessPassword, BuyerAccess, GuestReturn, accessContext } from './buyer-access';
 import { GoogleAccessButton } from './google-access-button';
 
-type LoginProps = { back: string; title?: string; onSignedIn?: () => void };
+type LoginProps = { back: string; title?: string; localExit?: boolean; onSignedIn?: () => void };
 
 /** A protected page already has its own destination and session boundary.
  * Only the separate account screen navigates after a successful email login. */
-export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
+export function BuyerLogin({ back, title, localExit, onSignedIn }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -53,7 +53,14 @@ export function BuyerLogin({ back, title, onSignedIn }: LoginProps) {
     : '';
   return (
     <BuyerAccess>
-      <AccessHeading title={title ?? context.title}>{context.login}</AccessHeading>
+      <AccessHeading title={title ?? context.title}>
+        {localExit ? (
+          <span role="alert" className="account-local-exit">
+            <strong>Sesión cerrada en este dispositivo</strong>
+            No pudimos confirmar el cierre en otros dispositivos.
+          </span>
+        ) : context.login}
+      </AccessHeading>
       <GoogleAccessButton purpose="login" returnTo={back} disabled={login.isPending} onBusyChange={setGoogleBusy}>
         <form id={attempt.formId} method="post" className="buyer-access-form" onSubmit={(event) => {
           event.preventDefault();
