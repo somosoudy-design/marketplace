@@ -1697,7 +1697,7 @@ for (const width of [320, 390, 720]) {
     await expect.poll(() => filtersMarker(page)).toBe(true);
     await expect(sheet.getByRole('button', { name: 'Cerrar filtros sin aplicar' })).toBeFocused();
     await expect(sheet.getByPlaceholder('Máximo')).toBeInViewport({ ratio: 0.96 });
-    const availability = sheet.getByLabel('Disponibilidad', { exact: true });
+    const availability = sheet.getByRole('group', { name: 'Disponibilidad', exact: true });
     await expect(availability).toBeInViewport();
     await expect(sheet.getByRole('radio', { name: 'Audio' })).toHaveCount(0);
     const fold = sheet.locator('.filter-category-fold>summary');
@@ -1705,7 +1705,7 @@ for (const width of [320, 390, 720]) {
     await sheet.getByRole('radio', { name: 'Audio', exact: true }).check();
     await expect(fold).toContainText('Audio');
     await fold.click();
-    await availability.selectOption('available');
+    await availability.getByRole('radio', { name: 'Disponible', exact: true }).check();
     await sheet.getByPlaceholder('Máximo').fill('50');
     await expect(sheet).toContainText('Cambios pendientes');
     await fits(page);
@@ -1761,6 +1761,9 @@ test('Filtros del catálogo · giro a escritorio y vuelta a móvil sin duplicar 
   const max = page.getByPlaceholder('Máximo');
   await max.fill('100');
   await page.setViewportSize({ width: 1280, height: 812 });
+  const fold = page.locator('.filter-category-fold > summary');
+  await expect(fold).toContainText('Audio');
+  await fold.click();
   await expect(page.getByRole('radio', { name: 'Audio', exact: true })).toBeChecked();
   await expect(max).toHaveValue('');
   await expect.poll(() => filtersMarker(page)).toBe(false);
@@ -1938,10 +1941,10 @@ test.describe('Catálogo sin JavaScript', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 785 });
     await page.goto('/buscar');
-    const available = page.getByLabel('Disponibilidad', { exact: true });
+    const available = page.getByRole('radio', { name: 'Disponible', exact: true });
     await expect(available).toBeVisible();
     await fits(page);
-    await available.selectOption('available');
+    await available.check();
     await page.getByRole('button', { name: 'Aplicar filtros' }).click();
     await expect(page).toHaveURL(/availability=available/);
     await page.getByLabel('Ordenar por', { exact: true }).selectOption('price_desc');
@@ -2837,5 +2840,48 @@ for (const script of [true, false]) {
       await expect(page).toHaveURL(shop + '/buscar');
       await expect(page.getByTestId('product-card').first()).toBeVisible();
     });
+  });
+}
+
+for (const width of [320, 390, 1280]) {
+  test('Disponibilidad directa · teclado, tamaño y cancelación a ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
+    await open(page, '/buscar?category=audio');
+    if (width <= 900) await filtersTitle(page).click();
+    const panel = page.locator('#catalog-filters');
+    const stock = panel.getByRole('group', { name: 'Disponibilidad', exact: true });
+    await expect(panel.locator('.filter-category-fold > summary')).toContainText('Audio');
+    const radios = stock.getByRole('radio');
+    await expect(radios).toHaveCount(5);
+    await expect(radios.first()).toBeChecked();
+    for (const radio of await radios.all()) {
+      await expect(radio).toBeInViewport({ ratio: 0.98 });
+      expect((await radio.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(panel.getByPlaceholder('Máximo')).toBeInViewport({ ratio: 0.98 });
+    const apply = panel.getByRole('button', { name: 'Aplicar filtros' });
+    await expect(apply).toBeInViewport({ ratio: 0.98 });
+    await radios.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(stock.getByRole('radio', { name: 'Disponible' })).toBeChecked();
+    await expect(panel).toContainText('Cambios pendientes');
+    await stock.getByRole('radio', { name: 'Por encargo' }).check();
+    await expect(page).toHaveURL(shop + '/buscar?category=audio');
+    if (width <= 900) {
+      await panel.getByRole('button', { name: 'Cancelar' }).click();
+      await expect.poll(() => filtersMarker(page)).toBe(false);
+      await filtersTitle(page).click();
+      await expect(radios.first()).toBeChecked();
+      await stock.getByRole('radio', { name: 'Por encargo' }).check();
+    }
+    await apply.click();
+    await expect(page).toHaveURL(/category=audio.*availability=on_order/);
+    if (width <= 900) await filtersTitle(page).click();
+    await expect(stock.getByRole('radio', { name: 'Por encargo' })).toBeChecked();
+    await radios.first().check();
+    await apply.click();
+    await expect(page).toHaveURL(shop + '/buscar?category=audio');
+    await fits(page);
   });
 }

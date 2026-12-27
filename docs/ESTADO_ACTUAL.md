@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Facilita elegir disponibilidad y precio desde el catálogo
+
+Trabajo en curso. La tienda 3db8075 está publicada con aviso por cierre parcial y respuesta temporal si el catálogo no está disponible. El panel permanece en 6b53c4b. Los filtros de catálogo y vendedor permiten elegir sin abrir un segundo menú y conservan la consulta al cancelar.
+
+Próxima acción. Validar la nueva selección en las copias con ofertas, completar la comprobación pública del mapa y revisar navegación de la app.
+
 ## 27 diciembre 2026 · Separa la interrupción del catálogo de un producto retirado
 
 Trabajo en curso. Panel 6b53c4b publicado al 100 % en eae1de2d-69a1-4420-a306-dd50c231d863. Se verificaron 588 recorridos, 42 respuestas y 74 vistas en local y producción y 16 retornos públicos. App aacd0b7 validada sin publicar, 300 recorridos, 132 pruebas de móvil, 5 de acceso simulado y exportación local iOS y Android con las ofertas privadas.

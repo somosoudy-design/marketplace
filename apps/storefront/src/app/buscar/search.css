@@ -89,7 +89,64 @@
 .search-page .filter-category-list .filter-subcategory { font-weight: 400; color: var(--text-secondary); }
 .search-page .filter-category-list input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--brand); }
 .search-page .filter-section { display: block; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
-.search-page .filter-section > span { display: block; margin-bottom: 8px; }
+.search-page .availability-choices {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:6px;
+  width:100%;
+}
+.search-page .availability-choices label {
+  position:relative;
+  grid-column:span 2;
+  cursor:pointer;
+  min-width:0;
+}
+.search-page .availability-choices label:nth-last-child(-n+2) { grid-column:span 3 }
+.search-page .availability-choices input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  min-height:0;
+  margin:0;
+  padding:0;
+  opacity:0;
+  cursor:pointer;
+}
+.search-page .availability-choices span {
+  min-height:44px;
+  height:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:5px 4px;
+  border-radius:12px;
+  border:1px solid var(--border-strong);
+  background:var(--surface);
+  text-align:center;
+  font-weight:600;
+  font-size:.8125rem;
+  color:var(--text-secondary);
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.search-page .availability-choices input:checked + span {
+  border-color:var(--brand);
+  background:var(--brand-soft);
+  color:var(--brand-pressed);
+  box-shadow:inset 0 0 0 1px var(--brand);
+  font-weight:800;
+}
+.search-page .availability-choices input:focus-visible + span {
+  outline:2px solid var(--brand);
+  outline-offset:1px;
+}
+@media(hover:hover){
+  .search-page .availability-choices label:hover span { border-color:var(--brand); color:var(--brand-pressed) }
+}
+@media(forced-colors:active){
+  .search-page .availability-choices input:checked + span { border:3px double Highlight }
+}
 .search-page .filter-form fieldset legend { float: left; width: 100%; margin-bottom: 8px; }
 .search-page .filter-form fieldset > :not(legend) { clear: both; }
 .search-page .price-inputs { display: flex; gap: 12px; }
@@ -98,7 +155,7 @@
 .search-page .filter-body :is(#price-hint, #price-error) { font-size: 13px; line-height: 1.45; margin: 8px 0 0; }
 .search-page .filter-body[data-price-error] #price-hint { display: none; }
 .search-page .price-inputs input[aria-invalid] { border-color: var(--danger); }
-.search-page .filter-body :is(input[inputmode='decimal'], select) { font-size: 16px; min-height: 44px; }
+.search-page .filter-body input[inputmode='decimal'] { font-size: 16px; min-height: 44px; }
 .search-page .filter-actions { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 20px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
 .search-page .filter-actions .button { flex: 1; min-height: 48px; font-size: 14px; padding: 10px 14px; }
 @media (max-width: 359px) {
@@ -385,7 +442,24 @@
 .search-page .stock-filter:hover .stock-filter-empty {border-color:currentColor}
 .search-page .stock-filter.selected-availability {color:var(--brand-pressed);font-weight:650}
 .search-page .filter-category-fold {margin:0;min-width:0}
-.search-page .filter-category-fold>summary {display:none}
+.search-page .filter-category-fold>summary {
+  min-height:46px;display:flex;align-items:center;gap:10px;
+  cursor:pointer;list-style:none;font-size:14px;font-weight:600;
+}
+.search-page .filter-category-fold>summary::-webkit-details-marker{display:none}
+.search-page .filter-category-fold>summary b {
+  min-width:0;margin-left:auto;color:var(--brand-pressed);font-weight:600;
+  font-size:13px;text-align:end;overflow-wrap:anywhere;
+}
+.search-page .filter-category-fold>summary::after{
+  content:"";width:7px;height:7px;box-sizing:content-box;flex:none;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);margin:-3px 4px 0 0;
+}
+.search-page .filter-category-fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.search-page .filter-form .filter-category-fold fieldset legend {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;float:none;margin:0
+}
 @media (max-width:900px) {
   .search-page .search-layout:not([data-compact-layout]){
     grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "tools" "results";gap:8px;
@@ -404,24 +478,6 @@
   .search-page .search-heading .stock-filter {white-space:nowrap}
   .search-page .filter-heading {padding-top:10px}
   .search-page .filter-draft {font-size:12px;padding-block:4px 12px}
-  .search-page .filter-category-fold>summary {
-    min-height:50px;display:flex;align-items:center;gap:10px;
-    cursor:pointer;list-style:none;font-size:14px;font-weight:600;
-  }
-  .search-page .filter-category-fold>summary::-webkit-details-marker{display:none}
-  .search-page .filter-category-fold>summary b {
-    margin-left:auto;color:var(--brand-pressed);font-weight:600;
-    font-size:13px;text-align:end;overflow-wrap:anywhere;
-  }
-  .search-page .filter-category-fold>summary::after{
-    content:"";width:7px;height:7px;box-sizing:content-box;flex:none;
-    border:solid currentColor;border-width:0 1.5px 1.5px 0;
-    transform:rotate(45deg);margin:-3px 4px 0 0;
-  }
-  .search-page .filter-category-fold[open]>summary::after{transform:rotate(225deg);margin-top:4px}
-  .search-page .filter-form .filter-category-fold fieldset legend {
-    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;float:none;margin:0
-  }
   .search-page .filter-form .filter-section {margin-top:14px;padding-top:14px}
   .search-page .filter-category-fold:not([open])+.filter-section {margin-top:2px}
   .search-page .filter-body {padding-bottom:16px}
@@ -459,11 +515,39 @@
 @media(prefers-reduced-motion:no-preference){
   .search-page .filter-category-fold>summary::after {transition:transform .16s ease}
   .search-page .stock-track{transition:border-color .16s ease}
+  .search-page .availability-choices span { transition:background-color .15s ease, border-color .15s ease, color .15s ease }
+  .search-page .availability-choices input:active + span { background:var(--brand-soft) }
   .stock-track::before{transition:transform .16s ease,background-color .16s ease}
   .stock-filter:active .stock-filter-empty::before{transform:translateX(5px);background:var(--brand)}
   .selected-availability:active .stock-track::before{transform:translateX(8px)}
 }
 
+@media(min-width:901px){
+  .search-page .filter-form .filter-section { margin-top:8px; padding-top:8px }
+  .search-page .filter-category-fold:not([open])+.filter-section { margin-top:0 }
+  .search-page .filter-category-fold > summary { min-height:44px; gap:8px }
+  .search-page .filter-category-fold > summary b { font-size:12px }
+  .search-page .filter-draft { font-size:12px; padding-block:2px 0 }
+  .search-page .filter-body { padding-bottom:8px }
+  .search-page .price-inputs { gap:8px }
+  .search-page .price-inputs input { padding-inline:8px }
+  .search-page .filter-form .price-inputs label { font-size:13px }
+  .search-page .filter-body :is(#price-hint, #price-error) { font-size:12px }
+  .search-page .filter-heading a { margin-left:auto; font-size:12px }
+  .search-page .filter-heading { gap:4px 6px; padding-top:10px }
+  .search-page .filter-actions { padding-block:8px }
+  .search-page .filter-form fieldset legend { margin-bottom:6px }
+  .search-page .filter-body :is(#price-hint,#price-error) { margin-top:4px }
+  .search-page .price-inputs input { line-height:1.3; padding-block:9px }
+  .search-page .availability-choices label { grid-column:span 3 }
+  .search-page .availability-choices label:first-child { grid-column:span 6 }
+}
+@media(max-height:600px) and (max-width:900px) {
+  .search-page .filter-form .filter-section { margin-top:8px; padding-top:10px }
+  .search-page .filter-category-fold>summary { min-height:44px }
+  .search-page .filter-body { padding-bottom:10px }
+  .search-page .filter-draft { padding-block:2px 5px }
+}
 /* A software keyboard can leave the layout viewport unchanged. */
 @media (max-width:900px){
  .search-page .filter-dialog:modal {

@@ -145,6 +145,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
   try { metadata = await publicCatalogMetadata(products.map(p => p.id)); } catch { return <Failure href={routePath} message="No pudimos cargar las opciones del catálogo." />; }
   const visibleProducts = products.filter(product => metadata[product.id]);
   const count = visibleProducts.length;
+  const resultsSummary = `${count} ${count === 1 ? 'producto' : 'productos'}${hasMore || page > 1 ? ' en esta página' : ''}`;
   const selectedCategory = categories.find(c => c.slug === category);
   const match = !taxonomy && category && visibleProducts.find(p => p.category_slug === category);
   const categoryLabel = selectedCategory?.name || (match && match.category_name
@@ -255,7 +256,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             <ResultsTitle>{onlyMatch ? <>1 resultado<span className="sr-only"> para “{q}”</span></>
               : storeIndex && !hasMore && count ? count === 1 ? '1 producto' : `${count} productos` : title}</ResultsTitle>
             {!onlyMatch && !storeDetails && !invalidRange && <p className="results-count" data-paginated={hasMore && page === 1 || undefined} role="status">
-              {count} {count === 1 ? 'producto' : 'productos'}{hasMore || page > 1 ? ' en esta página' : ''}{page > 1 ? ` · Página ${page}` : ''}
+              {resultsSummary}{page > 1 ? ` · Página ${page}` : ''}
               {q && !selection && !category && !availability && contextTitle !== 'Catálogo' && <span> · {contextTitle}</span>}
             </p>}
             {collectionHeading && selection?.subtitle && page === 1 && <p className="selection-intro">{selection.subtitle}</p>}
@@ -274,7 +275,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
               <span className="stock-track stock-filter-empty" aria-hidden="true" /> Solo disponibles
             </Link>}
         </header>
-        {showTools && <div className="catalog-tools"><SearchFilters action={routePath}
+        {showTools && <div className="catalog-tools"><SearchFilters action={routePath} resultsSummary={resultsSummary}
             categoryLabel={categoryLabel || 'Todas las categorías'} categories={
             <fieldset className="filter-categories">
               <legend>Categoría</legend>
@@ -310,13 +311,17 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
             {store && !profile && <input type="hidden" name="store" value={store} />}
             {collection && <input type="hidden" name="collection" value={collection} />}
             <input type="hidden" name="sort" value={sort} />
-            <label className="filter-section" htmlFor="catalog-availability">
-              <span id="catalog-availability-label">Disponibilidad</span>
-              <select id="catalog-availability" aria-labelledby="catalog-availability-label" name="availability" defaultValue={availability ?? ''}>
-                <option value="">Todas</option>
-                {Object.entries(availabilities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
+            <fieldset className="filter-section">
+              <legend>Disponibilidad</legend>
+              <div className="availability-choices">
+                {Object.entries({ '': 'Todas', ...availabilities }).map(([value, label]) => (
+                  <label key={value}>
+                    <input type="radio" name="availability" value={value} defaultChecked={(availability ?? '') === value} />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <fieldset className="filter-section">
               <legend>Precio en USD</legend>
               <div className="price-inputs">
@@ -329,7 +334,7 @@ export default async function CatalogResults({ query: s, profile }: { query: Cat
                   <input type="text" inputMode="decimal" enterKeyHint="done" name="max" autoComplete="off" aria-describedby="price-hint" defaultValue={single(s.max)} placeholder="Máximo" />
                 </label>
               </div>
-              <p id="price-hint" className="muted">Usa coma o punto, por ejemplo 19,90.</p>
+              <p id="price-hint" className="muted">Puedes usar 19,90 o 19.90.</p>
             </fieldset>
         </SearchFilters>
         {!invalidRange && <SearchSortControl editorial={editorial} action={routePath} value={sort} key={`sort-${JSON.stringify(s)}`}>

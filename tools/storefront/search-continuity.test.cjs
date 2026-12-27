@@ -452,7 +452,15 @@ test('a single modal form retains applied context and offers explicit cancellati
   assert.match(html, /<dialog[^>]+aria-labelledby="catalog-filter-title"/);
   assert.match(html, /Cerrar filtros sin aplicar/);
   assert.match(html, /Cancelar/);
-  assert.equal((html.match(/name="availability"/g) || []).length, 3); // Filter, applied sort and query recovery share the criterion.
+  const radios = html.match(/<input(?=[^>]*type="radio")(?=[^>]*name="availability")[^>]*>/g) || [];
+  assert.equal(radios.length, 5);
+  assert.deepEqual(radios.map(field => field.match(/value="([^"]*)"/)?.[1]), ['', 'available', 'on_order', 'in_transit', 'reservable']);
+  assert.equal(radios.filter(field => /\bchecked/.test(field)).length, 1);
+  assert.match(radios.find(field => /\bchecked/.test(field)), /value="available"/);
+  // Sort and query recovery each retain the applied state, independently of the draft.
+  const persisted = html.match(/<input(?=[^>]*type="hidden")(?=[^>]*name="availability")[^>]*>/g) || [];
+  assert.equal(persisted.length, 2);
+  assert.ok(persisted.every(field => field.includes('value="available"')));
   assert.match(html, /Filtros aplicados/);
 });
 

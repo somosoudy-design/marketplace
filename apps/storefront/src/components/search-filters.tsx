@@ -17,6 +17,7 @@ export function SearchFilters({
   children,
   categories,
   categoryLabel,
+  resultsSummary,
   active,
   clearHref,
   applied,
@@ -28,6 +29,7 @@ export function SearchFilters({
   children: ReactNode;
   categories: ReactNode;
   categoryLabel: string;
+  resultsSummary: string;
   active: number;
   clearHref?: string;
   applied: readonly string[];
@@ -48,7 +50,7 @@ export function SearchFilters({
   const resetDraft = useCallback(() => {
     form.current?.reset();
     setCategory(categoryLabel);
-    if (fold.current) fold.current.open = !mobile.current;
+    if (fold.current) fold.current.open = false;
     clearPriceError(form.current);
     setProblem(initialProblem?.message ?? null);
     if (initialProblem) {
@@ -332,7 +334,7 @@ export function SearchFilters({
                   ? 'Cambios pendientes de aplicar'
                   : active
                     ? 'Filtros aplicados'
-                    : 'Ajusta los filtros y pulsa Aplicar'}
+                    : resultsSummary}
           </p>
           <div className="filter-body" data-price-error={!!problem || undefined}>
             <details ref={fold} className="filter-category-fold">
@@ -367,11 +369,6 @@ export function SearchFilters({
         .search-page .filter-category-fold > summary b { display: none; }
         .search-page .filter-form .filter-category-fold > summary::after { margin-left:auto; }
         .search-page #catalog-results { scroll-margin-top: calc(var(--sticky-header-height,108px) + 12px); }
-        @media (min-width: 901px) {
-          .search-page .filter-category-fold > summary { font-size:14px; font-weight:600; }
-          .search-page .filter-category-fold > summary::after { content:"+"; margin-left:auto; }
-          .search-page .filter-category-fold[open] > summary::after { content:"−"; }
-        }
         @media (max-width: 900px) {
           .search-page .search-layout .catalog-tools { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-areas:"filters" "sort"; position:static; }
           .search-page .catalog-tools::before { content:none; }
