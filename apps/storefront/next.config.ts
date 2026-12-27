@@ -21,7 +21,7 @@ const config: NextConfig = {
         source: '/auth/callback',
         headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
-      ...['/cuenta', '/registro', '/recuperar', '/carrito', '/favoritos', '/checkout', '/direcciones',
+      ...['/cuenta/:path*', '/registro', '/recuperar', '/carrito', '/favoritos', '/checkout', '/direcciones',
         '/notificaciones', '/pedidos/:path*', '/pagar/:path*', '/auth/:path*', '/api/:path*'].map(source => ({
         source,
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],

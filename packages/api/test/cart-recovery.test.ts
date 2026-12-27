@@ -1,7 +1,14 @@
 import { createPersistentIntentStore, intentStorageKey, canonicalIntentPayload } from '@kora/core';
 import { expect, it, vi } from 'vitest';
-import type { CheckoutSummary } from '../src/types';
-import { checkCartAddition, checkedCartSummary, pendingCartAdditions } from '../src/cart-recovery';
+import type { CheckoutSummary, ProductDetail } from '../src/types';
+import {
+  checkCartAddition,
+  checkedCartSummary,
+  pendingCartAdditions,
+  additionProductId,
+  matchingAdditionProduct,
+  pendingAdditionDescription,
+} from '../src/cart-recovery';
 
 const a = 'buyer:a';
 const variantId = 'a0a00000-0000-4000-8000-000000000110';
@@ -183,4 +190,51 @@ it('never submits for another actor', async () => {
   const { row, store, access, cancelIntent } = await prepare();
   await expect(checkCartAddition(access, store, 'other', row)).rejects.toThrow();
   expect(cancelIntent).not.toHaveBeenCalled();
+});
+
+it('allows two products travelling together even when line_count is one', async () => {
+  const together = { ...summary, groups: [{ lines: [line, { ...line, variant_id: second }] }] } as CheckoutSummary;
+  const { summaryReviewed, check } = await prepare();
+  summaryReviewed.mockResolvedValueOnce(together);
+  expect((await check()).summary).toBe(together);
+});
+it('also accepts distinct deliveries, one of them with multiple products', () => {
+  const split = {
+    ...summary,
+    line_count: 2,
+    groups: [
+      { lines: [line, { ...line, variant_id: second }] },
+      { lines: [{ ...line, variant_id: second.slice(0, -1) + '4' }] },
+    ],
+  } as CheckoutSummary;
+  expect(checkedCartSummary(split)).toBe(split);
+});
+it('rejects empty groups and duplicate options within a single delivery', () => {
+  for (const lines of [[], [line, { ...line, variant_id: variantId.toUpperCase() }]]) {
+    expect(() => checkedCartSummary({ ...summary, groups: [{ lines }] } as CheckoutSummary)).toThrow();
+  }
+});
+
+it('treats a product reference as an optional display hint, never an operation parameter', async () => {
+  const { row } = await prepare();
+  const productId = 'a0a00000-0000-4000-8000-000000000001';
+  const item = { id: productId, title: 'Audífonos', variants: [{ id: variantId }] } as ProductDetail;
+  const withId = { ...row, intent: { ...row.intent, productId } };
+  expect(additionProductId(row)).toBeUndefined();
+  expect(matchingAdditionProduct(row, item)).toBeNull();
+  expect(additionProductId(withId)).toBe(productId);
+  expect(matchingAdditionProduct(withId, item)).toEqual(item);
+  expect(matchingAdditionProduct(withId, { ...item, id: second })).toBeNull();
+  expect(matchingAdditionProduct(withId, { ...item, variants: [] })).toBeNull();
+  expect(pendingAdditionDescription(withId, empty, item).title).toBe('Audífonos');
+  expect(pendingAdditionDescription(row, empty, item).title).toBeUndefined();
+});
+it('retains only a public catalog identifier for a new attempt, outside the original payload', async () => {
+  const { store, map, row } = await prepare();
+  await store.complete(row.intent);
+  const scopeWithId = { ...scope, productId: second };
+  const fresh = await store.prepare(scopeWithId, original);
+  expect(fresh.payloadJson).toBe(row.intent.payloadJson);
+  const items = await pendingCartAdditions(store, a, [...map.keys()]);
+  expect(additionProductId(items[0])).toBe(second);
 });

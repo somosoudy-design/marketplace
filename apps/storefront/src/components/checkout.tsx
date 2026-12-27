@@ -24,12 +24,14 @@ import { PurchaseHelp } from './offer';
 import { assertBuyerActor, captureBuyerApi } from '@/lib/actor-api';
 import { checkoutIntentKey, clearCheckoutIntent, restoreCheckoutIntent, persistCheckoutIntent, type CheckoutIntent } from '@/lib/checkout-intent';
 import { useAccount } from '@/lib/providers';
+import {useAdditionCheck} from './cart-recovery';
 import { PendingCartMerge } from './guest-sync';
 const steps = ['Dirección', 'Entregas', 'Plan de pago', 'Revisión'];
 type Intent = CheckoutIntent;
 export function Checkout({ buyerId }: { buyerId: string }) {
   const { cartSyncing, cartSyncError } = useAccount();
-  const cartBlocked = cartSyncing || !!cartSyncError;
+  const additions = useAdditionCheck(buyerId);
+  const cartBlocked = cartSyncing || !!cartSyncError || additions.blocked;
   const router = useRouter(),
     qc = useQueryClient();
   const [step, setStep] = useState(0);
@@ -369,6 +371,14 @@ export function Checkout({ buyerId }: { buyerId: string }) {
   // Existing persisted attempts remain recoverable above, even while a new guest merge needs attention.
   if (cartSyncing) return <section className="state" role="status">Incorporando tus productos…</section>;
   if (cartSyncError) return <PendingCartMerge key={buyerId} atCheckout />;
+  if (additions.unreadable || additions.next) return (
+    <section className="state" data-testid="checkout-add-pending">
+      <h1>Revisa tu carrito</h1>
+      <p>Comprueba el último cambio antes de continuar con la compra.</p>
+      <Link prefetch={false} href={withPlan('/carrito',plan)} className="button">Volver al carrito</Link>
+    </section>
+  );
+  if (additions.blocked) return <section className="state" role="status">Actualizando tu carrito…</section>;
   const s = preview.data?.summary ?? snapshot;
   const displayedPayments = s && preview.data?.code ? presentServerSchedule(s.schedule) : null;
   const dueToday = displayedPayments?.singlePaymentDueToday;

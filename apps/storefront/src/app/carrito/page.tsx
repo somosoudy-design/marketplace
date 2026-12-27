@@ -31,6 +31,7 @@ import { assertBuyerActor, captureBuyerApi } from '@/lib/actor-api';
 import { guestCart } from '@/lib/guest-storage';
 import { useGuestCartState } from '@/lib/guest-hooks';
 import { guestCartView, readGuestCartCatalog, type GuestCartLine } from '@/lib/guest-cart-view';
+import { AdditionCheck, useAdditionCheck } from '@/components/cart-recovery';
 import { PendingCartMerge } from '@/components/guest-sync';
 import { authHref } from '@/lib/auth-return';
 import { matchingCartProduct, quantityLimitLabel } from '@/lib/purchase-context';
@@ -85,6 +86,7 @@ function Line({
   line,
   buyerId,
   guestQuantity,
+  locked = false,
   href,
   priceKnown = true,
   dispatchStage,
@@ -94,6 +96,7 @@ function Line({
   line: CartLine;
   buyerId?: string;
   guestQuantity?: (quantity: number) => Promise<void>;
+  locked?: boolean;
   href?: string;
   priceKnown?: boolean;
   dispatchStage?: string | null;
@@ -142,7 +145,7 @@ function Line({
     },
   });
   const changeQuantity = (quantity: number) => {
-    if (writing.current || update.isPending) return;
+    if (locked || writing.current || update.isPending) return;
     if (buyerId && typeof navigator !== 'undefined' && !navigator.onLine) {
       setOfflineChange(true);
       return;
@@ -238,7 +241,7 @@ function Line({
             quantity={line.quantity}
             maximum={line.max_quantity}
             label={line.title}
-            editable={priceKnown && line.issue !== 'unavailable' && line.issue !== 'sold_out'}
+            editable={!locked && priceKnown && line.issue !== 'unavailable' && line.issue !== 'sold_out'}
             pending={update.isPending}
             onChange={changeQuantity}
           />
@@ -247,7 +250,7 @@ function Line({
             ref={removeButton}
             aria-expanded={remove}
             aria-label={`Eliminar ${line.title}`}
-            disabled={update.isPending}
+            disabled={locked || update.isPending}
             onClick={() => setRemove(true)}
           >
             <Trash2 size={17} />
@@ -289,7 +292,7 @@ function Line({
           <button disabled={update.isPending} autoFocus onClick={cancelRemoval}>
             Conservar
           </button>
-          <button disabled={update.isPending} onClick={() => changeQuantity(0)}>
+          <button disabled={locked || update.isPending} onClick={() => changeQuantity(0)}>
             Quitar
           </button>
         </div>
@@ -310,7 +313,10 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
   const [planNotice, setPlanNotice] = useState<{ source?: string; text: string }>({ text: '' });
   const qc = useQueryClient();
   const { cartSyncing, cartSyncError } = useAccount();
-  const updating = useIsMutating({ mutationKey: ['cart-write', buyerId] }) > 0;
+  const additions = useAdditionCheck(buyerId);
+  const writing = useIsMutating({ mutationKey: ['cart-write', buyerId] }) > 0;
+  const updating = additions.blocked || writing;
+  const needsReview = !!cartSyncError || !!additions.next || additions.unreadable;
   const cart = useQuery({
     queryKey: ['cart', buyerId],
     queryFn: async () => {
@@ -364,32 +370,64 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
     cartSyncError,
     router,
   ]);
+  const pending = (
+    <>
+      <PendingCartMerge />
+      {!cartSyncing && !cartSyncError && <AdditionCheck state={additions} cart={cart.data} />}
+    </>
+  );
   if (!cartSyncing && cart.fetchStatus === 'paused')
     return (
-      <section className="state" role="status">
-        <h1>Sin conexión</h1>
-        <p>Actualizaremos tu carrito al recuperar la conexión para verificar precios y disponibilidad.</p>
-        <Link prefetch={false} className="button secondary" href="/buscar">
-          Seguir explorando
-        </Link>
-      </section>
+      <div className="wrap cart-page">
+        {pending}
+        <section className="state" role="status">
+          <h1>Sin conexión</h1>
+          <p>Actualizaremos tu carrito al recuperar la conexión para verificar precios y disponibilidad.</p>
+          <Link prefetch={false} className="button secondary" href="/buscar">
+            Seguir explorando
+          </Link>
+        </section>
+      </div>
     );
   if (cartSyncing || cart.isPending)
     return (
-      <section className="state" role="status">
-        {cartSyncing ? 'Incorporando tus productos…' : 'Cargando tu carrito…'}
-      </section>
+      <div className="wrap cart-page">
+        {pending}
+        <section className="state" role="status">
+          {cartSyncing ? 'Incorporando tus productos…' : 'Cargando tu carrito…'}
+        </section>
+      </div>
     );
   if (cart.isError)
     return (
-      <section className="state" role="alert">
-        <h1>No pudimos cargar tu carrito</h1>
-        <button className="button" onClick={() => cart.refetch()}>
-          Volver a intentar
-        </button>
-      </section>
+      <div className="wrap cart-page">
+        {pending}
+        <section className="state" role="alert">
+          <h1>No pudimos cargar tu carrito</h1>
+          <button className="button" onClick={() => cart.refetch()}>
+            Volver a intentar
+          </button>
+        </section>
+      </div>
     );
-  if (!cart.data.line_count) return <EmptyCart />;
+  if (!cart.data.line_count)
+    return (
+      <div className="wrap cart-page">
+        {needsReview && (
+          <div className="cart-title-row">
+            <h1 className="cart-heading">Carrito</h1>
+          </div>
+        )}
+        {pending}
+        {needsReview ? (
+          <Link className="text-link" prefetch={false} href="/buscar">
+            Seguir explorando <ArrowRight size={16} />
+          </Link>
+        ) : (
+          <EmptyCart />
+        )}
+      </div>
+    );
   const lines = cart.data.groups.flatMap((g) => g.lines);
   const units = lines.reduce((n, l) => n + l.quantity, 0);
   const fullPlan =
@@ -399,6 +437,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
   const checkoutBlocked = updating || cart.isFetching || !!cartSyncError || !selectedPlan.code;
   const guardCheckout = (event: { preventDefault(): void }) => {
     if (
+      updating ||
       qc.isMutating({ mutationKey: ['cart-write', buyerId] }) ||
       cart.isFetching ||
       cartSyncError ||
@@ -409,6 +448,9 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
   return (
     <div className="wrap cart-page">
       <CartHeading units={units} />
+      <div id="cart-pending-actions" tabIndex={-1}>
+        {pending}
+      </div>
       <div className="cart-layout">
         <div className="cart-products">
           {cart.data.groups.map((g, index) => (
@@ -426,7 +468,7 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
                 </p>
               </header>
               {g.lines.map((l) => (
-                <Line key={l.variant_id} line={l} buyerId={buyerId} />
+                <Line key={l.variant_id} line={l} buyerId={buyerId} locked={needsReview || writing} />
               ))}
             </section>
           ))}
@@ -515,9 +557,15 @@ function BuyerCart({ buyerId, preference }: { buyerId: string; preference?: stri
                 Continuar con la compra
               </Link>
             )}
-            <Link prefetch={false} className="text-link" href="/buscar">
-              Seguir explorando <ArrowRight size={16} />
-            </Link>
+            {needsReview ? (
+              <a className="text-link" href="#cart-pending-actions">
+                Revisar cambios <ArrowRight size={16} />
+              </a>
+            ) : (
+              <Link prefetch={false} className="text-link" href="/buscar">
+                Seguir explorando <ArrowRight size={16} />
+              </Link>
+            )}
           </div>
           <PurchaseHelp from="/carrito" />
         </aside>
@@ -704,10 +752,7 @@ function CartContent() {
       </section>
     );
   return session ? (
-    <>
-      <PendingCartMerge key={'pending:' + session.user.id} />
-      <BuyerCart key={session.user.id} buyerId={session.user.id} preference={preference} />
-    </>
+    <BuyerCart key={session.user.id} buyerId={session.user.id} preference={preference} />
   ) : (
     <GuestCart preference={preference} />
   );

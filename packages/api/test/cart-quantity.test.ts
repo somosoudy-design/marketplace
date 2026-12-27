@@ -3,7 +3,7 @@ import { cartAdditionReceipt, changeCartQuantity } from '../src/cart-quantity';
 const v = 'v1';
 const row = (quantity: number, variant_id = v) => ({ variant_id, quantity });
 const cart = (...lines: ReturnType<typeof row>[]) => ({
-  line_count: lines.length,
+  line_count: lines.length ? 1 : 0,
   groups: lines.length ? [{ lines }] : [],
 });
 function fake(receipt: unknown, summary = cart(row(2))) {
@@ -50,6 +50,8 @@ for (const [i, receipt] of [null, row(0), row(-1), row(2, 'other'), row(3), row(
   });
 for (const [i, invalid] of [
   { ...cart(), line_count: 1 },
+  { groups: [{ lines: [] }], line_count: 1 },
+  { ...cart(row(1, 'v2'), row(2, 'v3')), line_count: 2 },
   cart(row(1), row(1)),
   cart(row(-1, 'other')),
   cart(row(2)),

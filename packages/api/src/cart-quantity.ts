@@ -37,7 +37,9 @@ function confirmed(summary: Summary | null, id: string, quantity: number) {
   if (!summary || !Array.isArray(summary.groups) || summary.groups.some((g) => !Array.isArray(g?.lines))) return false;
   const lines = summary.groups.flatMap((g) => g.lines);
   if (
-    lines.length !== summary.line_count ||
+    // The reviewed summary counts delivery groups. Several options can travel together.
+    summary.groups.length !== summary.line_count ||
+    summary.groups.some((group) => !group.lines.length) ||
     lines.some((l) => !l?.variant_id || !Number.isSafeInteger(l.quantity) || l.quantity < 1)
   )
     return false;

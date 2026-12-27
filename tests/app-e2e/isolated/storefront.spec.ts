@@ -1,3 +1,4 @@
+import { interruptions, verifyInterruption } from './cart-recovery';
 import { transfers, verifyTransfer } from './guest-transfer';
 import { cartCases, quantityDemo, variantId } from './cart-quantity';
 import { savedItems } from './saved-items';
@@ -1959,3 +1960,51 @@ for (const scenario of transfers)
     await page.setViewportSize({ width: 320, height: 620 });
     await verifyTransfer(page, 'web', scenario, signIn, fits);
   });
+
+for (const scenario of interruptions)
+  test('Cambio interrumpido · ' + scenario, async ({page})=>{
+    await page.setViewportSize({width:scenario==='sin guardar'?390:320,height:650});
+    await verifyInterruption(page,'web',scenario,signIn,fits);
+  });
+
+test('Cambio interrumpido · otra pestaña conserva la reserva mientras la primera sigue enviando', async ({page,context})=>{
+ await signIn(page);
+ const cart=await context.newPage();
+ await open(cart,'/carrito');
+ await expect(cart.getByTestId('cart-checkout')).toBeEnabled();
+ const requests:unknown[]=[],confirmed:unknown[]=[];
+ let finish!:()=>void;
+ const hold=new Promise<void>(resolve=>{finish=resolve});
+ const headers={'access-control-allow-origin':shop,'access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'};
+ await page.route(quickApi+'cart_add_intent',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204});
+  requests.push(route.request().postDataJSON());await hold;return route.abort();
+ });
+ await cart.route(quickApi+'cart_cancel_intent',async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204});
+  confirmed.push(route.request().postDataJSON());
+  return route.fulfill({headers,json:{operation:'add',state:'cancelled',replayed:false}});
+ });
+ try{
+  await open(page,quickPath);
+  const dialog=await showChoice(page);
+  await dialog.getByTestId('quick-add').click();
+  await expect.poll(()=>requests.length).toBe(1);
+  const check=cart.getByTestId('cart-check-add');
+  await expect(check).toBeEnabled();
+  await expect(cart.getByTestId('cart-checkout')).toBeDisabled();
+  await check.click();
+  await expect(cart.getByTestId('cart-add-recovery')).toContainText('No pudimos confirmar');
+  expect(confirmed).toEqual([]);
+  finish();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(check).toBeEnabled();
+  await check.click();
+  await expect(cart.getByTestId('cart-revisit-product')).toBeVisible();
+  await expect(cart.getByTestId('cart-checkout')).toBeEnabled();
+  expect(requests).toHaveLength(1);
+  const original=requests[0] as {p_idempotency_key:string};
+  expect(confirmed).toEqual([{p_operation:'add',p_payload:{variant_id:variantId,quantity:1},p_idempotency_key:original.p_idempotency_key}]);
+  await fits(cart);
+ }finally{finish();await cart.close()}
+});

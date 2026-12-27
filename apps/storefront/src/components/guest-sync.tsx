@@ -1,4 +1,5 @@
 'use client';
+import { checkedCartSummary } from '@kora/api';
 import { variantDisplayTitle } from '@kora/core';
 import { AlertCircle, ChevronDown, RefreshCw, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -43,7 +44,7 @@ export function PendingCartMerge({ atCheckout = false }: { atCheckout?: boolean 
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [remove, setRemove] = useState<string | null>(null);
+  const [selection, setRemove] = useState<{ key: string; id: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const pending = useQuery({
@@ -56,13 +57,17 @@ export function PendingCartMerge({ atCheckout = false }: { atCheckout?: boolean 
   if (!actor) return null;
   if (!cartSyncError)
     return notice && !cartSyncing ? (
-      <div className="wrap">
+      <div className={atCheckout ? 'wrap' : 'cart-recovery'}>
         <p className="sync-confirmed" role="status">
           {notice}
         </p>
       </div>
     ) : null;
   const lines = pending.data?.lines ?? [];
+  const remove =
+    selection && pending.data?.key === selection.key && lines.some((line) => line.variant_id === selection.id)
+      ? selection.id
+      : null;
   const cancel = () => {
     if (!running.current) {
       setRemove(null);
@@ -99,7 +104,7 @@ export function PendingCartMerge({ atCheckout = false }: { atCheckout?: boolean 
         );
         await bound.assertCurrent();
         if (result.state === 'completed') {
-          const summary = await bound.api.cart.summaryReviewed();
+          const summary = checkedCartSummary(await bound.api.cart.summaryReviewed());
           await bound.assertCurrent();
           qc.setQueryData(['cart', actor], summary);
           await guestCart.completeMerge(reserved);
@@ -134,7 +139,7 @@ export function PendingCartMerge({ atCheckout = false }: { atCheckout?: boolean 
         ? lines.length + ' productos pendientes'
         : 'Carrito pendiente';
   return (
-    <div className="wrap sync-area">
+    <div className={atCheckout ? 'wrap sync-area' : 'cart-recovery'}>
       <section className="sync-card" data-testid="cart-sync-pending" aria-busy={disabled}>
         <div className="sync-content">
           <h2 className="sync-heading">
@@ -193,7 +198,7 @@ export function PendingCartMerge({ atCheckout = false }: { atCheckout?: boolean 
                     onClick={(event) => {
                       trigger.current = event.currentTarget;
                       setFailure(null);
-                      setRemove(line.variant_id);
+                      if (pending.data) setRemove({ key: pending.data.key, id: line.variant_id });
                     }}
                   >
                     <Trash2 size={18} aria-hidden />

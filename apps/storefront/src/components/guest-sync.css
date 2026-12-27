@@ -197,3 +197,54 @@
     transform: scale(0.97);
   }
 }
+
+.cart-recovery {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 16px;
+}
+.cart-recovery .sync-confirmed {
+  margin: 0;
+}
+.cart-recovery .sync-card .sync-content p.error {
+  color: var(--danger);
+}
+.cart-recovery .sync-card .sync-content strong {
+  color: var(--text);
+}
+.cart-recovery .sync-card button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-width: 740px) {
+  .cart-recovery {
+    margin-bottom: 12px;
+  }
+}
+
+#cart-pending-actions {
+  scroll-margin-top: 145px;
+}
+
+.cart-recovery .sync-selection {
+  display: grid;
+  gap: 2px;
+}
+.cart-recovery .sync-selection span {
+  font-size: 13px;
+}
+.cart-recovery .sync-confirmed:has(a) {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--surface);
+  color: var(--text);
+}
+.cart-recovery .sync-confirmed a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

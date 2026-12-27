@@ -1,5 +1,6 @@
 // Typed, error-normalized access to the marketplace backend. Shared by the Expo app and the web panel.
 import {cartAdditionReceipt} from './cart-quantity';
+import {checkedCartSummary} from './cart-recovery';
 import {cartMergeReceipt, cartCancellationReceipt, favoritesMergeReceipt} from './guest-receipts';
 import {favoriteEntries,type FavoriteEntry} from './favorite-state';
 // All business rules (prices, stock, rates, balances, permissions) are enforced in the database; this layer only
@@ -242,7 +243,7 @@ export function createApi(client: KoraClient) {
   };
 
   const cart = {
-    summaryReviewed: (addressId?: string | null) => run<CheckoutSummary>(rpc('cart_summary_reviewed', { p_address_id: addressId ?? null })),
+    summaryReviewed: (addressId?: string | null) => run<CheckoutSummary>(rpc('cart_summary_reviewed', { p_address_id: addressId ?? null })).then(checkedCartSummary),
     /** Terminal server cancellation; never discard a local reservation before this is confirmed. */
     cancelIntent: (intent: CartCancelInput, idempotencyKey: string) =>
       run<CartIntentCancellation>(rpc('cart_cancel_intent', { p_operation: intent.operation, p_payload: intent.payload, p_idempotency_key: idempotencyKey }))

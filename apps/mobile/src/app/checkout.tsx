@@ -3,7 +3,7 @@ import { ApiError, type CheckoutSummary, type ReviewedCheckoutSummary, type Deli
 import { describeEtaDates, formatOfferPrice, productConditionLabel, safePlanCode, withPlan, chooseOfferedPlan, paymentPlanTitle, paymentPlanDescription, presentServerSchedule, variantDisplayTitle } from '@kora/core';
 import { palette } from '@kora/design-tokens';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useFocusEffect, useNavigation, useLocalSearchParams } from 'expo-router';
+import { router, Stack, type Href, useFocusEffect, useNavigation, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, findNodeHandle, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -29,6 +29,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { ScalePressable } from '@/components/ui/Pressable';
 import { useTheme } from '@/theme';
 import { authTarget } from '@/lib/auth-navigation';
+import {useAdditionCheck} from '@/components/catalog/CartRecovery';
 import { PendingCartMerge } from '@/components/catalog/PendingCartMerge';
 import { ScreenErrorBoundary } from '@/components/ErrorBoundary';
 
@@ -60,6 +61,7 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
   const qc = useQueryClient();
   const navigation = useNavigation();
   const { cartSyncing, cartSyncError } = useAuth();
+  const additions = useAdditionCheck(buyerId);
   const addresses = useAddresses();
   const [step, setStep] = useState(0);
   const [deliveryIndex, setDeliveryIndex] = useState(0);
@@ -139,7 +141,7 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
       }
       throw new Error('No pudimos actualizar las opciones. Intenta de nuevo.');
     },
-    enabled: restored && !restoreError && !preparing && !cartSyncing && !cartSyncError && addresses.isSuccess && !confirming,
+    enabled: restored && !restoreError && !preparing && !cartSyncing && !cartSyncError && !additions.blocked && addresses.isSuccess && !confirming,
     staleTime: 0,
     placeholderData: keepPreviousData,
   });
@@ -339,6 +341,12 @@ function CheckoutSession({ buyerId, requestedPlan }: { buyerId: string; requeste
     <PendingCartMerge />
     <Button title="Volver al carrito" variant="secondary" onPress={() => router.replace('/cart')} />
   </ScrollView>;
+  if (additions.unreadable || additions.next) return <ScrollView testID="checkout-add-pending" style={{flex:1,backgroundColor:t.colors.background}} contentContainerStyle={{padding:24,gap:14,maxWidth:640,width:'100%',alignSelf:'center'}}>
+    <Text variant="title" align="center">Revisa tu carrito</Text>
+    <Text align="center" color="textSecondary">Comprueba el último cambio antes de continuar con la compra.</Text>
+    <Button title="Volver al carrito" onPress={()=>router.replace(withPlan('/cart',plan) as Href)} />
+  </ScrollView>;
+  if (additions.blocked) return <View style={{padding:24,gap:16}}><ActivityIndicator/><Text align="center">Actualizando tu carrito…</Text></View>;
   if (addresses.isError) return <ErrorState error={addresses.error} onRetry={() => addresses.refetch()} />;
   if (preview.isError && !s) return <ErrorState error={preview.error} onRetry={() => preview.refetch()} />;
   if (!s) return <View style={{ padding: 16, gap: 14, backgroundColor: t.colors.background, flex: 1 }}><Skeleton height={65} /><Skeleton height={200} radius={t.radii.lg} /></View>;

@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Recuperar el carrito desde la tienda y la app sin duplicar productos
+
+Trabajo en curso. Panel a95c7a2 publicado y verificado (562 recorridos locales, 8 controles de ofertas, 42 comprobaciones públicas, 74 de presentación y 16 enlaces con filtros). Recuperación voluntaria del carrito, separación entre cuentas y lectura por grupos de entrega. Preferencias se suma a las páginas privadas y se conserva la identidad de la tienda sin repetir propiedades. Verificaciones dirigidas con datos locales en ambos motores (26 tienda, 24 app), 341 pruebas API, 303 de tienda sin el ajuste privado, tipos y lint. Sin alterar datos ni permisos.
+
+Próxima acción. Revisar las copias de entrega con ofertas, validar el sitio completo y seguir con el inicio y la navegación de catálogo.
+
 ## 26 diciembre 2026 · Comprobar la respuesta de un cambio de carrito interrumpido
 
 Trabajo en curso. Lógica compartida de recuperación aún sin activar. Solo lee solicitudes de la misma cuenta y comprueba tanto la respuesta histórica como el carrito actual antes de liberar una solicitud. Pasaron las 334 pruebas de la API y su revisión de tipos. Sin migraciones.

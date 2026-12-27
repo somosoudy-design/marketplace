@@ -6,7 +6,7 @@ import {
   type PersistentIntent,
 } from '@kora/core';
 import { cartCancellationReceipt } from './guest-receipts';
-import type { CartCancelInput, CheckoutSummary } from './types';
+import type { CartCancelInput, CheckoutSummary, ProductDetail } from './types';
 
 type Store = ReturnType<typeof createPersistentIntentStore>;
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -64,7 +64,7 @@ export function checkedCartSummary(cart: CheckoutSummary): CheckoutSummary {
   if (
     !cart ||
     !Array.isArray(cart.groups) ||
-    cart.groups.some((group) => !Array.isArray(group?.lines)) ||
+    cart.groups.some((group) => !Array.isArray(group?.lines) || !group.lines.length) ||
     !Array.isArray(cart.plans) ||
     !Number.isSafeInteger(cart.issues) ||
     cart.issues < 0 ||
@@ -74,7 +74,8 @@ export function checkedCartSummary(cart: CheckoutSummary): CheckoutSummary {
     throw fail();
   const lines = cart.groups.flatMap((group) => group.lines);
   if (
-    lines.length !== cart.line_count ||
+    // In checkout_private, line_count increments once per delivery group, not per SKU.
+    cart.groups.length !== cart.line_count ||
     lines.some(
       (line) =>
         typeof line?.variant_id !== 'string' ||
@@ -135,17 +136,40 @@ export async function checkCartAddition(access: Access, store: Store, actorId: s
         : 'El cambio ya se había guardado. Ahora tienes ' +
           (units === 1 ? '1 unidad' : units + ' unidades') +
           ' de esta opción.';
-  return { summary, notice };
+  return { summary, notice, cancelled: result.state === 'cancelled', currentUnits: units };
 }
 
-export function pendingAdditionDescription(row: PendingAddition, cart?: CheckoutSummary) {
+// Older attempts carry only the option ID. A product ID is an optional display hint,
+// outside the payload and key. It cannot change the operation, price or quantity.
+export function additionProductId(row?: PendingAddition) {
+  const id = (row?.intent as (PersistentIntent & { productId?: unknown }) | undefined)?.productId;
+  return typeof id === 'string' && uuid.test(id) ? id : undefined;
+}
+export function matchingAdditionProduct(row?: PendingAddition, product?: ProductDetail | null) {
+  return row &&
+    product &&
+    product.id === additionProductId(row) &&
+    product.variants?.some((option) => option.id === row.intent.slot)
+    ? product
+    : null;
+}
+
+export function pendingAdditionDescription(
+  row: PendingAddition,
+  cart?: CheckoutSummary,
+  product?: ProductDetail | null,
+) {
   const current = cart?.groups.flatMap((group) => group.lines).find((line) => line.variant_id === row.intent.slot);
   const when = new Date(row.intent.createdAt).toLocaleString('es-VE', {
     day: 'numeric',
     month: 'short',
-    hour: 'numeric',
+    hour: '2-digit',
+    hourCycle:'h23',
     minute: '2-digit',
   });
   const units = row.quantity === 1 ? '1 unidad' : row.quantity + ' unidades';
-  return [current?.title, units, when].filter(Boolean).join(' · ');
+  return {
+    title: current?.title ?? matchingAdditionProduct(row, product)?.title,
+    detail: units + (row.quantity === 1 ? ' solicitada' : ' solicitadas') + ' · ' + when,
+  };
 }

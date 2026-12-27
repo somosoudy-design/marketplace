@@ -1,3 +1,4 @@
+import { checkedCartSummary } from '@kora/api';
 import { variantDisplayTitle } from '@kora/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -23,7 +24,7 @@ export function PendingCartMerge() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [remove, setRemove] = useState<GuestLine | null>(null);
+  const [selection, setRemove] = useState<{ key: string; line: GuestLine } | null>(null);
   const pending = useQuery({
     queryKey: ['pending-guest-merge', user?.id, cartSyncError],
     queryFn: () => guestCart.pendingMerge(user!.id),
@@ -34,6 +35,12 @@ export function PendingCartMerge() {
   if (!user) return null;
   if (!cartSyncError) return notice && !cartSyncing ? <Banner tone="success" body={notice} /> : null;
   const lines = pending.data?.lines ?? [];
+  const remove =
+    selection &&
+    pending.data?.key === selection.key &&
+    lines.some((line) => line.variant_id === selection.line.variant_id)
+      ? selection.line
+      : null;
   const reconcilePending = async () => {
     if (!pending.data || !remove || running.current || cartSyncing) return;
     const reserved = pending.data;
@@ -61,7 +68,7 @@ export function PendingCartMerge() {
       );
       await bound.assertCurrent();
       if (result.state === 'completed') {
-        const summary = await bound.api.cart.summaryReviewed();
+        const summary = checkedCartSummary(await bound.api.cart.summaryReviewed());
         await bound.assertCurrent();
         qc.setQueryData(['cart', user.id, null], summary);
         await guestCart.completeMerge(reserved);
@@ -179,7 +186,7 @@ export function PendingCartMerge() {
                   disabled={disabled}
                   onPress={() => {
                     setError(null);
-                    setRemove(line);
+                    if (pending.data) setRemove({ key: pending.data.key, line });
                   }}
                 >
                   <Icon name="trash" size={19} color={colors.textSecondary} />

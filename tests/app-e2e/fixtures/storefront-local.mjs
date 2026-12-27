@@ -650,7 +650,7 @@ const sellerData = {
       : null,
   my_google_link_recovery_status: () => null,
   cart_summary: () => ({ items: [], line_count: 0, total_usd: 0 }),
-  cart_summary_reviewed: () => ({ items: [], line_count: 0, total_usd: 0 }),
+  cart_summary_reviewed: () => ({ ...cart({}), groups: [], line_count: 0, issues: 0, plans: [], plan: null, items_usd: 0, total_usd: 0, can_place: false }),
 };
 
 export function storefrontFixture() {

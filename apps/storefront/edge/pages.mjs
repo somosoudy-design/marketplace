@@ -1,7 +1,7 @@
 // Only the public, build-time skeleton is eligible. No cart, session, account
 // information or prices are ever placed in this directory at request time.
 const publicPages = ['contacto', 'devoluciones', 'privacidad', 'terminos'];
-const privatePages = ['cuenta', 'carrito', 'checkout', 'direcciones', 'favoritos', 'notificaciones',
+const privatePages = ['cuenta', 'cuenta/preferencias', 'carrito', 'checkout', 'direcciones', 'favoritos', 'notificaciones',
   'pedidos', 'recuperar', 'registro', 'eliminar-cuenta'];
 export const shellPages = [...publicPages, ...privatePages];
 export const assetPath = (build, page, rsc) => '/_mayami/' + build + '/' + page + (rsc ? '.rsc.txt' : '.html.txt');

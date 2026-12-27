@@ -133,6 +133,7 @@ const base = {
       ),
   },
   '@/components/guest-sync': { PendingCartMerge: () => null },
+  '@/components/cart-recovery': { AdditionCheck: () => null, useAdditionCheck: () => ({ blocked: false }) },
 };
 base['@/lib/purchase-context'] = load('apps/storefront/src/lib/purchase-context.ts', base);
 base['@/lib/dispatch'] = load('apps/storefront/src/lib/dispatch.ts', base);

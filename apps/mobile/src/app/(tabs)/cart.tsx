@@ -1,4 +1,4 @@
-import type { CartLine, DeliveryGroup } from '@kora/api';
+import { canFeature, type CartLine, type DeliveryGroup } from '@kora/api';
 import {
   convertFromUSD,
   describeDispatchStage,
@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProductImage } from '@/components/catalog/ProductImage';
+import { AdditionCheck, useAdditionCheck } from '@/components/catalog/CartRecovery';
 import { PendingCartMerge } from '@/components/catalog/PendingCartMerge';
 import { ExhibitionNotice } from '@/components/catalog/ExhibitionNotice';
 import { MAX_CONTENT, ProductRail } from '@/components/catalog/ProductGrid';
@@ -60,13 +61,12 @@ export default function CartScreen() {
     <View style={{ paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: 12 }}>
       <Text variant="displayL">Carrito</Text>
       <ExhibitionNotice explain />
-      {user ? <PendingCartMerge /> : null}
     </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       {user ? (
-        <AccountCart key={user.id} header={header} requestedPlan={requestedPlan} />
+        <AccountCart key={user.id} buyerId={user.id} header={header} requestedPlan={requestedPlan} />
       ) : (
         <GuestCartView header={header} requestedPlan={requestedPlan} />
       )}
@@ -74,7 +74,16 @@ export default function CartScreen() {
   );
 }
 
-function AccountCart({ header, requestedPlan }: { header: React.ReactNode; requestedPlan?: string }) {
+function AccountCart({
+  buyerId,
+  header: title,
+  requestedPlan,
+}: {
+  buyerId: string;
+  header: React.ReactNode;
+  requestedPlan?: string;
+}) {
+  const additions = useAdditionCheck(buyerId);
   const { cartSyncError, cartSyncing } = useAuth();
   const t = useTheme();
   const cart = useCart();
@@ -92,6 +101,16 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
     }
   };
   const s = cart.data;
+  const needsReview = !!cartSyncError || !!additions.next || additions.unreadable;
+  const header = (
+    <>
+      {title}
+      <View style={{ paddingHorizontal: 16, marginBottom: needsReview || additions.notice ? 16 : 0 }}>
+        <PendingCartMerge />
+        {!cartSyncError && !cartSyncing ? <AdditionCheck state={additions} cart={s} /> : null}
+      </View>
+    </>
+  );
   const selectedPlan = chooseOfferedPlan(requestedPlan, s?.plans ?? []);
   const [planNotice, setPlanNotice] = useState<string | null>(null);
   const plansFresh =
@@ -101,6 +120,7 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
     !cart.isFetching &&
     !cart.isError &&
     !setQty.isPending &&
+    !additions.blocked &&
     !cartSyncing &&
     !cartSyncError;
   const nextPlanNotice =
@@ -117,10 +137,10 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
 
   if (waitingForNetwork(cart))
     return (
-      <View>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}>
         {header}
         <OfflineState />
-      </View>
+      </ScrollView>
     );
   if (cart.isPending) {
     return (
@@ -136,12 +156,21 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
   }
   if (cart.isError && !s?.line_count)
     return (
-      <View>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}>
         {header}
         <ErrorState error={cart.error} onRetry={() => cart.refetch()} />
-      </View>
+      </ScrollView>
     );
   if (!s || s.line_count === 0) {
+    if (needsReview)
+      return (
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 36, maxWidth: MAX_CONTENT, width: '100%', alignSelf: 'center' }}
+        >
+          {header}
+          <Button title="Seguir explorando" variant="ghost" onPress={() => router.push('/explore')} />
+        </ScrollView>
+      );
     return <EmptyCart header={header} body="Explora el catálogo y agrega lo que necesites." />;
   }
   const stale = !online || cart.fetchStatus === 'paused' || cart.isError;
@@ -155,7 +184,7 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
       <ScrollView
         testID="cart-scroll"
         contentContainerStyle={{
-          paddingBottom: barHeight + 24,
+          paddingBottom: needsReview ? 32 : barHeight + 24,
           width: '100%',
           maxWidth: MAX_CONTENT,
           alignSelf: 'center',
@@ -280,26 +309,28 @@ function AccountCart({ header, requestedPlan }: { header: React.ReactNode; reque
           </View>
         </View>
       </ScrollView>
-      <CartFooter
-        items={stale ? null : s.items_usd}
-        showReference={plansFresh && !s.issues}
-        note="Verás el envío y el total al elegir tu dirección."
-        cta="Continuar"
-        disabled={s.issues > 0 || !plansFresh || !selectedPlan.code}
-        onPress={() => {
-          if (!setQty.busy() && !s.issues && plansFresh && selectedPlan.code)
-            router.push(withPlan('/checkout', selectedPlan.code) as Href);
-        }}
-        onHeightChange={setBarHeight}
-      />
+      {!needsReview ? (
+        <CartFooter
+          items={stale ? null : s.items_usd}
+          showReference={plansFresh && !s.issues}
+          note="Verás el envío y el total al elegir tu dirección."
+          cta="Continuar"
+          disabled={s.issues > 0 || !plansFresh || !selectedPlan.code}
+          onPress={() => {
+            if (!setQty.busy() && !s.issues && plansFresh && selectedPlan.code)
+              router.push(withPlan('/checkout', selectedPlan.code) as Href);
+          }}
+          onHeightChange={setBarHeight}
+        />
+      ) : null}
       <ConfirmSheet
         visible={!!removing && lines.some((l) => l.variant_id === removing.variant_id)}
-        resolved={stale || !!cartSyncError}
+        resolved={stale || needsReview}
         testID="cart-remove-sheet"
         title="¿Quitar este producto?"
         body={removing?.title}
         confirm="Quitar producto"
-        cancel={stale || cartSyncError ? 'Volver al carrito' : 'Conservar producto'}
+        cancel={stale || needsReview ? 'Volver al carrito' : 'Conservar producto'}
         loading={setQty.isPending || (!stale && cart.isFetching)}
         error={
           setQty.error && setQty.variables?.quantity === 0 && setQty.variables?.variantId === removing?.variant_id
@@ -538,7 +569,7 @@ function EmptyCart({ header, body, requestedPlan }: { header: React.ReactNode; b
   const { user } = useAuth();
   const home = useHome();
   const tracking = useViewportTracking();
-  const picks = (home.data?.recommended ?? []).slice(0, 10);
+  const picks = (home.data?.recommended ?? []).filter(canFeature).slice(0, 10);
   return (
     <ImpressionScope tracking={tracking} enabled={!!user}>
       <ScrollView

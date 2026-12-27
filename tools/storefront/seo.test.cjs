@@ -169,6 +169,7 @@ test('hidden, demo, mismatched and unpriced products do not generate public offe
 });
 test('each prebuilt screen returns the matching HTML or full RSC without sharing the visitor URL or session', async () => {
   const { staticPage, shellPages } = await import('../../apps/storefront/edge/pages.mjs');
+  assert.ok(shellPages.includes('cuenta/preferencias'));
   for (const page of shellPages) for (const rsc of [true, false]) {
     const url = new URL('https://mayami.app/' + page + '?volver=%2Fcheckout');
     const request = new Request(url, { headers: { cookie: 'local=test', ...(rsc ? { RSC: '1' } : {}) } });
@@ -335,4 +336,20 @@ test('recommendations prefer real category matches over popularity, using only r
   assert.equal(eligible(others, {}).length, 0);
   const mic = { ...item, id:'mic', title:'Micrófono profesional' };
   assert.equal(suggest({ ...current, title:'Microfono negro de mano', related:[mic,{ ...protein, title:'Reloj negro' }] }).length, 1);
+});
+
+test('preferences stay private on a cold visit, a HEAD request and route transitions', async () => {
+  const {staticPage}=await import('../../apps/storefront/edge/pages.mjs');
+  const url=new URL('https://mayami.app/cuenta/preferencias?volver=/carrito');
+  const assets={fetch:async request=>{
+    assert.equal(request.url,'https://mayami.app/_mayami/unit/cuenta/preferencias.html.txt');
+    assert.equal(request.headers.has('cookie'),false);
+    return new Response('public shell');
+  }};
+  const res=await staticPage(new Request(url,{method:'HEAD',headers:{cookie:'demo=test'}}),url,assets,'unit');
+  assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
+  assert.match(res.headers.get('cache-control'),/no-store/);
+  assert.equal(await res.text(),'');
+  const auth=new Request(url,{headers:{authorization:'Bearer fixture'}});
+  assert.equal(await staticPage(auth,url,assets,'unit'),null);
 });
