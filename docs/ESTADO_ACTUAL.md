@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Precisar el aviso de eliminación y comprobar las fotos en Windows
+
+La confirmación móvil distingue solicitud pendiente y borrado de datos. El control del catálogo usa la ruta nativa en Windows y macOS. Pasan las 12 comprobaciones de privacidad y catálogo, incluidos 53 archivos y 92 asociaciones. En Windows, 4 pruebas adicionales de enlaces simbólicos requieren un permiso del sistema que no se modifica. Verificarlas en Mac. Sin cambios al catálogo, las operaciones ni la aplicación publicada.
+
 ## 26 diciembre 2026 · Aclarar la compra web y sincronizar cantidades, plan y accesos
 
 Tienda lista para verificar en la copia aislada de publicación, con Favoritos y carrito, nombres accesibles, opciones y contraste de botones. 196 recorridos Chromium y WebKit, 301 pruebas de tienda, 228 de API, 217 del núcleo, tipos, lint, compilación y análisis de 120 estados. Se conserva el flujo de compra y la referencia sigue fuera del cobro. El panel se revisa aparte.

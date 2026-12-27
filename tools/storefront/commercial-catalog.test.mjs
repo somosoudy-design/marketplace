@@ -1,9 +1,10 @@
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createCommercialCatalog } from '../../apps/storefront/src/lib/commercial-catalog-policy.mjs';
 import { verifyCommercialCatalog } from './check-commercial-catalog.mjs';
-const app = new URL('../../apps/storefront/', import.meta.url).pathname;
+const app = fileURLToPath(new URL('../../apps/storefront/', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../../apps/storefront/src/data/commercial-catalog.json', import.meta.url)));
 const catalog = createCommercialCatalog(manifest);
 

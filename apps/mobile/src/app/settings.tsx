@@ -332,7 +332,7 @@ function AccountSettings({ id }: { id: string }) {
             tone="success"
             icon="circle-check"
             title={deletion.data.status === 'in_review' ? 'Solicitud en revisión' : 'Solicitud recibida'}
-            body="Tu solicitud está pendiente de revisión. La cuenta no se elimina de inmediato. Te informaremos del resultado."
+            body="Tu solicitud está pendiente de revisión. Enviarla no elimina los datos de inmediato. Te informaremos del resultado."
           />
         ) : deletion.isError ? (
           <>
