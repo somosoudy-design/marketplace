@@ -266,7 +266,7 @@ function Deletions() {
       {capability.isError || capability.data === false ? (
         <div className="mb-4">
           <Notice tone="info">
-            El cierre verificable aún no está disponible. Puedes revisar las solicitudes, pero la eliminación está
+            El cierre verificable todavía no está disponible. Puedes revisar las solicitudes, pero la eliminación está
             deshabilitada.
           </Notice>
         </div>

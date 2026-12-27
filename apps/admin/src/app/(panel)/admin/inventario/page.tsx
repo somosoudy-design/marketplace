@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { useLeaveForm } from '@/components/DraftBoundary';
 import { StockTable } from '@/components/StockTable';
-import { PageHeader, Select } from '@/components/ui';
+import { StoreChoice } from '@/components/StoreChoice';
+import { PageHeader, ErrorBox } from '@/components/ui';
 import { useStoresIndex } from '@/lib/hooks';
 
 export default function InventoryPage() {
@@ -16,24 +17,16 @@ export default function InventoryPage() {
         title="Inventario"
         description="Revisa las existencias por variante. Elige 0 si está agotada."
         actions={
-          <Select
-            aria-label="Tienda"
+          <StoreChoice
+            list={stores.list}
             value={storeId}
-            onChange={(e) => {
-              const next = e.target.value;
-              leave(() => setStoreId(next));
-            }}
-            className="w-auto max-w-full"
-          >
-            <option value="">Todas las tiendas</option>
-            {stores.list.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+            optional="Todas las tiendas"
+            onChange={(next) => leave(() => setStoreId(next))}
+            className="max-w-full sm:max-w-xs"
+          />
         }
       />
+      {stores.error ? <ErrorBox error={stores.error} onRetry={() => stores.refetch()} /> : null}
       <StockTable key={storeId} admin storeId={storeId || undefined} />
     </>
   );

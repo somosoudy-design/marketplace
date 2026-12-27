@@ -1,7 +1,9 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { db, run } from './kora';
+import {db, run, koraForActor} from './kora';
+import {batches} from './store-admin';
+import {useAuth} from './auth';
 
 /** Names for a set of user ids (admins can read profiles). */
 export function useProfiles(ids: (string | null | undefined)[]) {
@@ -17,9 +19,18 @@ export function useProfiles(ids: (string | null | undefined)[]) {
 }
 
 export function useStoresIndex() {
+  const { userId } = useAuth();
   const q = useQuery({
-    queryKey: ['stores-index'],
-    queryFn: () => run<{ id: string; name: string; slug: string; status: string; kind: string }[]>(db('stores').select('id, name, slug, status, kind').order('name')),
+    queryKey: ['stores-index', userId],
+    enabled: !!userId,
+    queryFn: async ({signal}) => {
+      const bound = await koraForActor(userId!);
+      const list = await batches<{ id: string; name: string; slug: string; status: string; kind: string }>(
+        () => db('stores', bound.client).select('id,name,slug,status,kind', {count:'exact'}).order('name').order('id'), s => s.id, signal
+      );
+      await bound.assertCurrent();
+      return list;
+    },
     staleTime: 60_000,
   });
   const map = new Map((q.data ?? []).map((s) => [s.id, s]));

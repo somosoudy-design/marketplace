@@ -1,5 +1,9 @@
 # Estado actual de mayami
 
+## 26 diciembre 2026 · Encontrar tiendas, verificar integrantes y recuperar altas parciales
+
+La administración muestra comisiones base y estado, permite buscar nombres y enlaces y diferencia a tiendas con el mismo nombre. El alta comprueba el dueño y permite recuperar el segundo paso. En Windows, 480 recorridos locales, 251 pruebas de panel, 38 de herramientas, compilación, tipos y lint en verde. A continuación verificar el conjunto en la copia aislada con ofertas y publicar solo el panel si supera las pruebas. La revisión de filtros de tienda continúa por separado.
+
 ## 26 diciembre 2026 · Revisar la identidad y el alcance antes de gestionar accesos y solicitudes
 
 Usuarios y solicitudes de eliminación con búsqueda, paginación y verificación de estado en el panel. 251 pruebas de panel, 38 de herramientas, tipos, lint, 42 recorridos de cuentas y 8 de costos locales en verde. Los permisos y el cierre se simularon sin operaciones reales. Continuar con directorio de tiendas, alta y equipo antes de publicar en conjunto.

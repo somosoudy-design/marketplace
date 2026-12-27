@@ -1,4 +1,6 @@
 'use client';
+import { StoreChoice } from '@/components/StoreChoice';
+
 import { MODERATION_LABEL, presentAvailability } from '@kora/core';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
@@ -17,7 +19,6 @@ import {
   Input,
   Loading,
   PageHeader,
-  Select,
   Table,
   Tabs,
   Td,
@@ -118,14 +119,13 @@ export default function ProductsPage() {
             className="pl-10"
           />
         </div>
-        <Select aria-label="Tienda" value={storeId} onChange={(e) => setStoreId(e.target.value)} className="min-w-0">
-          <option value="">Todas las tiendas</option>
-          {stores.list.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
+        <StoreChoice
+          value={storeId}
+          list={stores.list}
+          optional="Todas las tiendas"
+          onChange={setStoreId}
+          className="min-w-0"
+        />
       </div>
       {stores.error ? <p className="mb-3 text-sm text-ink-2">No se cargaron todas las tiendas.</p> : null}
       <Card padded={false}>

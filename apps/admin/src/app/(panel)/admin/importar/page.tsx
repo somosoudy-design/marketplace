@@ -1,4 +1,6 @@
 'use client';
+import { StoreChoice } from '@/components/StoreChoice';
+
 import { AVAILABILITY, priceFromCost, type Availability, type PriceBreakdown } from '@kora/core';
 import { providerName } from '@kora/core/import';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -367,7 +369,7 @@ function DraftEditor({
   provider: Provider | null;
   status?: ImportStatus;
   message: string | null;
-  stores: { id: string; name: string; kind: string; status: string }[];
+  stores: { id: string; name: string; slug: string; kind: string; status: string }[];
   categories: {
     id: string;
     name: string;
@@ -574,16 +576,14 @@ function DraftEditor({
             <Input value={d.subtitle} maxLength={140} onChange={(e) => set('subtitle', e.target.value)} />
           </Field>
           <Field label="Tienda que lo vende" error={tried ? errors.storeId : null}>
-            <Select value={d.storeId} onChange={(e) => set('storeId', e.target.value)}>
-              <option value="">Elegir tienda</option>
-              {stores.map((s) => (
-                <option key={s.id} disabled={s.status !== 'active'} value={s.id}>
-                  {s.name}
-                  {s.kind === 'platform' ? ' (plataforma)' : ''}
-                  {s.status !== 'active' ? ' · inactiva' : ''}
-                </option>
-              ))}
-            </Select>
+            <StoreChoice
+              title="Tienda que lo vende"
+              activeOnly
+              value={d.storeId}
+              onChange={(v) => set('storeId', v)}
+              list={stores}
+              optional="Elegir tienda"
+            />
           </Field>
           <Field label="Descripción" hint={`${d.description.length}/8000`} className="md:col-span-2">
             <Textarea
