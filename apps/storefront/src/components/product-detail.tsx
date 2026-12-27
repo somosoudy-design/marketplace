@@ -467,7 +467,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                         aria-pressed={v.id === selected}
                         aria-label={
                           presentation.short.has(v.id)
-                            ? `${presentation.heading} ${presentation.short.get(v.id)}${v.stock != null && v.stock <= 0 ? ' · Agotado' : ''}`
+                            ? `${presentation.heading} ${presentation.short.get(v.id)}${v.stock != null && v.stock <= 0 ? ' Agotado' : ''}`
                             : optionColorLabel(v)
                             ? `Color ${variantDisplayTitle(v.title, v.options) ?? 'Opción'}${v.stock != null && v.stock <= 0 ? ' · Agotado' : ''}`
                             : undefined
@@ -480,7 +480,7 @@ function DetailSession({ product: p, metadata, relatedMetadata, initialVariantId
                         }}
                       >
                         {optionColorLabel(v) ? <ColorDot label={optionColorLabel(v)!} /> : null}
-                        {presentation.short.get(v.id) ?? variantDisplayTitle(v.title, v.options) ?? 'Opción'}{optionColorLabel(v) && v.stock != null && v.stock <= 0 ? ' ' : null}
+                        {presentation.short.get(v.id) ?? variantDisplayTitle(v.title, v.options) ?? 'Opción'}{(presentation.short.has(v.id) || optionColorLabel(v)) && v.stock != null && v.stock <= 0 ? ' ' : null}
                         {v.stock != null && v.stock <= 0 && <span className="variant-stock-label">Agotado</span>}
                       </button>
                     ))}

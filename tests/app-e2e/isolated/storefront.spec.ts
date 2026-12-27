@@ -2384,7 +2384,7 @@ test('Opciones extensas · la talla y la inicial siguen a la vista al cambiar y 
   await expect(picker.locator('.variant-context')).toHaveText('Mix negro/gris/blanco');
   const button = picker.getByRole('button', { name: 'Talla XXL', exact: true });
   await expect(button).toHaveText('XXL');
-  await expect(picker.getByRole('button', { name: 'Talla M · Agotado' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'Talla M Agotado' })).toBeVisible();
   await page
     .locator('.purchase-quantity')
     .getByRole('button', { name: /Aumentar cantidad/ })

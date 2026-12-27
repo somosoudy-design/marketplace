@@ -1,5 +1,11 @@
 # Estado actual de mayami
 
+## 27 diciembre 2026 · Alinear el nombre leído y el texto de las opciones agotadas
+
+En producción. El panel desde 9ef73a6 pasó la verificación pública de 42 respuestas, 74 vistas sin credenciales y 16 retornos a destinos permitidos. Se conservó la versión anterior de los recursos que cambiaron.
+
+Trabajo en curso. El primer ajuste de botones compactos unía la letra al estado agotado para lectores de pantalla. Tras separar los textos y corregir el nombre accesible, pasan 24 revisiones automáticas en 320 y 1280 px con Chromium y WebKit y ocho recorridos dirigidos. Sigue la verificación integral de la tienda en una copia limpia, con los precios privados y la transición desde la versión anterior.
+
 ## 27 diciembre 2026 · Simplificar tallas y modelos y completar datos visibles de producto para buscadores
 
 Trabajo en curso. Las fichas y la compra rápida pasan 36 recorridos dirigidos y 54 casos de selección y datos para buscadores. Se conservan los comandos del carrito, opciones y enlaces originales. Se mantiene la revisión privada de precios fuera de Git.
